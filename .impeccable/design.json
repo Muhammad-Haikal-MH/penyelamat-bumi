@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T16:22:00Z",
+  "title": "Design System: SuaraBumi — Civic Seismic Bulletin",
+  "extensions": {
+    "colorMeta": {
+      "shell-basalt": { "role": "neutral", "displayName": "Volcanic Basalt", "canonical": "#141920", "tonalRamp": ["#0b0e12", "#141920", "#1e2530", "#2b3544", "#475569", "#64748b", "#94a3b8", "#e2e8f0"] },
+      "surface-mineral": { "role": "neutral", "displayName": "Mineral Alabaster", "canonical": "#f4f6f8", "tonalRamp": ["#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f4f6f8", "#ffffff"] },
+      "navbar-pill": { "role": "neutral", "displayName": "Floating Pill Cream", "canonical": "#fafaf9", "tonalRamp": ["#57534e", "#78716c", "#a8a29e", "#d6d3d1", "#e7e5e4", "#f5f5f4", "#fafaf9", "#ffffff"] },
+      "accent-action": { "role": "primary", "displayName": "Volcanic Action Burnt Orange", "canonical": "#c2410c", "tonalRamp": ["#431407", "#7c2d12", "#9a3412", "#c2410c", "#ea580c", "#f97316", "#fb923c", "#ffedd5"] },
+      "accent-a11y": { "role": "secondary", "displayName": "Civic Accessibility Blue", "canonical": "#1d4ed8", "tonalRamp": ["#172554", "#1e3a8a", "#1d4ed8", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd", "#dbeafe"] },
+      "status-normal": { "role": "semantic", "displayName": "MAGMA Level I Normal", "canonical": "#15803d", "tonalRamp": ["#052e16", "#14532d", "#15803d", "#16a34a", "#22c55e", "#4ade80", "#86efac", "#dcfce7"] },
+      "status-waspada": { "role": "semantic", "displayName": "MAGMA Level II Waspada", "canonical": "#ca8a04", "tonalRamp": ["#422006", "#713f12", "#a16207", "#ca8a04", "#eab308", "#facc15", "#fde047", "#fef9c3"] },
+      "status-awas": { "role": "semantic", "displayName": "MAGMA Level IV Awas", "canonical": "#dc2626", "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fee2e2"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Judul status lokasi dan objek bencana pada panel terpadu." },
+      "title": { "displayName": "Title", "purpose": "Judul bagian dan navigasi pill utama." },
+      "body": { "displayName": "Body", "purpose": "Ringkasan baca cepat dan panduan mitigasi." },
+      "mono-tabular": { "displayName": "Tabular Telemetry", "purpose": "Angka jarak, magnitudo, ETA rute, dan metrik LSTM." }
+    },
+    "shadows": [
+      { "name": "pill-bar", "value": "0 10px 30px rgba(15, 23, 42, 0.18)", "purpose": "Elevasi navbar pill mengambang di atas peta." },
+      { "name": "side-panel", "value": "0 18px 44px rgba(15, 23, 42, 0.34)", "purpose": "Elevasi Panel Samping Terpadu dan Bottom Sheet." }
+    ],
+    "motion": [
+      { "name": "ease-ui", "value": "150ms cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Transisi kontrol UI operasional." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Floating Pill Navbar",
+      "kind": "nav",
+      "refersTo": "navbar-pill",
+      "description": "Navbar kapsul mengambang minimalis dengan 4 fokus utama, pencarian alamat, dan GPS.",
+      "html": "<header class=\"ds-pill-nav\"><span>SuaraBumi</span><button class=\"ds-pill-active\">Erupsi</button></header>",
+      "css": ".ds-pill-nav { display: flex; align-items: center; gap: 16px; background: #fafaf9; color: #141920; border-radius: 9999px; padding: 8px 20px; box-shadow: 0 10px 30px rgba(15,23,42,0.18); font-weight: 700; font-size: 14px; } .ds-pill-active { background: #141920; color: #ffffff; border: none; border-radius: 9999px; padding: 6px 14px; font-weight: 700; }"
+    },
+    {
+      "name": "Primary Action Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tombol aksi primer berstandar kontras WCAG AA.",
+      "html": "<button class=\"ds-btn-primary\">Ringkasan & Presenter</button>",
+      "css": ".ds-btn-primary { background: #c2410c; color: #ffffff; border: none; border-radius: 9999px; padding: 8px 14px; font-weight: 700; font-size: 12px; cursor: pointer; } .ds-btn-primary:hover { background: #9a3412; }"
+    },
+    {
+      "name": "Accessibility & Voice Sticky Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tombol sticky kiri bawah untuk aksesibilitas visual dan perintah suara.",
+      "html": "<button class=\"ds-a11y-btn\">Aksesibilitas</button>",
+      "css": ".ds-a11y-btn { background: #1d4ed8; color: #ffffff; border: none; border-radius: 9999px; padding: 9px 14px; font-weight: 700; font-size: 12px; box-shadow: 0 10px 24px rgba(15,23,42,0.34); cursor: pointer; } .ds-a11y-btn:hover { background: #1e40af; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Civic Seismic Bulletin",
+    "overview": "SuaraBumi menempatkan peta 3D kota, bangunan, dan medan geologi sebagai ruang utama yang lapang (>85% layar bersih di awal), dibingkai oleh navbar pill mengambang di atas dan pita buletin siaran di bawah.",
+    "keyCharacteristics": [
+      "Navbar pill mengambang minimalis dengan 4 fokus inti (Erupsi, Gempa Bumi, Sebaran Abu, Rute Evakuasi)",
+      "Ikon gunung api SVG animasi khusus per level MAGMA (Level I–IV) tanpa emoji",
+      "Rute evakuasi bergaya navigasi peta jalan (panah arah, ETA mengambang, dan turn-by-turn)",
+      "Aksesibilitas inklusif sticky di pojok kiri bawah lengkap dengan pembaca suara dan perintah suara id-ID"
+    ],
+    "rules": [],
+    "dos": [
+      "Do jaga minimal 85% area peta tetap terbuka saat tampilan awal sebelum pengguna memilih objek/tab.",
+      "Do pertahankan rasio kontras minimal 4.5:1 dan ukuran teks minimal 12px pada seluruh tombol dan kartu."
+    ],
+    "donts": [
+      "Don't jalankan map.triggerRepaint() di 60fps tanpa jeda saat peta diam; gunakan throttling agar rotasi 360° tetap mulus.",
+      "Don't gunakan emoji sebagai pengganti ikon vektor atau menempatkan colored glow di belakang tombol gelap."
+    ]
+  }
+}
