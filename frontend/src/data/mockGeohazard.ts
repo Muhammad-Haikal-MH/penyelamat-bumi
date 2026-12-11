@@ -2,12 +2,45 @@ import {
   AffectedAirport,
   AffectedDistrict,
   AshTrajectoryFrame,
+  DisasterFeedItem,
   EarthquakeRecord,
+  InaRiskRegionZone,
+  InaRiskTier,
   LstmPoint,
   UserLocationScenario,
   VolcanoRecord,
   WindLayer,
 } from "@/types/disaster";
+
+export const INARISK_COLOR_META: Record<
+  InaRiskTier,
+  { label: string; color: string; badgeBg: string; text: string }
+> = {
+  tinggi: {
+    label: "Risiko Tinggi",
+    color: "#dc2626",
+    badgeBg: "#fee2e2",
+    text: "#7f1d1d",
+  },
+  sedang: {
+    label: "Risiko Sedang",
+    color: "#ea580c",
+    badgeBg: "#ffedd5",
+    text: "#7c2d12",
+  },
+  waspada: {
+    label: "Waspada",
+    color: "#eab308",
+    badgeBg: "#fef9c3",
+    text: "#713f12",
+  },
+  aman: {
+    label: "Aman / Rendah",
+    color: "#16a34a",
+    badgeBg: "#dcfce7",
+    text: "#14532d",
+  },
+};
 
 export const VOLCANO_LEVEL_META = {
   1: {
@@ -95,6 +128,24 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Kolom abu kelabu pekat setinggi ±14.500 m di atas puncak condong ke arah Timur-Timur Laut membawa material halus menuju Lampung Selatan, Banten, hingga Bandung Raya.",
     officialRecommendation:
       "Masyarakat dan wisatawan dilarang mendekati radius 10 km dari kawah aktif. Waspadai hujan abu lebat serta potensi gelombang tinggi di pesisir Selat Sunda.",
+    eruptionPotential: {
+      status: "Sedang Erupsi",
+      simKind: "eruption",
+      linkedQuakeId: "eq-vulkanik-krakatau",
+      willTriggerQuake: true,
+      willEmitAsh: true,
+      next24hSummary:
+        "Aktivitas erupsi abu terus berlangsung; sebaran abu vulkanik bergerak ke Timur-Tenggara menuju Banten, Jabodetabek, dan Bandung Raya.",
+      windHeadingDeg: 102,
+      windHeadingLabel: "Timur–Tenggara (ESE)",
+      predictedAshReachKm: 310,
+      predictedAffectedCities: [
+        "Kalianda",
+        "Anyar & Cilegon",
+        "Tangerang & Jakarta",
+        "Bandung Raya",
+      ],
+    },
     broadcastScript: [
       "Laporan Erupsi SuaraBumi: Gunung Anak Krakatau berstatus Level Empat Awas.",
       "Tinggi kolom abu terpantau empat belas ribu lima ratus meter bergerak ke arah timur menuju Banten dan Bandung Raya.",
@@ -123,6 +174,19 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Teramati guguran lava pijar ke arah barat daya (Kali Bebeng) sejauh 1.800 m dan embusan asap solfatara putih tebal.",
     officialRecommendation:
       "Hindari aktivitas di sektor selatan–barat daya hingga 7 km dan waspadai bahaya lahar saat hujan di puncak.",
+    eruptionPotential: {
+      status: "Potensi Tinggi",
+      simKind: "quake",
+      linkedQuakeId: "eq-vulkanik-merapi",
+      willTriggerQuake: true,
+      willEmitAsh: false,
+      next24hSummary:
+        "Tekanan kubah lava meningkat (215 gempa guguran/vulkanik dalam 24 jam). Ancaman dominan berupa gempa vulkanik dangkal & guguran lava lokal di lereng Sleman–Klaten.",
+      windHeadingDeg: 118,
+      windHeadingLabel: "Tenggara (Klaten–Boyolali)",
+      predictedAshReachKm: 42,
+      predictedAffectedCities: ["Sleman", "Klaten", "Boyolali", "Magelang"],
+    },
     broadcastScript: [
       "Pembaruan Gunung Merapi pada status Level Tiga Siaga.",
       "Teramati guguran lava pijar ke arah Kali Bebeng sejauh seribu delapan ratus meter.",
@@ -151,6 +215,18 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Aktivitas gempa embusan dan vulkanik dalam meningkat; lontaran material pijar terpantau di sekitar bibir kawah.",
     officialRecommendation:
       "Warga tidak beraktivitas dalam radius 6 km dari pusat erupsi dan menyiapkan masker abu.",
+    eruptionPotential: {
+      status: "Potensi Tinggi",
+      simKind: "eruption",
+      willTriggerQuake: false,
+      willEmitAsh: true,
+      next24hSummary:
+        "Suplai magma memicu potensi erupsi kolom abu setinggi 2–3 km yang tertiup ke arah barat–barat daya (Flores Timur) tanpa gempa merusak.",
+      windHeadingDeg: 255,
+      windHeadingLabel: "Barat–Barat Daya (WSW)",
+      predictedAshReachKm: 48,
+      predictedAffectedCities: ["Flores Timur", "Wulanggitang", "Larantuka"],
+    },
     broadcastScript: [
       "Gunung Lewotobi Laki-Laki berada pada Level Tiga Siaga.",
       "Tinggi kolom embusan mencapai dua ribu seratus meter dengan peningkatan gempa vulkanik dalam.",
@@ -179,6 +255,18 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Letusan skala sedang berkala dari Kawah Jonggring Seloko dengan kolom abu putih kelabu setinggi 800 m.",
     officialRecommendation:
       "Tidak beraktivitas di sektor tenggara sepanjang Besuk Kobokan sejauh 13 km dari puncak.",
+    eruptionPotential: {
+      status: "Potensi Sedang",
+      simKind: "eruption",
+      willTriggerQuake: false,
+      willEmitAsh: true,
+      next24hSummary:
+        "Letusan embusan skala sedang berkala dengan sebaran abu ringan ke selatan–tenggara arah Lumajang (tanpa gempa tektonik pemicu).",
+      windHeadingDeg: 145,
+      windHeadingLabel: "Tenggara (Lumajang)",
+      predictedAshReachKm: 35,
+      predictedAffectedCities: ["Pronojiwo", "Candipuro (Lumajang)"],
+    },
     broadcastScript: [
       "Gunung Semeru di Jawa Timur berstatus Level Dua Waspada.",
       "Tercatat letusan skala sedang dengan tinggi abu delapan ratus meter di atas puncak.",
@@ -207,6 +295,18 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Terpantau embusan abu ringan dengan intensitas kegempaan tremor menerus amplitudo 1.5 mm.",
     officialRecommendation:
       "Pendaki dan warga dilarang memasuki radius 4.5 km dari Kawah Verbeek.",
+    eruptionPotential: {
+      status: "Potensi Sedang",
+      simKind: "eruption",
+      willTriggerQuake: false,
+      willEmitAsh: true,
+      next24hSummary:
+        "Embusan abu vulkanik ringan berpotensi mengarah ke timur menuju lembah Tanah Datar & Agam.",
+      windHeadingDeg: 90,
+      windHeadingLabel: "Timur (Tanah Datar)",
+      predictedAshReachKm: 28,
+      predictedAffectedCities: ["Agam", "Tanah Datar", "Bukittinggi"],
+    },
     broadcastScript: [
       "Gunung Marapi di Sumatera Barat berstatus Level Dua Waspada.",
       "Tremor menerus masih terekam dengan embusan abu ringan setinggi enam ratus meter.",
@@ -235,6 +335,18 @@ export const VOLCANOES: VolcanoRecord[] = [
       "Asap kawah tipis berwarna putih setinggi 50–100 m; kegempaan lokal berada pada ambang normal.",
     officialRecommendation:
       "Aman dikunjungi dengan mematuhi jarak aman di bibir Kawah Ratu serta mewaspadai paparan abu kiriman dari Selat Sunda.",
+    eruptionPotential: {
+      status: "Stabil",
+      simKind: "none",
+      willTriggerQuake: false,
+      willEmitAsh: false,
+      next24hSummary:
+        "Tidak ada potensi erupsi maupun gempa vulkanik signifikan dalam 24 jam ke depan. Bandung Raya hanya waspada abu kiriman Anak Krakatau.",
+      windHeadingDeg: 110,
+      windHeadingLabel: "Timur–Tenggara (Stabil)",
+      predictedAshReachKm: 5,
+      predictedAffectedCities: ["Lembang (Aman)"],
+    },
     broadcastScript: [
       "Gunung Tangkuban Parahu berada pada kondisi Level Satu Normal.",
       "Aktivitas lokal stabil, namun masyarakat Bandung Raya tetap diimbau mewaspadai abu kiriman dari Selat Sunda.",
@@ -251,7 +363,9 @@ export const VOLCANOES: VolcanoRecord[] = [
 export const EARTHQUAKES: EarthquakeRecord[] = [
   {
     id: "eq-selat-sunda-2026",
-    title: "Gempa Vulkanik-Tektonik Selat Sunda",
+    title: "Gempa Tektonik Selat Sunda",
+    sourceType: "tektonik",
+    sourceLabel: "Tektonik (Zona Subduksi / Sesar)",
     timeWib: "18 Sep 2026 • 13:42:18 WIB",
     coordinates: [105.38, -6.16],
     magnitude: 6.1,
@@ -260,9 +374,9 @@ export const EARTHQUAKES: EarthquakeRecord[] = [
     nearestVolcano: "Gunung Anak Krakatau (8 km)",
     tsunamiPotential: false,
     summary:
-      "Guncangan kuat dirasakan di pesisir Lampung Selatan dan Banten bagian barat (V–VII MMI). Tidak berpotensi tsunami besar, namun memicu longsoran tebing pesisir dan retakan jalan lokal.",
+      "Gempa tektonik patahan Selat Sunda memicu guncangan kuat di pesisir Lampung Selatan dan Banten barat (V–VII MMI). Memicu retakan jalan pesisir.",
     broadcastScript: [
-      "Informasi Gempa Bumi SuaraBumi: Telah terjadi gempa berkekuatan magnitudo enam koma satu di Selat Sunda pada kedalaman empat belas kilometer.",
+      "Informasi Gempa Tektonik SuaraBumi: Telah terjadi gempa berkekuatan magnitudo enam koma satu di Selat Sunda pada kedalaman empat belas kilometer.",
       "Guncangan mencapai skala enam hingga tujuh M M I di pesisir Banten dan Lampung Selatan, namun tidak berpotensi tsunami besar.",
       "Periksa kondisi dinding rumah dan hindari tebing pantai yang berpotensi longsor saat gempa susulan.",
     ],
@@ -283,32 +397,108 @@ export const EARTHQUAKES: EarthquakeRecord[] = [
         mmi: "III–IV MMI",
         radiusKm: 135,
         color: "#ca8a04",
-        label: "Sedang (Terasa di dalam ruangan hingga Jabodetabek)",
+        label: "Sedang (Terasa hingga Jabodetabek)",
+      },
+    ],
+  },
+  {
+    id: "eq-vulkanik-krakatau",
+    title: "Gempa Vulkanik Dalam Anak Krakatau",
+    sourceType: "vulkanik",
+    sourceLabel: "Vulkanik (Aktivitas Magma Gunung Api)",
+    linkedVolcanoId: "anak-krakatau",
+    timeWib: "18 Sep 2026 • 14:05:11 WIB",
+    coordinates: [105.43, -6.09],
+    magnitude: 4.3,
+    depthKm: 4,
+    mmiMax: "IV–V MMI",
+    nearestVolcano: "Gunung Anak Krakatau (Pusat Kawah)",
+    tsunamiPotential: false,
+    summary:
+      "Rangkaian gempa vulkanik dangkal-dalam akibat migrasi magma yang memicu erupsi abu Anak Krakatau. Getaran terasa di Kalianda & Anyer.",
+    broadcastScript: [
+      "Laporan Gempa Vulkanik Anak Krakatau: Terekam gempa vulkanik magnitudo empat koma tiga pada kedalaman empat kilometer di tubuh gunung.",
+      "Aktivitas ini berkorelasi langsung dengan suplai magma ke permukaan yang menaikkan kolom abu vulkanik.",
+    ],
+    shakeContours: [
+      {
+        mmi: "V MMI",
+        radiusKm: 18,
+        color: "#dc2626",
+        label: "Kuat di sekitar gugusan kepulauan Krakatau",
+      },
+      {
+        mmi: "III–IV MMI",
+        radiusKm: 52,
+        color: "#ea580c",
+        label: "Terasa ringan di pesisir Kalianda & Anyer",
       },
     ],
   },
   {
     id: "eq-sukabumi-2026",
-    title: "Gempa Dangkal Selatan Jawa Barat",
+    title: "Gempa Tektonik Selatan Sukabumi",
+    sourceType: "tektonik",
+    sourceLabel: "Tektonik (Sesar Aktif Darat/Laut)",
     timeWib: "18 Sep 2026 • 10:12:04 WIB",
     coordinates: [106.72, -7.42],
     magnitude: 4.9,
     depthKm: 19,
-    mmiMax: "III–IV MMI",
+    mmiMax: "IV MMI",
     nearestVolcano: "Gunung Gede (78 km)",
     tsunamiPotential: false,
     summary:
-      "Gempa dangkal terasa ringan hingga sedang di Sukabumi, Cianjur, dan Bandung Selatan tanpa laporan kerusakan struktural.",
+      "Gempa tektonik dangkal terasa sedang di pesisir Sukabumi, Cianjur, dan Bogor selatan tanpa laporan kerusakan struktural.",
     broadcastScript: [
-      "Informasi Gempa Jawa Barat: Gempa magnitudo empat koma sembilan mengguncang selatan Sukabumi pada kedalaman sembilan belas kilometer.",
-      "Guncangan terasa ringan hingga sedang di Cianjur dan Bandung Selatan tanpa kerusakan berarti.",
+      "Informasi Gempa Tektonik Jawa Barat: Gempa magnitudo empat koma sembilan mengguncang selatan Sukabumi pada kedalaman sembilan belas kilometer.",
+      "Guncangan terasa sedang di Sukabumi dan Cianjur tanpa potensi tsunami.",
     ],
     shakeContours: [
       {
         mmi: "IV MMI",
         radiusKm: 35,
-        color: "#ca8a04",
+        color: "#ea580c",
         label: "Sedang (Jendela bergetar)",
+      },
+      {
+        mmi: "II–III MMI",
+        radiusKm: 72,
+        color: "#eab308",
+        label: "Ringan hingga Cianjur & Bogor",
+      },
+    ],
+  },
+  {
+    id: "eq-vulkanik-merapi",
+    title: "Gempa Vulkanik Dangkal Gunung Merapi",
+    sourceType: "vulkanik",
+    sourceLabel: "Vulkanik (Tekanan Kubah Lava)",
+    linkedVolcanoId: "merapi",
+    timeWib: "18 Sep 2026 • 13:55:00 WIB",
+    coordinates: [110.44, -7.545],
+    magnitude: 3.6,
+    depthKm: 2.5,
+    mmiMax: "III–IV MMI",
+    nearestVolcano: "Gunung Merapi (0.5 km)",
+    tsunamiPotential: false,
+    summary:
+      "Gempa vulkanik dangkal & guguran lava lokal yang berpotensi memicu awan panas guguran di sektor barat daya Merapi.",
+    broadcastScript: [
+      "Pemantauan Kegempaan Vulkanik Merapi: Tercatat gempa vulkanik dangkal magnitudo tiga koma enam akibat desakan kubah lava.",
+      "Masyarakat lereng Sleman dan Magelang diimbau menjaga jarak aman tujuh kilometer.",
+    ],
+    shakeContours: [
+      {
+        mmi: "IV MMI",
+        radiusKm: 12,
+        color: "#dc2626",
+        label: "Lokal Lereng Puncak Merapi",
+      },
+      {
+        mmi: "II–III MMI",
+        radiusKm: 28,
+        color: "#eab308",
+        label: "Terasa tipis di Kaliurang & Klaten",
       },
     ],
   },
@@ -793,5 +983,551 @@ export const USER_LOCATION_SCENARIOS: UserLocationScenario[] = [
           "Terdampak kepadatan penumpukan penumpang akibat penutupan akses Bandara Husein Sastranegara.",
       },
     },
+  },
+];
+
+/**
+ * Zona wilayah administratif daratan untuk pewarnaan ala inaRISK BNPB
+ * (Merah = Risiko Tinggi, Oranye = Sedang, Kuning = Waspada, Hijau = Aman).
+ */
+export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
+  {
+    id: "zone-lamsel",
+    name: "Kab. Lampung Selatan (Kalianda–Rajabasa)",
+    province: "Lampung",
+    population: 256400,
+    coordinates: [105.62, -5.73],
+    polygon: [
+      [105.45, -5.82],
+      [105.51, -5.56],
+      [105.78, -5.55],
+      [105.84, -5.84],
+      [105.69, -5.89],
+      [105.45, -5.82],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "tinggi",
+        label: "Abu Tebal & Gelombang Pesisir",
+        detail: "Hujan abu pekat 1.120–1.850 µg/m³ serta retakan jalan pesisir.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "tinggi",
+        label: "Guncangan VI–VII MMI",
+        detail: "Guncangan kuat merusak ringan-sedang di pesisir Kalianda–Rajabasa.",
+      },
+      "eq-vulkanik-krakatau": {
+        risk: "sedang",
+        label: "Getaran III–IV MMI",
+        detail: "Getaran gempa vulkanik terasa di pesisir selatan.",
+      },
+    },
+  },
+  {
+    id: "zone-pesawaran-balam",
+    name: "Kota Bandar Lampung & Pesawaran",
+    province: "Lampung",
+    population: 1210000,
+    coordinates: [105.24, -5.48],
+    polygon: [
+      [105.03, -5.75],
+      [105.05, -5.36],
+      [105.44, -5.34],
+      [105.48, -5.56],
+      [105.22, -5.76],
+      [105.03, -5.75],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "sedang",
+        label: "Abu Sedang (TKG Terdampak)",
+        detail: "Penutupan sementara Bandara Radin Inten II & abu di Pesawaran.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "sedang",
+        label: "Guncangan IV–V MMI",
+        detail: "Guncangan terasa kuat oleh seluruh warga di dalam ruangan.",
+      },
+      "eq-vulkanik-krakatau": {
+        risk: "aman",
+        label: "Aman / Tidak Terdampak",
+        detail: "Hanya getaran instrumen ringan tanpa risiko kerusakan.",
+      },
+    },
+  },
+  {
+    id: "zone-lamteng",
+    name: "Kab. Lampung Timur & Metro",
+    province: "Lampung",
+    population: 785000,
+    coordinates: [105.55, -5.18],
+    polygon: [
+      [105.25, -5.34],
+      [105.32, -4.94],
+      [105.84, -4.95],
+      [105.82, -5.42],
+      [105.46, -5.35],
+      [105.25, -5.34],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "aman",
+        label: "Aman (Di Luar Jalur Abu Utama)",
+        detail: "Angin lapisan atas mengarah ke timur-tenggara menuju Jawa Barat.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "waspada",
+        label: "Getaran III MMI",
+        detail: "Terasa ringan di dalam gedung; struktur aman.",
+      },
+    },
+  },
+  {
+    id: "zone-anyer-serang",
+    name: "Kab. Serang Barat (Anyer–Cinangka)",
+    province: "Banten",
+    population: 169700,
+    coordinates: [105.94, -6.1],
+    polygon: [
+      [105.84, -6.22],
+      [105.88, -6.01],
+      [106.1, -6.0],
+      [106.12, -6.23],
+      [105.84, -6.22],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "tinggi",
+        label: "Abu Pekat & Koridor Angin Utama",
+        detail: "Berada tepat di jalur angin timur dari Anak Krakatau (onset T+01j).",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "tinggi",
+        label: "Guncangan VI–VII MMI",
+        detail: "Pesisir Anyer–Cinangka terdampak guncangan kuat & longsor tebing.",
+      },
+      "eq-vulkanik-krakatau": {
+        risk: "sedang",
+        label: "Getaran IV MMI",
+        detail: "Getaran terasa merata di pesisir barat Banten.",
+      },
+    },
+  },
+  {
+    id: "zone-cilegon-serang",
+    name: "Kota Cilegon & Kota Serang",
+    province: "Banten",
+    population: 1120000,
+    coordinates: [106.12, -6.04],
+    polygon: [
+      [105.98, -6.02],
+      [106.02, -5.89],
+      [106.32, -5.92],
+      [106.3, -6.18],
+      [106.09, -6.16],
+      [105.98, -6.02],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "sedang",
+        label: "Abu Sedang–Tebal",
+        detail: "Penurunan jarak pandang di Pelabuhan Merak & Tol Tangerang–Merak.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "sedang",
+        label: "Guncangan V MMI",
+        detail: "Guncangan terasa kuat namun bangunan standar aman.",
+      },
+    },
+  },
+  {
+    id: "zone-pandeglang",
+    name: "Kab. Pandeglang (Carita–Labuan–Sumur)",
+    province: "Banten",
+    population: 342000,
+    coordinates: [105.84, -6.42],
+    polygon: [
+      [105.56, -6.69],
+      [105.81, -6.22],
+      [106.1, -6.24],
+      [106.05, -6.65],
+      [105.56, -6.69],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "tinggi",
+        label: "Abu Tebal & Sektor Pesisir",
+        detail: "Carita, Labuan, dan Sumur terdampak hujan abu pada T+00–02j.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "tinggi",
+        label: "Guncangan VI–VII MMI",
+        detail: "Dekat episentrum Selat Sunda; waspadai potensi tebing pesisir.",
+      },
+    },
+  },
+  {
+    id: "zone-lebak",
+    name: "Kab. Lebak (Rangkasbitung)",
+    province: "Banten",
+    population: 520000,
+    coordinates: [106.26, -6.5],
+    polygon: [
+      [106.08, -6.68],
+      [106.12, -6.22],
+      [106.47, -6.24],
+      [106.45, -6.72],
+      [106.08, -6.68],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "sedang",
+        label: "Abu Sedang",
+        detail: "Dilintasi inti sebaran abu menuju Jabodetabek (T+04j).",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "waspada",
+        label: "Guncangan IV MMI",
+        detail: "Getaran sedang terasa di Rangkasbitung.",
+      },
+      "eq-sukabumi-2026": {
+        risk: "aman",
+        label: "Aman / Tidak Terdampak",
+        detail: "Di luar zona guncangan utama Sukabumi.",
+      },
+    },
+  },
+  {
+    id: "zone-tangerang",
+    name: "Kab. & Kota Tangerang (CGK–BTO)",
+    province: "Banten",
+    population: 3450000,
+    coordinates: [106.58, -6.18],
+    polygon: [
+      [106.34, -6.34],
+      [106.36, -6.02],
+      [106.72, -6.04],
+      [106.74, -6.35],
+      [106.34, -6.34],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "sedang",
+        label: "Abu Halus–Sedang (CGK Tutup)",
+        detail: "Bandara Soekarno-Hatta (CGK), BTO, dan PCB terdampak abu T+06j.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "waspada",
+        label: "Getaran III–IV MMI",
+        detail: "Terasa di gedung bertingkat; aman secara struktural.",
+      },
+    },
+  },
+  {
+    id: "zone-jakarta",
+    name: "DKI Jakarta & Kota Depok",
+    province: "DKI Jakarta & Jabar",
+    population: 10800000,
+    coordinates: [106.84, -6.26],
+    polygon: [
+      [106.73, -6.43],
+      [106.73, -6.1],
+      [106.98, -6.12],
+      [106.97, -6.42],
+      [106.73, -6.43],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "waspada",
+        label: "Abu Halus (HLP Terdampak)",
+        detail: "Bandara Halim (HLP) ditutup sementara akibat partikel abu atmosfer.",
+      },
+      "eq-selat-sunda-2026": {
+        risk: "waspada",
+        label: "Getaran III MMI",
+        detail: "Terasa ringan di apartemen & perkantoran; tidak ada evakuasi.",
+      },
+      "eq-sukabumi-2026": {
+        risk: "aman",
+        label: "Aman / Tidak Terasa",
+        detail: "Getaran melemah sebelum mencapai wilayah DKI Jakarta.",
+      },
+    },
+  },
+  {
+    id: "zone-sukabumi-cianjur",
+    name: "Kab. Sukabumi & Cianjur Selatan",
+    province: "Jawa Barat",
+    population: 1620000,
+    coordinates: [106.85, -7.08],
+    polygon: [
+      [106.48, -7.36],
+      [106.56, -6.78],
+      [107.22, -6.78],
+      [107.2, -7.35],
+      [106.48, -7.36],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "aman",
+        label: "Aman (Abu Sangat Tipis)",
+        detail: "Sumbu utama angin melintas lebih ke utara arah Bogor–Bandung.",
+      },
+      "eq-sukabumi-2026": {
+        risk: "tinggi",
+        label: "Guncangan IV–V MMI",
+        detail: "Wilayah terdekat episentrum gempa tektonik selatan Sukabumi M4.9.",
+      },
+    },
+  },
+  {
+    id: "zone-bandung",
+    name: "Bandung Raya & Cimahi",
+    province: "Jawa Barat",
+    population: 3850000,
+    coordinates: [107.61, -6.91],
+    polygon: [
+      [107.35, -7.08],
+      [107.39, -6.73],
+      [107.88, -6.73],
+      [107.86, -7.08],
+      [107.35, -7.08],
+    ],
+    impacts: {
+      "anak-krakatau": {
+        risk: "sedang",
+        label: "Abu Halus (T+12j) & BDO Tutup",
+        detail: "Abu kiriman tiba T+12j; Bandara Husein (BDO) & Kertajati tutup.",
+      },
+      "tangkuban-parahu": {
+        risk: "aman",
+        label: "Aman (Gunung Level I Normal)",
+        detail: "Aktivitas lokal Tangkuban Parahu stabil di ambang normal.",
+      },
+      "eq-sukabumi-2026": {
+        risk: "waspada",
+        label: "Getaran III MMI",
+        detail: "Terasa ringan di Bandung Selatan; kondisi bangunan aman.",
+      },
+    },
+  },
+  {
+    id: "zone-sleman",
+    name: "Kab. Sleman (Lereng Merapi)",
+    province: "DI Yogyakarta",
+    population: 1125000,
+    coordinates: [110.39, -7.66],
+    polygon: [
+      [110.24, -7.76],
+      [110.28, -7.54],
+      [110.52, -7.54],
+      [110.5, -7.78],
+      [110.24, -7.76],
+    ],
+    impacts: {
+      merapi: {
+        risk: "tinggi",
+        label: "Bahaya Guguran Lava 7 km",
+        detail: "Sektor Kaliurang–Kali Bebeng wajib steril dalam radius 7 km.",
+      },
+      "eq-vulkanik-merapi": {
+        risk: "sedang",
+        label: "Getaran Lokal IV MMI",
+        detail: "Gempa vulkanik kubah lava terasa di lereng utara Sleman.",
+      },
+    },
+  },
+  {
+    id: "zone-klaten-boyolali",
+    name: "Kab. Klaten & Boyolali",
+    province: "Jawa Tengah",
+    population: 1450000,
+    coordinates: [110.6, -7.66],
+    polygon: [
+      [110.5, -7.8],
+      [110.5, -7.45],
+      [110.78, -7.46],
+      [110.76, -7.78],
+      [110.5, -7.8],
+    ],
+    impacts: {
+      merapi: {
+        risk: "sedang",
+        label: "Arah Abu Tenggara & Lahar",
+        detail: "Berpotensi menerima hujan abu ringan & aliran lahar Kali Woro.",
+      },
+      "eq-vulkanik-merapi": {
+        risk: "waspada",
+        label: "Getaran II–III MMI",
+        detail: "Getaran dangkal terasa tipis di lereng timur Merapi.",
+      },
+    },
+  },
+  {
+    id: "zone-yogyakarta-bantul",
+    name: "Kota Yogyakarta & Kab. Bantul",
+    province: "DI Yogyakarta",
+    population: 1380000,
+    coordinates: [110.36, -7.85],
+    polygon: [
+      [110.22, -7.99],
+      [110.25, -7.77],
+      [110.49, -7.78],
+      [110.48, -7.99],
+      [110.22, -7.99],
+    ],
+    impacts: {
+      merapi: {
+        risk: "aman",
+        label: "Aman (Di Luar Radius 7 km)",
+        detail: "Aktivitas kota normal; siapkan masker bila arah angin berbalik.",
+      },
+      "eq-vulkanik-merapi": {
+        risk: "aman",
+        label: "Aman / Tidak Terasa",
+        detail: "Energi gempa vulkanik terlokalisir di puncak.",
+      },
+    },
+  },
+  {
+    id: "zone-lumajang",
+    name: "Kab. Lumajang (Besuk Kobokan)",
+    province: "Jawa Timur",
+    population: 1120000,
+    coordinates: [113.06, -8.14],
+    polygon: [
+      [112.88, -8.32],
+      [112.92, -7.98],
+      [113.28, -8.0],
+      [113.24, -8.32],
+      [112.88, -8.32],
+    ],
+    impacts: {
+      semeru: {
+        risk: "tinggi",
+        label: "Koridor Besuk Kobokan 13 km",
+        detail: "Aliran awan panas & lahar hujan mengarah ke sektor tenggara.",
+      },
+    },
+  },
+  {
+    id: "zone-tanah-datar",
+    name: "Kab. Agam & Tanah Datar",
+    province: "Sumatera Barat",
+    population: 870000,
+    coordinates: [100.48, -0.4],
+    polygon: [
+      [100.28, -0.58],
+      [100.3, -0.22],
+      [100.68, -0.24],
+      [100.66, -0.58],
+      [100.28, -0.58],
+    ],
+    impacts: {
+      marapi: {
+        risk: "sedang",
+        label: "Radius 4,5 km & Abu Ringan",
+        detail: "Embusan abu ringan ke lembah timur sekitar Batusangkar.",
+      },
+    },
+  },
+  {
+    id: "zone-flores-timur",
+    name: "Kab. Flores Timur",
+    province: "Nusa Tenggara Timur",
+    population: 280000,
+    coordinates: [122.8, -8.48],
+    polygon: [
+      [122.62, -8.64],
+      [122.64, -8.32],
+      [123.02, -8.34],
+      [122.98, -8.64],
+      [122.62, -8.64],
+    ],
+    impacts: {
+      lewotobi: {
+        risk: "tinggi",
+        label: "Radius Siaga 6 km & Abu Barat",
+        detail: "Erupsi abu 2.100 m mengarah ke barat-barat daya.",
+      },
+    },
+  },
+];
+
+/**
+ * Umpan Info Terkini terbagi tegas: Sedang Terjadi vs Akan Terjadi (Peringatan Dini 24j).
+ */
+export const DISASTER_FEED_ITEMS: DisasterFeedItem[] = [
+  {
+    id: "feed-krakatau-now",
+    timing: "ongoing",
+    category: "eruption",
+    severity: "tinggi",
+    title: "Erupsi Eksplosif Gunung Anak Krakatau (Lv IV Awas)",
+    timeWindow: "Sedang Berlangsung • 14:15 WIB",
+    region: "Selat Sunda, Lampung Selatan & Banten",
+    summary:
+      "Kolom abu 14.500 m tertiup angin ke timur-tenggara. 15 kecamatan & 8 bandara terdampak dengan sekitar 2.300 penerbangan terganggu.",
+    targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
+  },
+  {
+    id: "feed-sunda-quake-now",
+    timing: "ongoing",
+    category: "earthquake",
+    severity: "tinggi",
+    title: "Gempa Tektonik M6.1 Selat Sunda (VI–VII MMI)",
+    timeWindow: "Baru Terjadi • 13:42 WIB",
+    region: "Pesisir Kalianda, Anyar & Pandeglang",
+    summary:
+      "Gempa dangkal 14 km tidak berpotensi tsunami, namun memicu retakan jalan pantai & membutuhkan rute evakuasi Risk-Aware.",
+    targetSimulation: { kind: "earthquake", quakeId: "eq-selat-sunda-2026" },
+  },
+  {
+    id: "feed-merapi-now",
+    timing: "ongoing",
+    category: "eruption",
+    severity: "sedang",
+    title: "Guguran Lava Gunung Merapi (Lv III Siaga)",
+    timeWindow: "Terpantau Aktif • 14:00 WIB",
+    region: "Sleman, Klaten & Magelang",
+    summary:
+      "Guguran lava pijar ke arah Kali Bebeng sejauh 1.800 m disertai kegempaan vulkanik lokal.",
+    targetSimulation: { kind: "eruption", volcanoId: "merapi" },
+  },
+  {
+    id: "feed-bandung-ash-next",
+    timing: "upcoming",
+    category: "eruption",
+    severity: "sedang",
+    title: "Prediksi Abu Krakatau Tiba di Bandung Raya (T+12 Jam)",
+    timeWindow: "Akan Terjadi • +6 s.d +12 Jam",
+    region: "Jabodetabek, Purwakarta & Bandung Raya",
+    summary:
+      "Model Open-Meteo memprakirakan sebaran abu halus memasuki Bandung Raya dan menutup sektor udara Bandara Husein (BDO) & Kertajati (KJT).",
+    targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
+  },
+  {
+    id: "feed-lstm-krakatau-next",
+    timing: "upcoming",
+    category: "earthquake",
+    severity: "tinggi",
+    title: "Prakiraan LSTM: 434 Kejadian Gempa Vulkanik Krakatau (24j)",
+    timeWindow: "Prediksi 24 Jam ke Depan",
+    region: "Kompleks Kawah Anak Krakatau",
+    summary:
+      "Model time-series LSTM memproyeksikan aktivitas swarm gempa vulkanik tetap tinggi dalam 24 jam ke depan sehingga potensi letusan susulan masih terbuka.",
+    targetSimulation: { kind: "earthquake", quakeId: "eq-vulkanik-krakatau" },
+  },
+  {
+    id: "feed-merapi-next",
+    timing: "upcoming",
+    category: "eruption",
+    severity: "waspada",
+    title: "Potensi Kenaikan Tekanan Kubah Lava Merapi (215 Kejadian/24j)",
+    timeWindow: "Prediksi 24 Jam ke Depan",
+    region: "Lereng Selatan–Tenggara DIY & Jateng",
+    summary:
+      "Kombinasi 215 gempa guguran/vulkanik berpotensi memicu awan panas lokal dan hujan abu tipis arah Klaten–Boyolali.",
+    targetSimulation: { kind: "eruption", volcanoId: "merapi" },
   },
 ];

@@ -10,8 +10,7 @@ import {
   useState,
 } from "react";
 import {
-  Activity,
-  CloudFog,
+  BellRing,
   Crosshair,
   Flame,
   Loader2,
@@ -35,17 +34,16 @@ const BASE_NAV_ITEMS: {
   label: string;
   icon: React.ReactNode;
 }[] = [
-  { id: "map", label: "Peta 3D", icon: <MapIcon className="w-4 h-4" /> },
-  { id: "eruption", label: "Erupsi", icon: <Flame className="w-4 h-4" /> },
+  { id: "map", label: "Peta Live", icon: <MapIcon className="w-4 h-4" /> },
   {
-    id: "earthquake",
-    label: "Gempa Bumi",
-    icon: <Activity className="w-4 h-4" />,
+    id: "updates",
+    label: "Info Terkini",
+    icon: <BellRing className="w-4 h-4" />,
   },
   {
-    id: "ash",
-    label: "Sebaran Abu",
-    icon: <CloudFog className="w-4 h-4" />,
+    id: "directory",
+    label: "Erupsi & Gempa",
+    icon: <Flame className="w-4 h-4" />,
   },
 ];
 
@@ -92,9 +90,8 @@ export default function FloatingPillNavbar() {
   const desktopNavRef = useRef<HTMLElement>(null);
   const desktopBtnRefs = useRef<Record<NavFocusTab, HTMLButtonElement | null>>({
     map: null,
-    eruption: null,
-    earthquake: null,
-    ash: null,
+    updates: null,
+    directory: null,
     route: null,
   });
   const [desktopPill, setDesktopPill] = useState({
@@ -106,9 +103,8 @@ export default function FloatingPillNavbar() {
   const mobileNavRef = useRef<HTMLElement>(null);
   const mobileBtnRefs = useRef<Record<NavFocusTab, HTMLButtonElement | null>>({
     map: null,
-    eruption: null,
-    earthquake: null,
-    ash: null,
+    updates: null,
+    directory: null,
     route: null,
   });
   const [mobilePill, setMobilePill] = useState({
@@ -167,7 +163,7 @@ export default function FloatingPillNavbar() {
         setLocating(false);
         setGpsFeedback(
           scenario.safetyStatus === "safe"
-            ? "GPS terdeteksi: wilayah Anda terpantau aman."
+            ? "GPS terdeteksi: wilayah Anda terpantau aman (tidak terkena)."
             : "GPS terdeteksi: wilayah Anda terdampak, rute evakuasi aktif."
         );
         setTimeout(() => setGpsFeedback(null), 4000);
@@ -214,13 +210,13 @@ export default function FloatingPillNavbar() {
       ? "bg-[#dc2626] text-white"
       : activeScenario?.safetyStatus === "caution"
       ? "bg-[#c2410c] text-white"
-      : "bg-[#1d4ed8] text-white";
+      : "bg-[#15803d] text-white";
 
   return (
     <header className="fixed top-3 left-3 right-3 z-30 flex flex-col items-center gap-2 pointer-events-none">
-      {/* Main Floating Pill Navbar */}
-      <div className="pointer-events-auto w-full max-w-[1380px] rounded-full bg-[#fafaf9]/95 backdrop-blur-md text-[#141920] shadow-[0_10px_30px_rgba(15,23,42,0.18)] border border-slate-200/90 px-3 sm:px-5 py-2 flex items-center justify-between gap-2.5">
-        {/* Brand Logo (clicks back to Peta 3D) */}
+      {/* Main Floating Pill Navbar (solid translucent bg without backdrop-blur for 60fps WebGL map panning) */}
+      <div className="pointer-events-auto w-full max-w-[1380px] rounded-full bg-[#fafaf9] text-[#141920] shadow-[0_10px_30px_rgba(15,23,42,0.18)] border border-slate-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2.5">
+        {/* Brand Logo */}
         <button
           type="button"
           onClick={() => selectNavTab("map")}
@@ -248,7 +244,7 @@ export default function FloatingPillNavbar() {
           </span>
         </button>
 
-        {/* Center Tabs with Horizontal Sliding Pill */}
+        {/* Streamlined 3 Core Tabs (+ Conditional Route Tab) with Horizontal Sliding Pill */}
         <nav
           ref={desktopNavRef}
           aria-label="Navigasi Utama Kebencanaan"
@@ -280,7 +276,7 @@ export default function FloatingPillNavbar() {
                 }}
                 type="button"
                 onClick={() => selectNavTab(item.id)}
-                className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                className={`relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
                   active
                     ? "text-white"
                     : isRoute
@@ -298,14 +294,14 @@ export default function FloatingPillNavbar() {
         {/* Right: Active GPS/Location Badge with Clear (X) OR Search + GPS */}
         <div className="flex items-center gap-2 min-w-0">
           {activeScenario ? (
-            <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-full pl-1.5 pr-1 py-1 max-w-[230px] sm:max-w-[280px]">
+            <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-full pl-1.5 pr-1 py-1 max-w-[240px] sm:max-w-[290px]">
               <button
                 type="button"
                 onClick={() => {
                   openPanelFor("location");
                   focusMapOn(activeScenario.coordinates);
                 }}
-                title={`${sourceBadgeLabel}: ${activeScenario.name} — klik untuk fokus & ringkasan`}
+                title={`${sourceBadgeLabel}: ${activeScenario.name} — klik untuk info keselamatan`}
                 className="flex items-center gap-1.5 min-w-0 cursor-pointer text-left"
               >
                 <span
@@ -409,7 +405,7 @@ export default function FloatingPillNavbar() {
         </div>
       </div>
 
-      {/* Mobile / Tablet Pill Strip with Sliding Indicator */}
+      {/* Mobile / Tablet Pill Strip */}
       <nav
         ref={mobileNavRef}
         aria-label="Navigasi Fokus Kebencanaan Mobile"

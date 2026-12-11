@@ -1,10 +1,137 @@
 import {
   ASH_TRAJECTORY_FRAMES,
   EARTHQUAKES,
+  INARISK_REGION_ZONES,
   USER_LOCATION_SCENARIOS,
   VOLCANOES,
 } from "@/data/mockGeohazard";
-import { UserLocationScenario } from "@/types/disaster";
+import {
+  ActiveSimulation,
+  InaRiskTier,
+  UserLocationScenario,
+} from "@/types/disaster";
+
+export function evaluateLocationAgainstSimulation(
+  coords: [number, number] | null,
+  simulation: ActiveSimulation
+): {
+  affected: boolean;
+  riskTier: InaRiskTier;
+  title: string;
+  detail: string;
+} {
+  if (!coords || !simulation) {
+    return {
+      affected: false,
+      riskTier: "aman",
+      title: "Lokasi Belum Terdeteksi",
+      detail: "Aktifkan GPS atau cari alamat untuk memeriksa apakah lokasi Anda terdampak.",
+    };
+  }
+
+  const targetId =
+    simulation.kind === "eruption" ? simulation.volcanoId : simulation.quakeId;
+
+  // Check if user lies inside any administrative inaRISK region polygon for this event
+  for (const zone of INARISK_REGION_ZONES) {
+    const impact = zone.impacts[targetId];
+    if (impact && pointInPolygon(coords, zone.polygon)) {
+      if (impact.risk === "aman") {
+        return {
+          affected: false,
+          riskTier: "aman",
+          title: `Aman — Tidak Terkena (${zone.name})`,
+          detail: impact.detail,
+        };
+      }
+      return {
+        affected: true,
+        riskTier: impact.risk,
+        title: `Terdampak (${impact.label}) — ${zone.name}`,
+        detail: impact.detail,
+      };
+    }
+  }
+
+  if (simulation.kind === "eruption") {
+    const v = VOLCANOES.find((item) => item.id === simulation.volcanoId);
+    if (v) {
+      const dist = haversineKm(coords, v.coordinates);
+      if (dist <= v.safeRadiusKm) {
+        return {
+          affected: true,
+          riskTier: "tinggi",
+          title: `Masuk Radius Bahaya ${v.name}`,
+          detail: `Jarak Anda ${Math.round(dist)} km (batas aman ${v.safeRadiusKm} km).`,
+        };
+      }
+      return {
+        affected: false,
+        riskTier: "aman",
+        title: `Aman — Lokasi Anda Tidak Terkena Erupsi ${v.name.replace("Gunung ", "")}`,
+        detail: `Posisi Anda berjarak ±${Math.round(dist)} km dan berada di luar jalur abu simulasi.`,
+      };
+    }
+  }
+
+  if (simulation.kind === "earthquake") {
+    const q = EARTHQUAKES.find((item) => item.id === simulation.quakeId);
+    if (q) {
+      const dist = haversineKm(coords, q.coordinates);
+      const maxRadius = q.shakeContours[q.shakeContours.length - 1]?.radiusKm ?? 40;
+      if (dist <= maxRadius) {
+        return {
+          affected: true,
+          riskTier: dist <= 25 ? "tinggi" : "sedang",
+          title: `Masuk Zona Guncangan ${q.title}`,
+          detail: `Jarak ${Math.round(dist)} km dari episentrum (${q.mmiMax}).`,
+        };
+      }
+      return {
+        affected: false,
+        riskTier: "aman",
+        title: "Aman — Tidak Terkena Guncangan Signifikan",
+        detail: `Lokasi Anda berjarak ±${Math.round(dist)} km di luar kontur guncangan utama.`,
+      };
+    }
+  }
+
+  return {
+    affected: false,
+    riskTier: "aman",
+    title: "Aman — Di Luar Area Simulasi",
+    detail: "Lokasi Anda tidak terdampak oleh simulasi aktif.",
+  };
+}
+
+export function createDirectionalConePolygon(
+  origin: [number, number],
+  lengthKm: number,
+  spreadWidthKm: number,
+  bearingDeg: number,
+  steps = 20
+): [number, number][] {
+  const [lng0, lat0] = origin;
+  const radBearing = ((90 - bearingDeg) * Math.PI) / 180;
+  const kmPerLat = 110.574;
+  const kmPerLng = 111.32 * Math.cos((lat0 * Math.PI) / 180);
+
+  const centerOffsetLng = (Math.cos(radBearing) * (lengthKm * 0.5)) / kmPerLng;
+  const centerOffsetLat = (Math.sin(radBearing) * (lengthKm * 0.5)) / kmPerLat;
+  const cLng = lng0 + centerOffsetLng;
+  const cLat = lat0 + centerOffsetLat;
+
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    const lx = (lengthKm / 2) * Math.cos(theta);
+    const ly = (spreadWidthKm / 2) * Math.sin(theta);
+    const rx = lx * Math.cos(radBearing) - ly * Math.sin(radBearing);
+    const ry = lx * Math.sin(radBearing) + ly * Math.cos(radBearing);
+    pts.push([cLng + rx / kmPerLng, cLat + ry / kmPerLat]);
+  }
+  return pts;
+}
 
 export function resolveActiveScenario(
   selectedLocationId: string | null,

@@ -135,15 +135,20 @@ export default function AccessibilityWidget() {
       const spoken = ev.results[0]?.[0]?.transcript?.toLowerCase() ?? "";
       setVoiceCommandStatus(`Terdengar: "${spoken}"`);
 
-      if (spoken.includes("erupsi") || spoken.includes("gunung")) {
-        selectNavTab("eruption");
-        speakText("Membuka informasi erupsi dan status gunung api.");
-      } else if (spoken.includes("gempa")) {
-        selectNavTab("earthquake");
-        speakText("Membuka informasi gempa bumi dan peta guncangan.");
-      } else if (spoken.includes("abu")) {
-        selectNavTab("ash");
-        speakText("Membuka sebaran abu vulkanik dan bandara terdampak.");
+      if (spoken.includes("terkini") || spoken.includes("info")) {
+        selectNavTab("updates");
+        speakText("Membuka Info Terkini bencana sedang terjadi dan akan terjadi.");
+      } else if (
+        spoken.includes("erupsi") ||
+        spoken.includes("gunung") ||
+        spoken.includes("abu") ||
+        spoken.includes("gempa")
+      ) {
+        selectNavTab("directory");
+        speakText("Membuka direktori Erupsi dan Gempa Bumi.");
+      } else if (spoken.includes("peta")) {
+        selectNavTab("map");
+        speakText("Kembali ke tampilan Peta Live.");
       } else if (spoken.includes("rute") || spoken.includes("evakuasi")) {
         if (isScenarioThreatened(activeScenario)) {
           selectNavTab("route");

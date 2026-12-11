@@ -2,17 +2,35 @@ export type VolcanoLevel = 1 | 2 | 3 | 4;
 
 export type UserMode = "citizen" | "analyst";
 
-export type NavFocusTab = "map" | "eruption" | "earthquake" | "ash" | "route";
+export type NavFocusTab = "map" | "updates" | "directory" | "route";
 
 export type LocationSource = "gps" | "search" | "simulation";
 
 export type PanelContextKind =
   | "location"
-  | "eruption-list"
   | "volcano-detail"
   | "earthquake"
-  | "ash"
   | "route";
+
+export type ActiveSimulation =
+  | { kind: "eruption"; volcanoId: string }
+  | { kind: "earthquake"; quakeId: string }
+  | null;
+
+export type InaRiskTier = "tinggi" | "sedang" | "waspada" | "aman";
+
+export interface VolcanoEruptionPotential {
+  status: "Sedang Erupsi" | "Potensi Tinggi" | "Potensi Sedang" | "Stabil";
+  simKind: "eruption" | "quake" | "none";
+  linkedQuakeId?: string;
+  willTriggerQuake: boolean;
+  willEmitAsh: boolean;
+  next24hSummary: string;
+  windHeadingDeg: number;
+  windHeadingLabel: string;
+  predictedAshReachKm: number;
+  predictedAffectedCities: string[];
+}
 
 export interface VolcanoRecord {
   id: string;
@@ -28,6 +46,7 @@ export interface VolcanoRecord {
   lastUpdated: string;
   visualSummary: string;
   officialRecommendation: string;
+  eruptionPotential: VolcanoEruptionPotential;
   broadcastScript: string[];
   lstmForecast: LstmPoint[];
   lstmMetrics: {
@@ -40,6 +59,9 @@ export interface VolcanoRecord {
 export interface EarthquakeRecord {
   id: string;
   title: string;
+  sourceType: "tektonik" | "vulkanik";
+  sourceLabel: string;
+  linkedVolcanoId?: string;
   timeWib: string;
   coordinates: [number, number]; // [lng, lat]
   magnitude: number;
@@ -55,6 +77,37 @@ export interface EarthquakeRecord {
     color: string;
     label: string;
   }[];
+}
+
+export interface InaRiskRegionZone {
+  id: string;
+  name: string;
+  province: string;
+  population: number;
+  coordinates: [number, number];
+  polygon: [number, number][];
+  impacts: Record<
+    string,
+    {
+      risk: InaRiskTier;
+      label: string;
+      detail: string;
+    }
+  >;
+}
+
+export interface DisasterFeedItem {
+  id: string;
+  timing: "ongoing" | "upcoming";
+  category: "eruption" | "earthquake";
+  severity: "tinggi" | "sedang" | "waspada";
+  title: string;
+  timeWindow: string;
+  region: string;
+  summary: string;
+  targetSimulation:
+    | { kind: "eruption"; volcanoId: string }
+    | { kind: "earthquake"; quakeId: string };
 }
 
 export interface WindLayer {

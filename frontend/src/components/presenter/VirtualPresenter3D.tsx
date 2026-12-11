@@ -31,9 +31,9 @@ export default function VirtualPresenter3D({
   const [collapsed, setCollapsed] = useState(false);
   const [modelLoaded, setModelLoaded] = useState(false);
   const [modelError, setModelError] = useState(false);
-  const [ttsMode, setTtsMode] = useState<"browser-tts" | "caption-timer">(
-    "browser-tts"
-  );
+  const [ttsMode, setTtsMode] = useState<
+    "html5-media" | "browser-tts" | "caption-timer"
+  >("browser-tts");
 
   const presenter = useSuaraBumiStore((s) => s.presenter);
   const setPresenterState = useSuaraBumiStore((s) => s.setPresenterState);
@@ -44,6 +44,9 @@ export default function VirtualPresenter3D({
 
   useEffect(() => {
     isSpeakingRef.current = presenter.isSpeaking;
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("sb-presenter-wake"));
+    }
   }, [presenter.isSpeaking]);
 
   // Optimized Three.js 3D Studio: capped DPR (1.25), throttled idle rendering (saves GPU for 3D map)
@@ -176,20 +179,20 @@ export default function VirtualPresenter3D({
 
     const animate = (nowMs: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(animate);
-      if (document.hidden) return;
+      if (isSpeakingRef.current && !document.hidden) {
+        frameId = requestAnimationFrame(animate);
+      } else {
+        frameId = 0;
+      }
 
-      // Throttle to ~15fps when idle, ~30fps when speaking so map stays 60fps smooth
-      const minInterval = isSpeakingRef.current ? 32 : 70;
-      if (nowMs - lastFrameMs < minInterval) return;
+      if (nowMs - lastFrameMs < 33 && isSpeakingRef.current) return;
       lastFrameMs = nowMs;
 
       const t = clock.getElapsedTime();
       const target = isSpeakingRef.current ? mouthTargetRef.current : 0;
-      currentMouth += (target - currentMouth) * 0.35;
-
-      const blinkWave = Math.sin(t * 0.85);
-      const isBlink = blinkWave > 0.985 ? 1 : 0;
+      currentMouth = isSpeakingRef.current
+        ? currentMouth + (target - currentMouth) * 0.35
+        : 0;
 
       for (const entry of morphMeshes) {
         const inf = entry.mesh.morphTargetInfluences;
@@ -206,25 +209,34 @@ export default function VirtualPresenter3D({
           inf[entry.visemeOIdx] = isSpeakingRef.current
             ? Math.abs(Math.cos(t * 9)) * 0.35
             : 0;
-        if (entry.blinkLIdx !== undefined) inf[entry.blinkLIdx] = isBlink;
-        if (entry.blinkRIdx !== undefined) inf[entry.blinkRIdx] = isBlink;
+        if (entry.blinkLIdx !== undefined) inf[entry.blinkLIdx] = 0;
+        if (entry.blinkRIdx !== undefined) inf[entry.blinkRIdx] = 0;
         if (entry.smileIdx !== undefined) inf[entry.smileIdx] = 0.14;
       }
 
       if (avatarRoot && !reducedMotion) {
         avatarRoot.rotation.y = isSpeakingRef.current
           ? Math.sin(t * 1.4) * 0.055
-          : Math.sin(t * 0.5) * 0.02;
+          : 0;
       }
       if (headBone && !reducedMotion) {
         headBone.rotation.x = isSpeakingRef.current
           ? Math.sin(t * 2.8) * 0.035
-          : Math.sin(t * 0.8) * 0.012;
+          : 0;
       }
 
       renderer.render(scene, camera);
     };
-    frameId = requestAnimationFrame(animate);
+
+    const wakeLoop = () => {
+      if (!disposed && frameId === 0) {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
+    window.addEventListener("sb-presenter-wake", wakeLoop);
+    if (isSpeakingRef.current) {
+      wakeLoop();
+    }
 
     const handleResize = () => {
       if (!host) return;
@@ -233,12 +245,14 @@ export default function VirtualPresenter3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      renderer.render(scene, camera);
     };
     window.addEventListener("resize", handleResize);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
+      if (frameId) cancelAnimationFrame(frameId);
+      window.removeEventListener("sb-presenter-wake", wakeLoop);
       window.removeEventListener("resize", handleResize);
       renderer.dispose();
     };

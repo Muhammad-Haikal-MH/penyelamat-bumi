@@ -2,21 +2,29 @@ export interface TtsPlaybackCallbacks {
   onSentenceChange: (index: number) => void;
   onPulseWord: (intensity: number) => void;
   onComplete: () => void;
-  onModeDetected?: (mode: "browser-tts" | "caption-timer") => void;
+  onModeDetected?: (
+    mode: "html5-media" | "browser-tts" | "caption-timer"
+  ) => void;
 }
 
 /**
  * Layanan TTS modular untuk SuaraBumi.
- * Fase dummy UI memakai Web Speech API (id-ID) dengan fallback timer sinkron,
- * siap disambungkan ke endpoint VoiceStudio Local API pada fase integrasi.
+ * Mendukung HTML5 Media API (siap untuk stream audio VoiceStudio FastAPI),
+ * Web Speech API (id-ID), dan fallback caption-timer tersinkronisasi.
  */
 export class IndonesianBroadcastTts {
   private cancelled = false;
   private fallbackTimer: ReturnType<typeof setInterval> | null = null;
   private pulseTimer: ReturnType<typeof setInterval> | null = null;
+  private audioEl: HTMLAudioElement | null = null;
 
   stop() {
     this.cancelled = true;
+    if (this.audioEl) {
+      this.audioEl.pause();
+      this.audioEl.src = "";
+      this.audioEl = null;
+    }
     if (this.fallbackTimer) {
       clearInterval(this.fallbackTimer);
       this.fallbackTimer = null;
@@ -64,6 +72,54 @@ export class IndonesianBroadcastTts {
     // Fallback timed broadcast so lip-sync & subtitle still work cleanly in any environment
     callbacks.onModeDetected?.("caption-timer");
     this.runTimedFallback(sentences, 0, rate, callbacks);
+  }
+
+  /**
+   * Memutar audio WAV/MP3 hasil VoiceStudio via HTML5 Media API (<audio>)
+   * sambil menyinkronkan indeks kalimat, kecepatan putar, dan gerak bibir avatar 3D.
+   */
+  playAudioStream(
+    audioUrl: string,
+    sentences: string[],
+    rate: number,
+    callbacks: TtsPlaybackCallbacks
+  ) {
+    this.stop();
+    this.cancelled = false;
+    if (typeof window === "undefined" || typeof Audio === "undefined") {
+      this.playSentences(sentences, rate, callbacks);
+      return;
+    }
+
+    const audio = new Audio(audioUrl);
+    audio.playbackRate = rate;
+    this.audioEl = audio;
+    callbacks.onModeDetected?.("html5-media");
+
+    audio.ontimeupdate = () => {
+      if (this.cancelled || !audio.duration || sentences.length === 0) return;
+      const ratio = Math.min(0.999, audio.currentTime / audio.duration);
+      const idx = Math.floor(ratio * sentences.length);
+      callbacks.onSentenceChange(idx);
+      callbacks.onPulseWord(0.4 + Math.abs(Math.sin(audio.currentTime * 11)) * 0.6);
+    };
+
+    audio.onended = () => {
+      callbacks.onPulseWord(0);
+      if (!this.cancelled) callbacks.onComplete();
+    };
+
+    audio.onerror = () => {
+      if (!this.cancelled) {
+        this.playSentences(sentences, rate, callbacks);
+      }
+    };
+
+    void audio.play().catch(() => {
+      if (!this.cancelled) {
+        this.playSentences(sentences, rate, callbacks);
+      }
+    });
   }
 
   private speakIndex(

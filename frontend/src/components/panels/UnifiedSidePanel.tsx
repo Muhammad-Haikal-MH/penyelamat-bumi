@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { motion } from "motion/react";
 import {
   Activity,
   AlertCircle,
@@ -9,45 +10,50 @@ import {
   ArrowRight,
   ArrowUp,
   CheckCircle2,
+  Compass,
   CornerUpLeft,
   CornerUpRight,
+  Flame,
   MapPin,
   Navigation,
-  Plane,
+  Play,
   ShieldCheck,
+  Square,
   TrendingUp,
-  Wind,
   X,
 } from "lucide-react";
+import LstmForecastChart from "@/components/charts/LstmForecastChart";
 import { VolcanoAnimatedSvg } from "@/components/icons/VolcanoAnimatedIcon";
 import VirtualPresenter3D from "@/components/presenter/VirtualPresenter3D";
 import {
-  AFFECTED_AIRPORTS,
-  AFFECTED_DISTRICTS,
-  ASH_TRAJECTORY_FRAMES,
-  ATMOSPHERIC_WINDS,
   EARTHQUAKES,
-  MAGMA_STATUS_SUMMARY,
   USER_LOCATION_SCENARIOS,
   VOLCANO_LEVEL_META,
   VOLCANOES,
 } from "@/data/mockGeohazard";
-import { isScenarioThreatened, resolveActiveScenario } from "@/lib/geoUtils";
+import {
+  evaluateLocationAgainstSimulation,
+  isScenarioThreatened,
+  resolveActiveScenario,
+} from "@/lib/geoUtils";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
 export default function UnifiedSidePanel() {
-  const [hoveredLstmIdx, setHoveredLstmIdx] = useState<number | null>(null);
-  const [ashTab, setAshTab] = useState<"districts" | "airports">("districts");
-  const [volcanoLevelFilter, setVolcanoLevelFilter] = useState<number | "all">(
-    "all"
-  );
-
   const activeNavTab = useSuaraBumiStore((s) => s.activeNavTab);
   const selectNavTab = useSuaraBumiStore((s) => s.selectNavTab);
   const isPanelOpen = useSuaraBumiStore((s) => s.isPanelOpen);
   const closePanel = useSuaraBumiStore((s) => s.closePanel);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
   const panelContext = useSuaraBumiStore((s) => s.panelContext);
+  const activeSimulation = useSuaraBumiStore((s) => s.activeSimulation);
+  const startEruptionSimulation = useSuaraBumiStore(
+    (s) => s.startEruptionSimulation
+  );
+  const startEarthquakeSimulation = useSuaraBumiStore(
+    (s) => s.startEarthquakeSimulation
+  );
+  const stopSimulation = useSuaraBumiStore((s) => s.stopSimulation);
+
   const userMode = useSuaraBumiStore((s) => s.userMode);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const locationSource = useSuaraBumiStore((s) => s.locationSource);
@@ -57,11 +63,8 @@ export default function UnifiedSidePanel() {
   );
   const clearLocation = useSuaraBumiStore((s) => s.clearLocation);
   const selectedVolcanoId = useSuaraBumiStore((s) => s.selectedVolcanoId);
-  const setSelectedVolcanoId = useSuaraBumiStore((s) => s.setSelectedVolcanoId);
-  const viewVolcanoOnMap = useSuaraBumiStore((s) => s.viewVolcanoOnMap);
   const selectedQuakeId = useSuaraBumiStore((s) => s.selectedQuakeId);
-  const setSelectedQuakeId = useSuaraBumiStore((s) => s.setSelectedQuakeId);
-  const forecastHourIndex = useSuaraBumiStore((s) => s.forecastHourIndex);
+  const viewVolcanoOnMap = useSuaraBumiStore((s) => s.viewVolcanoOnMap);
   const focusMapOn = useSuaraBumiStore((s) => s.focusMapOn);
 
   const activeScenario = useMemo(
@@ -81,10 +84,39 @@ export default function UnifiedSidePanel() {
     [selectedQuakeId]
   );
 
-  const activeAshFrame =
-    ASH_TRAJECTORY_FRAMES[forecastHourIndex] ?? ASH_TRAJECTORY_FRAMES[2];
+  const locationEvalForVolcano = useMemo(
+    () =>
+      activeScenario
+        ? evaluateLocationAgainstSimulation(activeScenario.coordinates, {
+            kind: "eruption",
+            volcanoId: activeVolcano.id,
+          })
+        : null,
+    [activeScenario, activeVolcano.id]
+  );
 
-  // Contextual broadcast script & readable summary for top of panel
+  const locationEvalForQuake = useMemo(
+    () =>
+      activeScenario
+        ? evaluateLocationAgainstSimulation(activeScenario.coordinates, {
+            kind: "earthquake",
+            quakeId: activeQuake.id,
+          })
+        : null,
+    [activeScenario, activeQuake.id]
+  );
+
+  const locationEvalForSim = useMemo(
+    () =>
+      activeScenario && activeSimulation
+        ? evaluateLocationAgainstSimulation(
+            activeScenario.coordinates,
+            activeSimulation
+          )
+        : null,
+    [activeScenario, activeSimulation]
+  );
+
   const contextMeta = useMemo(() => {
     if (panelContext === "volcano-detail") {
       const meta = VOLCANO_LEVEL_META[activeVolcano.level];
@@ -93,49 +125,22 @@ export default function UnifiedSidePanel() {
         badgeBg: meta.color,
         badgeText: activeVolcano.level === 2 ? "#141920" : "#ffffff",
         title: activeVolcano.name,
-        subtitle: `${activeVolcano.province} • Elevasi ${activeVolcano.elevationM.toLocaleString(
+        subtitle: `${activeVolcano.province} • ${activeVolcano.elevationM.toLocaleString(
           "id-ID"
         )} mdpl`,
-        quickRead: `${activeVolcano.visualSummary} Rekomendasi: ${activeVolcano.officialRecommendation}`,
         sentences: activeVolcano.broadcastScript,
-      };
-    }
-    if (panelContext === "eruption-list") {
-      return {
-        badge: `MAGMA • ${MAGMA_STATUS_SUMMARY.totalMonitored} GUNUNG API`,
-        badgeBg: "#dc2626",
-        badgeText: "#ffffff",
-        title: "Pemantauan Erupsi Gunung Api Indonesia",
-        subtitle: `Lv IV Awas (${MAGMA_STATUS_SUMMARY.level4Count}) • Lv III Siaga (${MAGMA_STATUS_SUMMARY.level3Count}) • Lv II (${MAGMA_STATUS_SUMMARY.level2Count}) • Lv I (${MAGMA_STATUS_SUMMARY.level1Count})`,
-        quickRead:
-          "Pilih salah satu gunung api di daftar bawah (atau klik langsung ikon gunung di peta 3D) untuk melihat detail laporan visual, radius aman, siaran presenter, dan prediksi LSTM 24 jam khusus gunung tersebut.",
-        sentences: VOLCANOES[0].broadcastScript,
       };
     }
     if (panelContext === "earthquake") {
       return {
-        badge: `M${activeQuake.magnitude.toFixed(1)} • ${activeQuake.mmiMax}`,
-        badgeBg: "#dc2626",
+        badge: `M${activeQuake.magnitude.toFixed(1)} • ${
+          activeQuake.sourceType === "vulkanik" ? "VULKANIK" : "TEKTONIK"
+        }`,
+        badgeBg: activeQuake.sourceType === "vulkanik" ? "#c2410c" : "#dc2626",
         badgeText: "#ffffff",
         title: activeQuake.title,
         subtitle: `${activeQuake.timeWib} • Kedalaman ${activeQuake.depthKm} km`,
-        quickRead: activeQuake.summary,
         sentences: activeQuake.broadcastScript,
-      };
-    }
-    if (panelContext === "ash") {
-      return {
-        badge: `${activeAshFrame.label}`,
-        badgeBg: "#c2410c",
-        badgeText: "#ffffff",
-        title: "Sebaran Abu Vulkanik 3D & Dampak Wilayah",
-        subtitle: `${activeAshFrame.affectedDistrictCount} Kecamatan • ${activeAshFrame.closedAirportCount} Bandara Terdampak`,
-        quickRead: `${activeAshFrame.headline} Secara keseluruhan, kasus Anak Krakatau September 2026 berdampak pada 15 kecamatan, 8 bandara, sekitar 2.300 penerbangan, dan 270.337 penumpang.`,
-        sentences: [
-          activeAshFrame.headline,
-          "Delapan bandara di koridor Lampung, Jabodetabek, hingga Bandung Raya mengalami penutupan sementara atau pembatasan sektor.",
-          "Gunakan masker pelindung abu dan pantau jadwal penerbangan resmi.",
-        ],
       };
     }
     if (panelContext === "route" && activeScenario) {
@@ -145,11 +150,10 @@ export default function UnifiedSidePanel() {
         badgeText: "#ffffff",
         title: `Evakuasi dari ${activeScenario.route.originLabel}`,
         subtitle: `Tujuan: ${activeScenario.route.shelterLabel}`,
-        quickRead: `Rute Dijkstra (${activeScenario.route.dijkstra.distanceKm} km, skor risiko ${activeScenario.route.dijkstra.riskScore}) menghindari jalan pesisir rawan longsor dibandingkan jalur terpendek biasa (skor risiko ${activeScenario.route.shortestPath.riskScore}).`,
         sentences: [
           `Panduan rute evakuasi aman dari ${activeScenario.route.originLabel} menuju ${activeScenario.route.shelterLabel}.`,
           `Ikuti jalur hijau Dijkstra sepanjang ${activeScenario.route.dijkstra.distanceKm} kilometer dengan estimasi waktu ${activeScenario.route.dijkstra.durationMin} menit.`,
-          "Hindari jalur merah putus-putus karena melintasi koridor pesisir yang rawan retakan pascagempa.",
+          "Hindari jalur merah putus-putus karena melintasi koridor rawan retakan pascagempa.",
         ],
       };
     }
@@ -172,50 +176,39 @@ export default function UnifiedSidePanel() {
         badgeText: "#ffffff",
         title: activeScenario.name,
         subtitle: `${activeScenario.distanceFromVolcanoKm} km dari kawah • ${activeScenario.mmiExpected}`,
-        quickRead:
-          userMode === "citizen"
-            ? activeScenario.citizenSummary
-            : activeScenario.analystSummary,
         sentences: activeScenario.broadcastSentences,
       };
     }
-    // Fallback when no active location
-    const krakatau = VOLCANOES[0];
-    const meta = VOLCANO_LEVEL_META[krakatau.level];
+    const v = VOLCANOES[0];
     return {
-      badge: `LV ${krakatau.level} ${meta.label.toUpperCase()}`,
-      badgeBg: meta.color,
+      badge: `LV ${v.level} ${v.levelLabel.toUpperCase()}`,
+      badgeBg: VOLCANO_LEVEL_META[v.level].color,
       badgeText: "#ffffff",
-      title: krakatau.name,
-      subtitle: `${krakatau.province} • Elevasi ${krakatau.elevationM.toLocaleString(
-        "id-ID"
-      )} mdpl`,
-      quickRead: `${krakatau.visualSummary} Rekomendasi: ${krakatau.officialRecommendation}`,
-      sentences: krakatau.broadcastScript,
+      title: v.name,
+      subtitle: v.province,
+      sentences: v.broadcastScript,
     };
   }, [
     panelContext,
     activeVolcano,
     activeQuake,
-    activeAshFrame,
     activeScenario,
     locationSource,
-    userMode,
   ]);
 
-  // DirectoryPortal renders on eruption/earthquake/ash so only one VirtualPresenter3D is mounted
+  // DirectoryPortal renders on updates/directory so only ONE VirtualPresenter3D exists
   if (activeNavTab !== "map" && activeNavTab !== "route") {
     return null;
   }
 
-  // Clean, uncluttered resting bar: quick simulation presets on top-left, active status/national CTA on top-right
+  // Clean resting bar over initial/live map
   if (!isPanelOpen) {
     return (
       <div className="fixed top-[122px] lg:top-[76px] left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-        {/* Demo location simulation chips on left (desktop) */}
+        {/* Left: Simulation location presets for demo + stop simulation chip */}
         <div className="pointer-events-auto hidden lg:flex items-center gap-1 rounded-full bg-[#141920]/90 text-white px-2.5 py-1 shadow-md">
           <span className="text-xs font-semibold text-slate-300 px-1.5">
-            Simulasi Lokasi:
+            Cek Lokasi Demo:
           </span>
           {USER_LOCATION_SCENARIOS.map((loc) => (
             <button
@@ -238,8 +231,7 @@ export default function UnifiedSidePanel() {
             <button
               type="button"
               onClick={clearLocation}
-              aria-label="Lepas simulasi atau lokasi aktif"
-              title="Lepas lokasi aktif"
+              aria-label="Lepas lokasi demo atau GPS"
               className="ml-1 px-2 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               <X className="w-3 h-3" />
@@ -248,25 +240,33 @@ export default function UnifiedSidePanel() {
           )}
         </div>
 
-        {/* Active Status OR Idle National Monitor CTA aligned cleanly on right */}
+        {/* Right Status / CTA Bar */}
         {activeScenario ? (
           <div className="pointer-events-auto ml-auto w-full lg:w-auto inline-flex items-center justify-between lg:justify-start gap-2.5 rounded-full bg-[#ffffff]/95 text-[#141920] px-3.5 py-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.2)]">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  activeScenario.safetyStatus === "danger"
+                  locationEvalForSim
+                    ? locationEvalForSim.affected
+                      ? "bg-[#dc2626]"
+                      : "bg-[#15803d]"
+                    : activeScenario.safetyStatus === "danger"
                     ? "bg-[#dc2626]"
                     : activeScenario.safetyStatus === "caution"
                     ? "bg-[#ca8a04]"
                     : "bg-[#15803d]"
                 }`}
               />
-              <span className="text-xs sm:text-sm font-bold truncate max-w-[155px] sm:max-w-[220px]">
+              <span className="text-xs sm:text-sm font-bold truncate max-w-[165px] sm:max-w-[230px]">
                 {activeScenario.name}
               </span>
-              <span className="hidden xl:inline text-xs text-slate-600 truncate max-w-[200px]">
+              <span className="hidden xl:inline text-xs text-slate-600 truncate max-w-[220px]">
                 •{" "}
-                {threatened
+                {locationEvalForSim
+                  ? locationEvalForSim.affected
+                    ? "Terdampak Simulasi"
+                    : "Aman — Tidak Terkena"
+                  : threatened
                   ? activeScenario.ashRiskLabel
                   : "Aman — Tidak Perlu Evakuasi"}
               </span>
@@ -277,94 +277,476 @@ export default function UnifiedSidePanel() {
               onClick={() => openPanelFor("location")}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
             >
-              <span>Ringkasan & Presenter</span>
+              <span>Status Lokasi</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
           <div className="pointer-events-auto ml-auto w-full lg:w-auto inline-flex items-center justify-between lg:justify-start gap-2.5 rounded-full bg-[#ffffff]/95 text-[#141920] px-3.5 py-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.2)]">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626] shrink-0" />
-              <span className="text-xs sm:text-sm font-bold truncate max-w-[200px] sm:max-w-[290px]">
-                Pantauan Nasional • Anak Krakatau Lv IV
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  activeSimulation ? "bg-[#c2410c]" : "bg-[#15803d]"
+                }`}
+              />
+              <span className="text-xs sm:text-sm font-bold truncate max-w-[210px] sm:max-w-[300px]">
+                {activeSimulation
+                  ? "Simulasi & Pewarnaan inaRISK Aktif"
+                  : "Peta Pantauan Gunung & Gempa"}
               </span>
             </div>
-            <button
-              type="button"
-              data-primary-action="true"
-              onClick={() =>
-                viewVolcanoOnMap("anak-krakatau", VOLCANOES[0].coordinates)
-              }
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
-            >
-              <span>Ringkasan Erupsi</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {activeSimulation ? (
+              <button
+                type="button"
+                data-primary-action="true"
+                onClick={stopSimulation}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Tutup Simulasi</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-primary-action="true"
+                onClick={() =>
+                  viewVolcanoOnMap("anak-krakatau", VOLCANOES[0].coordinates)
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
+              >
+                <span>Info Krakatau</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         )}
       </div>
     );
   }
 
+  const isSimulatingThisVolcano =
+    (activeVolcano.eruptionPotential.simKind === "eruption" &&
+      activeSimulation?.kind === "eruption" &&
+      activeSimulation.volcanoId === activeVolcano.id) ||
+    (activeVolcano.eruptionPotential.simKind === "quake" &&
+      activeSimulation?.kind === "earthquake" &&
+      activeSimulation.quakeId ===
+        (activeVolcano.eruptionPotential.linkedQuakeId ?? ""));
+
+  const isSimulatingThisQuake =
+    activeSimulation?.kind === "earthquake" &&
+    activeSimulation.quakeId === activeQuake.id;
+
   return (
-    <aside
-      aria-label="Panel Informasi dan Presenter SuaraBumi"
-      className="fixed z-30 bottom-[58px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[416px] max-h-[68vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
+    <motion.aside
+      initial={{ opacity: 0, x: 18 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      aria-label="Panel Presenter dan Detail Informasi Kebencanaan"
+      className="fixed z-30 bottom-[58px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[424px] max-h-[70vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
     >
-      {/* Mobile Bottom-Sheet Drag Handle */}
+      {/* Mobile Bottom-Sheet Handle */}
       <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#ffffff]">
         <span className="w-10 h-1 rounded-full bg-slate-300" />
       </div>
 
-      {/* 1. TOP PRIORITY: Context Title + Status + Quick-Read Summary (always visible first!) */}
-      <div className="bg-[#ffffff] px-4 pt-3 pb-3.5 border-b border-slate-200 shrink-0">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
+      {/* Minimal Header Bar (Level/Status Badge + Title + Close) */}
+      <div className="bg-[#ffffff] px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <span
             style={{
               backgroundColor: contextMeta.badgeBg,
               color: contextMeta.badgeText,
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold shrink-0"
           >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <AlertTriangle className="w-3 h-3 shrink-0" />
             {contextMeta.badge}
           </span>
-
-          <button
-            type="button"
-            onClick={closePanel}
-            aria-label="Tutup panel informasi"
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-700 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <h1 className="text-sm font-extrabold text-[#141920] truncate">
+            {contextMeta.title}
+          </h1>
         </div>
 
-        <h1 className="text-base sm:text-lg font-extrabold leading-snug text-[#141920]">
-          {contextMeta.title}
-        </h1>
-        <p className="text-xs font-semibold text-slate-600 mt-0.5 mb-2">
-          {contextMeta.subtitle}
-        </p>
-
-        {/* Short Text Explanation for readers who prefer reading without audio */}
-        <p className="text-xs sm:text-[13px] leading-relaxed text-[#334155]">
-          {contextMeta.quickRead}
-        </p>
+        <button
+          type="button"
+          onClick={closePanel}
+          aria-label="Tutup panel informasi"
+          className="p-1.5 rounded-full hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Scrollable Body: Virtual Presenter + Context-Specific Details */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
-        {/* 2. EMBEDDED VIRTUAL NEWS PRESENTER 3D */}
+      {/* Scrollable Body: PRESENTER AT VERY TOP, MAGMA/BMKG INFO IMMEDIATELY BELOW */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+        {/* 1. VIRTUAL PRESENTER ALWAYS AT THE TOP */}
         <VirtualPresenter3D
           sentences={contextMeta.sentences}
           contextLabel={contextMeta.title}
         />
 
-        {/* 3. CONTEXTUAL DETAILS */}
+        {/* 2A. VOLCANO DETAIL (MAGMA STYLE + POTENTIAL + SIMULATION CTA) */}
+        {panelContext === "volcano-detail" && (
+          <div className="space-y-3">
+            {/* GPS Safety Evaluation Banner against this volcano */}
+            {activeScenario && locationEvalForVolcano && (
+              <div
+                className={`rounded-xl p-3 border text-xs ${
+                  locationEvalForVolcano.affected
+                    ? "bg-[#fef2f2] border-[#dc2626] text-[#7f1d1d]"
+                    : "bg-[#f0fdf4] border-[#15803d] text-[#14532d]"
+                }`}
+              >
+                <div className="font-extrabold flex items-center gap-1.5">
+                  {locationEvalForVolcano.affected ? (
+                    <AlertCircle className="w-4 h-4 text-[#dc2626] shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0" />
+                  )}
+                  <span>{locationEvalForVolcano.title}</span>
+                </div>
+                <p className="mt-1 leading-relaxed">
+                  {locationEvalForVolcano.detail}
+                </p>
+              </div>
+            )}
+
+            {/* MAGMA Identity & Metrics Card */}
+            <div className="bg-white rounded-xl p-3.5 space-y-3 border border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <VolcanoAnimatedSvg level={activeVolcano.level} size={42} />
+                <div>
+                  <div className="text-sm font-extrabold text-[#141920]">
+                    {activeVolcano.name}
+                  </div>
+                  <div className="text-xs text-slate-600">
+                    {activeVolcano.province} •{" "}
+                    {activeVolcano.elevationM.toLocaleString("id-ID")} mdpl
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 bg-[#f4f6f8] rounded-xl p-2.5 text-center font-mono-tabular">
+                <div>
+                  <div className="text-xs font-extrabold text-[#141920]">
+                    {activeVolcano.safeRadiusKm} km
+                  </div>
+                  <div className="text-xs text-slate-600">Radius Aman</div>
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-[#141920]">
+                    {activeVolcano.ashColumnHeightM > 0
+                      ? `${activeVolcano.ashColumnHeightM.toLocaleString("id-ID")} m`
+                      : "Nihil"}
+                  </div>
+                  <div className="text-xs text-slate-600">Kolom Abu</div>
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-[#c2410c]">
+                    {activeVolcano.aviationColor}
+                  </div>
+                  <div className="text-xs text-slate-600">VONA</div>
+                </div>
+              </div>
+
+              {/* Potential Eruption OR Volcanic Quake OR Stable Status */}
+              <div
+                className={`rounded-xl p-3 space-y-1.5 text-xs border ${
+                  activeVolcano.eruptionPotential.simKind === "none"
+                    ? "bg-[#f0fdf4] border-[#15803d]/40"
+                    : "bg-orange-50/80 border-orange-200"
+                }`}
+              >
+                <div
+                  className={`font-extrabold flex items-center justify-between gap-2 ${
+                    activeVolcano.eruptionPotential.simKind === "none"
+                      ? "text-[#14532d]"
+                      : "text-[#9a3412]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {activeVolcano.eruptionPotential.simKind === "quake" ? (
+                      <Activity className="w-3.5 h-3.5" />
+                    ) : activeVolcano.eruptionPotential.simKind === "none" ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <Flame className="w-3.5 h-3.5" />
+                    )}
+                    Prakiraan: {activeVolcano.eruptionPotential.status}
+                  </span>
+                  {activeVolcano.eruptionPotential.simKind === "eruption" && (
+                    <span className="inline-flex items-center gap-1">
+                      <Compass className="w-3.5 h-3.5" />
+                      {activeVolcano.eruptionPotential.windHeadingLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="text-slate-700 leading-relaxed">
+                  {activeVolcano.eruptionPotential.next24hSummary}
+                </p>
+                {activeVolcano.eruptionPotential.simKind === "eruption" && (
+                  <div className="text-slate-700 font-semibold">
+                    Arah sebaran abu:{" "}
+                    {activeVolcano.eruptionPotential.predictedAffectedCities.join(
+                      ", "
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Single Focused Demo Simulation CTA matching what the volcano predicts */}
+              {activeVolcano.eruptionPotential.simKind === "none" ? (
+                <div className="w-full py-2.5 px-3 rounded-xl bg-[#f0fdf4] border border-[#15803d] text-[#14532d] text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#15803d]" />
+                  <span>Status Normal (Stabil) — Tidak Perlu Simulasi</span>
+                </div>
+              ) : isSimulatingThisVolcano ? (
+                <button
+                  type="button"
+                  data-primary-action="true"
+                  onClick={stopSimulation}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5" />
+                  <span>
+                    {activeVolcano.eruptionPotential.simKind === "quake"
+                      ? "Hentikan Simulasi Gempa Vulkanik"
+                      : "Hentikan Simulasi Erupsi & Arah Abu"}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-primary-action="true"
+                  onClick={() => {
+                    if (activeVolcano.eruptionPotential.simKind === "quake") {
+                      startEarthquakeSimulation(
+                        activeVolcano.eruptionPotential.linkedQuakeId ??
+                          "eq-vulkanik-merapi"
+                      );
+                    } else {
+                      startEruptionSimulation(activeVolcano.id);
+                    }
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>
+                    {activeVolcano.eruptionPotential.simKind === "quake"
+                      ? "Demo Simulasi Gempa Vulkanik di Peta"
+                      : "Demo Simulasi Erupsi & Arah Asap di Peta"}
+                  </span>
+                </button>
+              )}
+
+              {/* Official MAGMA Observation & Recommendation */}
+              <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100">
+                <div className="font-extrabold text-slate-700">
+                  Pengamatan Visual (MAGMA):
+                </div>
+                <p className="text-slate-700 leading-relaxed">
+                  {activeVolcano.visualSummary}
+                </p>
+                <div className="font-extrabold text-slate-700 pt-1">
+                  Rekomendasi Resmi:
+                </div>
+                <p className="text-slate-800 bg-slate-100 rounded-lg p-2.5 leading-relaxed font-medium">
+                  {activeVolcano.officialRecommendation}
+                </p>
+              </div>
+            </div>
+
+            {/* Recharts LSTM 24-Hour Forecasting */}
+            <div className="bg-white rounded-xl p-3.5 space-y-2 border border-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4 text-[#c2410c]" />
+                  Prediksi Gempa Vulkanik LSTM 24j
+                </h2>
+                <span className="font-mono-tabular text-xs font-bold text-[#c2410c]">
+                  {activeVolcano.lstmMetrics.expectedNext24hTotal} kejadian
+                </span>
+              </div>
+
+              <LstmForecastChart
+                series={activeVolcano.lstmForecast}
+                volcanoName={activeVolcano.name}
+                height={150}
+              />
+
+              {userMode === "analyst" && (
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 font-mono-tabular text-xs">
+                  <div>
+                    <div className="text-slate-500">MAE</div>
+                    <div className="font-extrabold">
+                      {activeVolcano.lstmMetrics.mae}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Poisson Dev.</div>
+                    <div className="font-extrabold">
+                      {activeVolcano.lstmMetrics.poissonDeviance}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Total 24j</div>
+                    <div className="font-extrabold text-[#c2410c]">
+                      {activeVolcano.lstmMetrics.expectedNext24hTotal}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => selectNavTab("directory")}
+              className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[#141920] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Lihat Semua Gunung Api & Sebaran Abu</span>
+            </button>
+          </div>
+        )}
+
+        {/* 2B. EARTHQUAKE DETAIL (TEKTONIK VS VULKANIK + INARISK SIMULATION CTA) */}
+        {panelContext === "earthquake" && (
+          <div className="space-y-3">
+            {activeScenario && locationEvalForQuake && (
+              <div
+                className={`rounded-xl p-3 border text-xs ${
+                  locationEvalForQuake.affected
+                    ? "bg-[#fef2f2] border-[#dc2626] text-[#7f1d1d]"
+                    : "bg-[#f0fdf4] border-[#15803d] text-[#14532d]"
+                }`}
+              >
+                <div className="font-extrabold flex items-center gap-1.5">
+                  {locationEvalForQuake.affected ? (
+                    <AlertCircle className="w-4 h-4 text-[#dc2626] shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 text-[#15803d] shrink-0" />
+                  )}
+                  <span>{locationEvalForQuake.title}</span>
+                </div>
+                <p className="mt-1 leading-relaxed">
+                  {locationEvalForQuake.detail}
+                </p>
+              </div>
+            )}
+
+            <div className="bg-white rounded-xl p-3.5 space-y-3 border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                    activeQuake.sourceType === "vulkanik"
+                      ? "bg-orange-100 text-[#9a3412]"
+                      : "bg-red-100 text-[#991b1b]"
+                  }`}
+                >
+                  {activeQuake.sourceLabel}
+                </span>
+                <span className="text-xs font-mono-tabular font-bold text-slate-600">
+                  {activeQuake.mmiMax}
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {activeQuake.summary}
+              </p>
+
+              {/* Simulation Toggle CTA */}
+              {isSimulatingThisQuake ? (
+                <button
+                  type="button"
+                  data-primary-action="true"
+                  onClick={stopSimulation}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5" />
+                  <span>Hentikan Simulasi Zona Wilayah inaRISK</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-primary-action="true"
+                  onClick={() => startEarthquakeSimulation(activeQuake.id)}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Demo Simulasi Zona Wilayah inaRISK di Peta</span>
+                </button>
+              )}
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <div className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                  <Activity className="w-4 h-4 text-[#dc2626]" />
+                  Sebaran Intensitas Guncangan (ShakeMap):
+                </div>
+                {activeQuake.shakeContours.map((c) => (
+                  <div
+                    key={c.mmi}
+                    className="flex items-center justify-between text-xs bg-[#f4f6f8] rounded-lg px-2.5 py-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        style={{ backgroundColor: c.color }}
+                        className="w-3 h-3 rounded-full shrink-0"
+                      />
+                      <span className="font-bold text-[#141920]">{c.mmi}</span>
+                    </div>
+                    <span className="font-mono-tabular text-slate-700 font-semibold">
+                      ±{c.radiusKm} km
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {activeQuake.linkedVolcanoId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = VOLCANOES.find(
+                      (item) => item.id === activeQuake.linkedVolcanoId
+                    );
+                    if (v) viewVolcanoOnMap(v.id, v.coordinates);
+                  }}
+                  className="w-full py-2 px-3 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#9a3412] text-xs font-bold cursor-pointer"
+                >
+                  Lihat Gunung Api Terkait ({activeQuake.nearestVolcano})
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 2C. USER LOCATION SUMMARY */}
         {panelContext === "location" && activeScenario && (
           <div className="space-y-3">
-            {/* Switch simulated location directly or release active location */}
+            <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
+              <div className="text-xs font-extrabold text-[#141920]">
+                {activeScenario.headline}
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {userMode === "citizen"
+                  ? activeScenario.citizenSummary
+                  : activeScenario.analystSummary}
+              </p>
+            </div>
+
+            {locationEvalForSim && (
+              <div
+                className={`rounded-xl p-3 border text-xs ${
+                  locationEvalForSim.affected
+                    ? "bg-[#fef2f2] border-[#dc2626] text-[#7f1d1d]"
+                    : "bg-[#f0fdf4] border-[#15803d] text-[#14532d]"
+                }`}
+              >
+                <div className="font-extrabold">{locationEvalForSim.title}</div>
+                <p className="mt-1">{locationEvalForSim.detail}</p>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-1.5">
               {USER_LOCATION_SCENARIOS.map((loc) => (
                 <button
@@ -393,12 +775,12 @@ export default function UnifiedSidePanel() {
               </button>
             </div>
 
-            <div>
-              <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-700 mb-2 flex items-center gap-1.5">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-3.5 py-2.5 border-b border-slate-100 text-xs font-extrabold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#15803d]" />
-                Langkah Mitigasi di Lokasi Anda
-              </h2>
-              <ol className="divide-y divide-slate-200 bg-white rounded-xl overflow-hidden">
+                <span>Langkah Mitigasi di Lokasi Anda</span>
+              </div>
+              <ol className="divide-y divide-slate-200">
                 {activeScenario.mitigationSteps.map((step, idx) => (
                   <li key={step.id} className="p-3 flex items-start gap-2.5">
                     <span
@@ -426,548 +808,40 @@ export default function UnifiedSidePanel() {
             </div>
 
             {threatened ? (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  data-primary-action="true"
-                  onClick={() => {
-                    openPanelFor("route");
-                    focusMapOn(activeScenario.route.originCoords);
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Navigation className="w-4 h-4" />
-                  Buka Rute Evakuasi GMap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectNavTab("ash")}
-                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-[#141920] text-xs font-bold cursor-pointer"
-                >
-                  15 Kec • 8 Bandara
-                </button>
-              </div>
+              <button
+                type="button"
+                data-primary-action="true"
+                onClick={() => {
+                  openPanelFor("route");
+                  focusMapOn(activeScenario.route.originCoords);
+                }}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Navigation className="w-4 h-4" />
+                <span>Buka Rute Evakuasi Aman</span>
+              </button>
             ) : (
               <div className="bg-[#f0fdf4] border border-[#15803d] rounded-xl p-3 space-y-2">
                 <div className="text-xs font-extrabold text-[#14532d] flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-[#15803d]" />
-                  <span>Lokasi Anda Aman — Evakuasi Tidak Diperlukan</span>
+                  <span>Lokasi Anda Aman — Tidak Akan Terkena Dampak</span>
                 </div>
                 <button
                   type="button"
                   data-primary-action="true"
-                  onClick={() => selectNavTab("ash")}
+                  onClick={() => selectNavTab("updates")}
                   className="w-full py-2 px-3 rounded-lg bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                 >
-                  Pantau Direktori Sebaran Abu Nasional
+                  Pantau Info Terkini Nasional
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {panelContext === "eruption-list" && (
-          <div className="space-y-4">
-            {/* MAGMA Level I-IV Filter Strip */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
-                  Filter Status Gunung Api MAGMA
-                </h2>
-                <span className="font-mono-tabular text-xs font-bold text-slate-600">
-                  {MAGMA_STATUS_SUMMARY.totalMonitored} Terpantau
-                </span>
-              </div>
-              <div className="grid grid-cols-5 gap-1.5 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setVolcanoLevelFilter("all")}
-                  className={`py-1.5 rounded-lg cursor-pointer ${
-                    volcanoLevelFilter === "all"
-                      ? "bg-[#141920] text-white"
-                      : "bg-white text-slate-700"
-                  }`}
-                >
-                  Semua
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVolcanoLevelFilter(4)}
-                  className={`py-1.5 rounded-lg cursor-pointer ${
-                    volcanoLevelFilter === 4
-                      ? "bg-[#dc2626] text-white"
-                      : "bg-white text-[#dc2626]"
-                  }`}
-                >
-                  Lv IV ({MAGMA_STATUS_SUMMARY.level4Count})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVolcanoLevelFilter(3)}
-                  className={`py-1.5 rounded-lg cursor-pointer ${
-                    volcanoLevelFilter === 3
-                      ? "bg-[#c2410c] text-white"
-                      : "bg-white text-[#c2410c]"
-                  }`}
-                >
-                  Lv III ({MAGMA_STATUS_SUMMARY.level3Count})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVolcanoLevelFilter(2)}
-                  className={`py-1.5 rounded-lg cursor-pointer ${
-                    volcanoLevelFilter === 2
-                      ? "bg-[#eab308] text-[#141920]"
-                      : "bg-white text-[#854d0e]"
-                  }`}
-                >
-                  Lv II ({MAGMA_STATUS_SUMMARY.level2Count})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVolcanoLevelFilter(1)}
-                  className={`py-1.5 rounded-lg cursor-pointer ${
-                    volcanoLevelFilter === 1
-                      ? "bg-[#15803d] text-white"
-                      : "bg-white text-[#15803d]"
-                  }`}
-                >
-                  Lv I ({MAGMA_STATUS_SUMMARY.level1Count})
-                </button>
-              </div>
-            </div>
-
-            {/* Volcano Directory */}
-            <div className="divide-y divide-slate-200 bg-white rounded-xl overflow-hidden">
-              {VOLCANOES.filter(
-                (v) =>
-                  volcanoLevelFilter === "all" || v.level === volcanoLevelFilter
-              ).map((v) => {
-                const meta = VOLCANO_LEVEL_META[v.level];
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedVolcanoId(v.id, true);
-                      focusMapOn(v.coordinates);
-                    }}
-                    className="w-full text-left p-3 flex items-center gap-3 cursor-pointer transition-colors hover:bg-slate-50"
-                  >
-                    <VolcanoAnimatedSvg level={v.level} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#141920] truncate">
-                          {v.name}
-                        </span>
-                        <span
-                          style={{
-                            backgroundColor: meta.color,
-                            color: v.level === 2 ? "#141920" : "#ffffff",
-                          }}
-                          className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded-full shrink-0"
-                        >
-                          Lv {v.level} {meta.label}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-600 mt-0.5">
-                        {v.province} • Radius aman {v.safeRadiusKm} km
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {panelContext === "volcano-detail" && (
-          <div className="space-y-3.5">
-            {/* Focused Single-Volcano Telemetry (No unrelated volcanoes below!) */}
-            <div className="grid grid-cols-3 gap-2 bg-white rounded-xl p-3 text-center">
-              <div>
-                <div className="font-mono-tabular text-sm font-extrabold text-[#141920]">
-                  {activeVolcano.safeRadiusKm} km
-                </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Radius Aman
-                </div>
-              </div>
-              <div>
-                <div className="font-mono-tabular text-sm font-extrabold text-[#141920]">
-                  {activeVolcano.ashColumnHeightM > 0
-                    ? `${activeVolcano.ashColumnHeightM.toLocaleString("id-ID")} m`
-                    : "Nihil"}
-                </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Kolom Abu
-                </div>
-              </div>
-              <div>
-                <div className="font-mono-tabular text-sm font-extrabold text-[#c2410c]">
-                  {activeVolcano.aviationColor}
-                </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Kode VONA
-                </div>
-              </div>
-            </div>
-
-            {/* Volcano-Specific LSTM 24-Hour Forecasting */}
-            <div className="bg-white rounded-xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 text-[#c2410c]" />
-                  LSTM 24j: {activeVolcano.name.replace("Gunung ", "")}
-                </h2>
-                <span className="font-mono-tabular text-xs font-semibold text-slate-500">
-                  {activeVolcano.lastUpdated.split("•")[1]?.trim() ?? "Terkini"}
-                </span>
-              </div>
-
-              {(() => {
-                const series = activeVolcano.lstmForecast;
-                const w = 344;
-                const h = 138;
-                const padL = 28;
-                const padR = 10;
-                const padT = 12;
-                const padB = 22;
-                const peakInSeries = Math.max(
-                  10,
-                  ...series.map((d) =>
-                    Math.max(d.observed ?? 0, d.predicted ?? 0)
-                  )
-                );
-                const maxVal = Math.ceil((peakInSeries * 1.15) / 10) * 10;
-                const xFor = (i: number) =>
-                  padL + (i / (series.length - 1)) * (w - padL - padR);
-                const yFor = (v: number) =>
-                  padT + (1 - v / maxVal) * (h - padT - padB);
-
-                const obsPoints = series
-                  .map((d, i) =>
-                    d.observed !== null ? `${xFor(i)},${yFor(d.observed)}` : null
-                  )
-                  .filter(Boolean)
-                  .join(" ");
-
-                const predPoints = series
-                  .map((d, i) =>
-                    d.predicted !== null
-                      ? `${xFor(i)},${yFor(d.predicted)}`
-                      : null
-                  )
-                  .filter(Boolean)
-                  .join(" ");
-
-                const ticks = [0, Math.round(maxVal / 2), maxVal];
-
-                return (
-                  <svg
-                    viewBox={`0 0 ${w} ${h}`}
-                    className="w-full h-auto overflow-visible"
-                    role="img"
-                    aria-label={`Grafik prediksi LSTM 24 jam untuk ${activeVolcano.name}`}
-                  >
-                    {ticks.map((tick) => (
-                      <g key={tick}>
-                        <line
-                          x1={padL}
-                          x2={w - padR}
-                          y1={yFor(tick)}
-                          y2={yFor(tick)}
-                          stroke="#e2e8f0"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={padL - 4}
-                          y={yFor(tick) + 3}
-                          textAnchor="end"
-                          fontSize="10"
-                          fill="#475569"
-                        >
-                          {tick}
-                        </text>
-                      </g>
-                    ))}
-                    <line
-                      x1={xFor(6)}
-                      x2={xFor(6)}
-                      y1={padT}
-                      y2={h - padB}
-                      stroke="#dc2626"
-                      strokeDasharray="3 3"
-                    />
-                    <polyline
-                      fill="none"
-                      stroke="#141920"
-                      strokeWidth="2.4"
-                      points={obsPoints}
-                    />
-                    <polyline
-                      fill="none"
-                      stroke="#c2410c"
-                      strokeWidth="2.4"
-                      strokeDasharray="4 2"
-                      points={predPoints}
-                    />
-                    {series.map((pt, idx) => {
-                      const val = pt.observed ?? pt.predicted ?? 0;
-                      return (
-                        <g key={pt.hourLabel}>
-                          <circle
-                            cx={xFor(idx)}
-                            cy={yFor(val)}
-                            r={hoveredLstmIdx === idx ? 5 : 3}
-                            fill={pt.observed !== null ? "#141920" : "#c2410c"}
-                            className="cursor-pointer"
-                            onMouseEnter={() => setHoveredLstmIdx(idx)}
-                            onMouseLeave={() => setHoveredLstmIdx(null)}
-                          />
-                          {idx % 2 === 0 && (
-                            <text
-                              x={xFor(idx)}
-                              y={h - 4}
-                              textAnchor="middle"
-                              fontSize="10"
-                              fill="#475569"
-                            >
-                              {pt.hourLabel}
-                            </text>
-                          )}
-                        </g>
-                      );
-                    })}
-                  </svg>
-                );
-              })()}
-
-              {hoveredLstmIdx !== null &&
-                activeVolcano.lstmForecast[hoveredLstmIdx] && (
-                  <div className="text-xs font-mono-tabular text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-lg">
-                    {activeVolcano.lstmForecast[hoveredLstmIdx].hourLabel}:{" "}
-                    {activeVolcano.lstmForecast[hoveredLstmIdx].observed ??
-                      activeVolcano.lstmForecast[hoveredLstmIdx].predicted}{" "}
-                    kejadian
-                  </div>
-                )}
-
-              {userMode === "analyst" && (
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 font-mono-tabular text-xs">
-                  <div>
-                    <div className="text-slate-500">MAE</div>
-                    <div className="font-extrabold">
-                      {activeVolcano.lstmMetrics.mae}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-slate-500">Poisson Dev.</div>
-                    <div className="font-extrabold">
-                      {activeVolcano.lstmMetrics.poissonDeviance}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-slate-500">Total 24j</div>
-                    <div className="font-extrabold text-[#c2410c]">
-                      {activeVolcano.lstmMetrics.expectedNext24hTotal}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => openPanelFor("eruption-list")}
-              className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-[#141920] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Lihat Daftar Semua Gunung Api (MAGMA)
-            </button>
-          </div>
-        )}
-
-        {panelContext === "earthquake" && (
-          <div className="space-y-3">
-            <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-[#dc2626]" />
-              Kejadian Gempa & Intensitas ShakeMap (BMKG)
-            </h2>
-            <div className="divide-y divide-slate-200 bg-white rounded-xl overflow-hidden">
-              {EARTHQUAKES.map((eq) => (
-                <button
-                  key={eq.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedQuakeId(eq.id, true);
-                    focusMapOn(eq.coordinates);
-                  }}
-                  className={`w-full text-left p-3 cursor-pointer transition-colors ${
-                    eq.id === activeQuake.id ? "bg-red-50" : "hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#141920]">
-                      {eq.title}
-                    </span>
-                    <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded-full bg-[#dc2626] text-white">
-                      M{eq.magnitude.toFixed(1)}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-600 mt-1">
-                    {eq.timeWib} • Kedalaman {eq.depthKm} km • {eq.mmiMax}
-                  </div>
-                  <div className="text-xs text-slate-700 mt-1">
-                    Gunung terdekat: {eq.nearestVolcano}
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="bg-white rounded-xl p-3 space-y-2">
-              <div className="text-xs font-bold text-[#141920]">
-                Distribusi Guncangan ({activeQuake.title})
-              </div>
-              {activeQuake.shakeContours.map((c) => (
-                <div
-                  key={c.mmi}
-                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-slate-100 last:border-0"
-                >
-                  <span className="font-bold" style={{ color: c.color }}>
-                    {c.mmi} (Radius {c.radiusKm} km)
-                  </span>
-                  <span className="text-slate-600 text-right">{c.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {panelContext === "ash" && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 text-center bg-white rounded-xl p-3">
-              <div>
-                <div className="font-mono-tabular text-lg font-extrabold text-[#c2410c]">
-                  2.300
-                </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Penerbangan Terganggu
-                </div>
-              </div>
-              <div>
-                <div className="font-mono-tabular text-lg font-extrabold text-[#141920]">
-                  270.337
-                </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Penumpang Terdampak
-                </div>
-              </div>
-            </div>
-
-            {userMode === "analyst" && (
-              <div className="bg-white rounded-xl p-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold mb-1">
-                  <Wind className="w-4 h-4 text-blue-700" />
-                  <span>Profil Angin Atmosfer (Open-Meteo)</span>
-                </div>
-                {ATMOSPHERIC_WINDS.map((w) => (
-                  <div
-                    key={w.pressureHpa}
-                    className="flex justify-between text-xs font-mono-tabular py-1 border-b border-slate-100 last:border-0"
-                  >
-                    <span>
-                      {w.altitudeM.toLocaleString("id-ID")} m ({w.pressureHpa} hPa)
-                    </span>
-                    <span className="font-bold">
-                      {w.speedKmh} km/j {w.directionCardinal}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex gap-1.5 bg-slate-200 p-1 rounded-xl text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setAshTab("districts")}
-                className={`flex-1 py-1.5 rounded-lg cursor-pointer ${
-                  ashTab === "districts"
-                    ? "bg-white text-[#141920]"
-                    : "text-slate-700"
-                }`}
-              >
-                15 Kecamatan
-              </button>
-              <button
-                type="button"
-                onClick={() => setAshTab("airports")}
-                className={`flex-1 py-1.5 rounded-lg cursor-pointer ${
-                  ashTab === "airports"
-                    ? "bg-white text-[#141920]"
-                    : "text-slate-700"
-                }`}
-              >
-                8 Bandara
-              </button>
-            </div>
-
-            <div className="divide-y divide-slate-200 bg-white rounded-xl overflow-hidden">
-              {ashTab === "districts"
-                ? AFFECTED_DISTRICTS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => focusMapOn(d.coordinates)}
-                      className="w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-orange-50 cursor-pointer"
-                    >
-                      <div>
-                        <div className="text-xs font-bold text-[#141920]">
-                          Kec. {d.name}
-                        </div>
-                        <div className="text-xs text-slate-600">
-                          {d.regency}, {d.province}
-                        </div>
-                      </div>
-                      <div className="text-right font-mono-tabular text-xs">
-                        <span className="font-bold text-[#c2410c]">
-                          Abu {d.ashIntensity}
-                        </span>
-                        <div className="text-slate-600">{d.mmiScale}</div>
-                      </div>
-                    </button>
-                  ))
-                : AFFECTED_AIRPORTS.map((ap) => (
-                    <button
-                      key={ap.iata}
-                      type="button"
-                      onClick={() => focusMapOn(ap.coordinates)}
-                      className="w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-orange-50 cursor-pointer"
-                    >
-                      <div>
-                        <div className="text-xs font-bold text-[#141920] flex items-center gap-1.5">
-                          <Plane className="w-3.5 h-3.5 text-[#c2410c]" />
-                          {ap.name} ({ap.iata})
-                        </div>
-                        <div className="text-xs text-slate-600">{ap.city}</div>
-                      </div>
-                      <div className="text-right font-mono-tabular text-xs">
-                        <span className="font-bold text-[#dc2626]">
-                          {ap.status}
-                        </span>
-                        <div className="text-slate-600">
-                          {ap.impactedFlights.toLocaleString("id-ID")} flight
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-            </div>
-          </div>
-        )}
-
+        {/* 2D. CONDITIONAL EVACUATION ROUTE */}
         {panelContext === "route" && activeScenario && threatened && (
           <div className="space-y-3">
-            {/* Google Maps-style Route Comparison Cards */}
             <div className="bg-[#f0fdf4] rounded-xl p-3.5 border border-[#15803d]">
               <div className="flex items-center justify-between mb-1">
                 <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#14532d]">
@@ -983,10 +857,12 @@ export default function UnifiedSidePanel() {
                 <span>{activeScenario.route.dijkstra.distanceKm} km</span>
               </div>
 
-              {/* Turn-by-turn navigation steps */}
               <ol className="space-y-2 pt-2 border-t border-emerald-200">
                 {activeScenario.route.dijkstra.turnByTurn.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-[#14532d]">
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs text-[#14532d]"
+                  >
                     <span className="mt-0.5 shrink-0">
                       {step.maneuver === "left" ? (
                         <CornerUpLeft className="w-4 h-4" />
@@ -1035,6 +911,6 @@ export default function UnifiedSidePanel() {
           </div>
         )}
       </div>
-    </aside>
+    </motion.aside>
   );
 }

@@ -61,35 +61,47 @@ export default function MapLegendWidget() {
 
           {/* Color Key */}
           <div className="space-y-1.5 text-xs">
-            <div className="font-bold text-slate-700">Arti Zona di Peta:</div>
+            <div className="font-bold text-slate-700">Warna Wilayah inaRISK & Zona Peta:</div>
             <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-[#dc2626] bg-[#dc2626]/20 shrink-0" />
+              <span className="w-3.5 h-3.5 rounded bg-[#dc2626] shrink-0" />
               <span>
-                <strong>VII MMI:</strong> Guncangan sangat kuat (22 km)
+                <strong>Merah:</strong> Risiko Tinggi (guncangan kuat / abu tebal)
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-[#c2410c] bg-[#c2410c]/20 shrink-0" />
+              <span className="w-3.5 h-3.5 rounded bg-[#ea580c] shrink-0" />
               <span>
-                <strong>V–VI MMI:</strong> Guncangan kuat (55 km)
+                <strong>Oranye:</strong> Risiko Sedang (abu sedang / getaran terasa)
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-[#ca8a04] bg-[#ca8a04]/20 shrink-0" />
+              <span className="w-3.5 h-3.5 rounded bg-[#eab308] shrink-0" />
               <span>
-                <strong>III–IV MMI:</strong> Getaran sedang (135 km)
+                <strong>Kuning:</strong> Waspada (getaran / abu halus)
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3.5 h-3.5 rounded bg-[#16a34a] shrink-0" />
+              <span>
+                <strong>Hijau:</strong> Aman / Tidak Terkena Dampak
               </span>
             </div>
             <div className="flex items-center gap-2 pt-1">
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#dc2626]/15 shrink-0" />
+              <span>
+                <strong>Radius Gunung Api:</strong> Zona larangan sekitar kawah
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
               <span className="w-4 h-3 rounded bg-[#334155]/75 border border-[#1e293b] shrink-0" />
               <span>
-                <strong>Abu Vulkanik:</strong> Inti pekat & sebaran halus
+                <strong>Abu Vulkanik:</strong> Arah & inti sebaran asap
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-4 h-1.5 rounded-full bg-[#16a34a] shrink-0" />
               <span>
-                <strong>Rute Hijau:</strong> Jalur aman Dijkstra
+                <strong>Rute Hijau:</strong> Jalur evakuasi aman Dijkstra
               </span>
             </div>
           </div>

@@ -262,3 +262,49 @@ export function createUserLocationMarkerNode(locationName: string): HTMLButtonEl
 
   return btn;
 }
+
+/**
+ * Crisp seismic epicenter & seismograph pulse vector icon for Earthquake markers.
+ * Distinguishes Tektonik (crimson/dark) vs Vulkanik (burnt-orange/amber) cleanly.
+ */
+export function createEarthquakeMarkerNode(eq: {
+  title: string;
+  magnitude: number;
+  sourceType: "tektonik" | "vulkanik";
+  sourceLabel: string;
+}): HTMLButtonElement {
+  const isVolcanic = eq.sourceType === "vulkanik";
+  const bg = isVolcanic ? "#7c2d12" : "#141920";
+  const border = isVolcanic ? "#fb923c" : "#dc2626";
+  const accent = isVolcanic ? "#fed7aa" : "#facc15";
+  const waveColor = isVolcanic ? "#fdba74" : "#f87171";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.markerKind = "quake";
+  btn.setAttribute(
+    "aria-label",
+    `${eq.title} (${isVolcanic ? "Gempa Vulkanik" : "Gempa Tektonik"}) M${eq.magnitude.toFixed(1)}`
+  );
+  btn.title = `${eq.title} • ${eq.sourceLabel}`;
+  btn.style.cssText = `
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    z-index: 15;
+  `;
+
+  btn.innerHTML = `
+    <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:9999px;background:${bg};color:#ffffff;border:2px solid ${border};box-shadow:0 3px 10px rgba(15,23,42,0.4);white-space:nowrap;font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;font-weight:800;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" stroke="${waveColor}" stroke-width="1.6" stroke-dasharray="3 2" />
+        <path d="M4 12h3.5l2-4.5 3 9 2.5-6 1.5 1.5H20" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span style="font-family:ui-monospace,monospace;color:${accent};">M${eq.magnitude.toFixed(1)}</span>
+      <span>${isVolcanic ? "Vulk." : "Tekt."}</span>
+    </span>
+  `;
+
+  return btn;
+}

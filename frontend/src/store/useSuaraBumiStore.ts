@@ -1,6 +1,8 @@
 import { create } from "zustand";
+import { EARTHQUAKES, VOLCANOES } from "@/data/mockGeohazard";
 import {
   AccessibilitySettings,
+  ActiveSimulation,
   LocationSource,
   NavFocusTab,
   PanelContextKind,
@@ -26,6 +28,7 @@ interface SuaraBumiState {
   activeNavTab: NavFocusTab;
   isPanelOpen: boolean;
   panelContext: PanelContextKind;
+  activeSimulation: ActiveSimulation;
   selectedLocationId: string | null;
   locationSource: LocationSource | null;
   customGpsScenario: UserLocationScenario | null;
@@ -54,10 +57,10 @@ interface SuaraBumiState {
   setSelectedVolcanoId: (id: string, openPanel?: boolean) => void;
   setSelectedQuakeId: (id: string, openPanel?: boolean) => void;
   viewVolcanoOnMap: (id: string, coords: [number, number]) => void;
-  simulateEruptionOnMap: (id: string, coords: [number, number]) => void;
   viewQuakeOnMap: (id: string, coords: [number, number]) => void;
-  viewAshOnMap: (coords: [number, number], hourIndex?: number) => void;
-  simulateAshTimeline: () => void;
+  startEruptionSimulation: (volcanoId: string) => void;
+  startEarthquakeSimulation: (quakeId: string) => void;
+  stopSimulation: () => void;
   setForecastHourIndex: (idx: number) => void;
   toggleTimelinePlaying: () => void;
   toggleLayer: (key: keyof LayerVisibility) => void;
@@ -73,7 +76,8 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   userMode: "citizen",
   activeNavTab: "map",
   isPanelOpen: false,
-  panelContext: "location",
+  panelContext: "volcano-detail",
+  activeSimulation: null, // Clean initial national map: points only until user runs Demo Simulasi
   selectedLocationId: null,
   locationSource: null,
   customGpsScenario: null,
@@ -128,7 +132,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
           presenter: { ...state.presenter, currentSentenceIndex: 0 },
         };
       }
-      // Directory views (eruption, earthquake, ash) hide the map drawer so there is no overlap
+      // updates & directory overlays unmount side panel so only one VirtualPresenter3D exists
       return {
         activeNavTab: tab,
         isPanelOpen: false,
@@ -212,22 +216,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       activeNavTab: "map",
       panelContext: "volcano-detail",
       isPanelOpen: true,
-      isTimelinePlaying: false,
       layers: { ...state.layers, volcanoes: true },
-      focusedMapTarget: coords,
-      presenter: { ...state.presenter, currentSentenceIndex: 0 },
-    })),
-
-  simulateEruptionOnMap: (selectedVolcanoId, coords) =>
-    set((state) => ({
-      selectedVolcanoId,
-      activeNavTab: "map",
-      panelContext: "volcano-detail",
-      isPanelOpen: true,
-      mapPitchMode: "3d",
-      forecastHourIndex: 0,
-      isTimelinePlaying: true,
-      layers: { ...state.layers, volcanoes: true, ashPlume: true },
       focusedMapTarget: coords,
       presenter: { ...state.presenter, currentSentenceIndex: 0 },
     })),
@@ -243,28 +232,48 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       presenter: { ...state.presenter, currentSentenceIndex: 0 },
     })),
 
-  viewAshOnMap: (coords, hourIndex) =>
-    set((state) => ({
-      activeNavTab: "map",
-      panelContext: "ash",
-      isPanelOpen: true,
-      isTimelinePlaying: false,
-      forecastHourIndex:
-        typeof hourIndex === "number" ? hourIndex : state.forecastHourIndex,
-      layers: { ...state.layers, ashPlume: true },
-      focusedMapTarget: coords,
-      presenter: { ...state.presenter, currentSentenceIndex: 0 },
-    })),
+  startEruptionSimulation: (volcanoId) =>
+    set((state) => {
+      const v = VOLCANOES.find((item) => item.id === volcanoId) ?? VOLCANOES[0];
+      return {
+        activeNavTab: "map",
+        activeSimulation: { kind: "eruption", volcanoId: v.id },
+        selectedVolcanoId: v.id,
+        panelContext: "volcano-detail",
+        isPanelOpen: true,
+        mapPitchMode: "3d",
+        forecastHourIndex: v.id === "anak-krakatau" ? 2 : 0,
+        isTimelinePlaying: v.id === "anak-krakatau",
+        layers: { ...state.layers, volcanoes: true, ashPlume: true },
+        focusedMapTarget: v.coordinates,
+        presenter: { ...state.presenter, currentSentenceIndex: 0 },
+      };
+    }),
 
-  simulateAshTimeline: () =>
+  startEarthquakeSimulation: (quakeId) =>
+    set((state) => {
+      const q = EARTHQUAKES.find((item) => item.id === quakeId) ?? EARTHQUAKES[0];
+      return {
+        activeNavTab: "map",
+        activeSimulation: { kind: "earthquake", quakeId: q.id },
+        selectedQuakeId: q.id,
+        panelContext: "earthquake",
+        isPanelOpen: true,
+        isTimelinePlaying: false,
+        layers: { ...state.layers, shakeMap: true },
+        focusedMapTarget: q.coordinates,
+        presenter: { ...state.presenter, currentSentenceIndex: 0 },
+      };
+    }),
+
+  stopSimulation: () =>
     set((state) => ({
-      activeNavTab: "map",
-      isPanelOpen: false,
-      mapPitchMode: "3d",
-      forecastHourIndex: 0,
-      isTimelinePlaying: true,
-      layers: { ...state.layers, ashPlume: true },
-      focusedMapTarget: [106.05, -6.18],
+      activeSimulation: null,
+      isTimelinePlaying: false,
+      isPanelOpen:
+        state.panelContext === "location" || state.panelContext === "route"
+          ? state.isPanelOpen
+          : false,
     })),
 
   setForecastHourIndex: (forecastHourIndex) => set({ forecastHourIndex }),
