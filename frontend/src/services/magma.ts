@@ -121,6 +121,7 @@ export interface MagmaVona {
   vas?: string;
   vch_summit?: number;
   vch_asl?: number;
+  vch_other?: string;
   description?: string;
   share?: { url?: string; description?: string };
 }
@@ -224,6 +225,104 @@ export interface MagmaMyLocationData {
 export interface MagmaPage<T> {
   data: T[];
   meta?: { current_page?: number; total?: number; last_page?: number };
+  current_page?: number;
+  last_page?: number;
+  total?: number;
+}
+
+export interface VolcanicWind {
+  source: string;
+  fetched_at: string;
+  stale: boolean;
+  disclaimer: string;
+  data: {
+    elevation_m: number | null;
+    hourly: { time: string; levels: { altitude_m: number; speed_kmh: number; direction_deg: number; direction: string }[] }[];
+  };
+}
+
+export interface BmkgFeltEarthquake {
+  id: string;
+  date: string | null;
+  time: string | null;
+  datetime: string | null;
+  latitude: number;
+  longitude: number;
+  magnitude: number;
+  depth_km: number;
+  region: string | null;
+  potential: string | null;
+  felt_mmi: string | null;
+  shakemap: string | null;
+  shakemap_url: string | null;
+}
+
+export interface BmkgFeltFeed {
+  source: string;
+  fetched_at: string;
+  stale: boolean;
+  disclaimer: string;
+  data: BmkgFeltEarthquake[];
+}
+
+export interface BmkgFeltRegions {
+  source: string;
+  fetched_at: string;
+  stale: boolean;
+  event_time: string | null;
+  event_id: string;
+  felt_original: string | null;
+  regions: { name: string; mmi: string; mmi_min: number; mmi_max: number; latitude: number; longitude: number; admin_name: string }[];
+  unmatched: string[];
+  disclaimer: string;
+}
+
+export interface EruptionTrajectory {
+  source: string;
+  fetched_at: string;
+  computed_at: string;
+  stale: boolean;
+  event_time_utc: string;
+  altitude_m_asl: number;
+  disclaimer: string;
+  method: string;
+  trajectory: { type: "Feature"; properties: Record<string, string>; geometry: { type: "LineString"; coordinates: number[][] } };
+  samples: { time_utc: string; latitude: number; longitude: number; wind?: { wind_speed_kmh: number; wind_direction_toward_deg: number } }[];
+}
+
+export interface UsgsContours {
+  source: string;
+  fetched_at: string;
+  stale: boolean;
+  disclaimer: string;
+  data: { event_id: string; product_version: string | number | null; product_source: string | null; product_updated_at: string | null; geojson: { type: "FeatureCollection"; features: GeoJSONFeature[] } };
+  match?: { event_id: string; time_difference_seconds: number; distance_km: number; magnitude_difference: number };
+}
+
+export interface GeoJSONFeature { type: "Feature"; properties: { value: number; [key: string]: unknown }; geometry: { type: "LineString" | "MultiLineString"; coordinates: number[][] | number[][][] } }
+
+export interface UsgsHistoryFeed {
+  source: string;
+  fetched_at: string;
+  stale: boolean;
+  disclaimer: string;
+  data: {
+    year: number;
+    radius_km: number;
+    limit: number;
+    count_returned: number;
+    page: number;
+    events: {
+      id: string;
+      time: string | null;
+      magnitude: number | null;
+      depth_km: number;
+      latitude: number;
+      longitude: number;
+      place: string | null;
+      has_shakemap: boolean;
+    }[];
+  };
 }
 
 export interface MagmaSuccessWrapper<T> {
@@ -231,7 +330,7 @@ export interface MagmaSuccessWrapper<T> {
   data: T;
 }
 
-const apiBase = process.env.NEXT_PUBLIC_SUARABUMI_API_BASE_URL ?? "http://localhost:8000";
+const apiBase = process.env.NEXT_PUBLIC_SUARABUMI_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 async function getMagmaResource<T>(path: string): Promise<MagmaEnvelope<T>> {
   const response = await fetch(`${apiBase}/api/magma/${path}`, { cache: "no-store" });
@@ -247,6 +346,17 @@ export const getMagmaVolcanoReportsByCode = (code: string) =>
 export const getMagmaEruptions = () => getMagmaResource<MagmaPage<MagmaVen>>("eruptions?page=1");
 export const getMagmaAviation = () => getMagmaResource<MagmaPage<MagmaVona>>("aviation?page=1");
 export const getMagmaEarthquakes = () => getMagmaResource<MagmaPage<MagmaEarthquake>>("earthquakes?page=1");
+
+export function getMagmaVolcanoHistory<T extends MagmaVarReport | MagmaVen>(
+  kind: "reports" | "eruptions",
+  code: string,
+  startDate: string,
+  endDate: string,
+  page = 1,
+) {
+  const query = new URLSearchParams({ code, start_date: startDate, end_date: endDate, page: String(page) });
+  return getMagmaResource<MagmaPage<T> | T[]>(`${kind}/filter?${query}`);
+}
 
 export function getMagmaPressReleases(params?: {
   page?: number;
@@ -296,4 +406,66 @@ export async function getMagmaCapEruption(identifier: string): Promise<MagmaCapE
   });
   if (!response.ok) throw new Error("Laporan erupsi MAGMA belum tersedia");
   return response.json() as Promise<MagmaCapEruption>;
+}
+
+export async function getVolcanicWind(lat: number, lng: number): Promise<VolcanicWind> {
+  const query = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+  const response = await fetch(`${apiBase}/api/weather/volcanic-wind?${query}`, { cache: "no-store" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = typeof body?.detail === "string" ? body.detail : `Backend merespons HTTP ${response.status}`;
+    throw new Error(detail);
+  }
+  return response.json() as Promise<VolcanicWind>;
+}
+
+export async function getBmkgFeltEarthquakes(): Promise<BmkgFeltFeed> {
+  const response = await fetch(`${apiBase}/api/bmkg/earthquakes/felt`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Data gempa dirasakan BMKG belum tersedia");
+  return response.json() as Promise<BmkgFeltFeed>;
+}
+
+export async function getBmkgFeltRegions(eventId: string): Promise<BmkgFeltRegions> {
+  const response = await fetch(`${apiBase}/api/impact/bmkg-felt-regions?${new URLSearchParams({ event_id: eventId })}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Wilayah MMI BMKG belum tersedia (HTTP ${response.status})`);
+  return response.json() as Promise<BmkgFeltRegions>;
+}
+
+export async function getEruptionTrajectory(event: { latitude: number; longitude: number; elevationM: number; plumeHeightM: number; time: string }): Promise<EruptionTrajectory> {
+  const params = new URLSearchParams({ lat: String(event.latitude), lon: String(event.longitude), elevation_m: String(event.elevationM), plume_height_m: String(event.plumeHeightM), event_time: event.time });
+  const response = await fetch(`${apiBase}/api/weather/eruption-trajectory?${params}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Angin historis untuk erupsi ini belum tersedia (HTTP ${response.status})`);
+  return response.json() as Promise<EruptionTrajectory>;
+}
+
+export async function getUsgsContours(eventId: string): Promise<UsgsContours> {
+  const response = await fetch(`${apiBase}/api/impact/usgs-contours/${encodeURIComponent(eventId)}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Kontur ShakeMap tidak tersedia (HTTP ${response.status})`);
+  return response.json() as Promise<UsgsContours>;
+}
+
+export async function getMatchedUsgsContours(event: { latitude: number; longitude: number; magnitude: number; time: string }): Promise<UsgsContours> {
+  const params = new URLSearchParams({ lat: String(event.latitude), lon: String(event.longitude), magnitude: String(event.magnitude), event_time: event.time });
+  const response = await fetch(`${apiBase}/api/impact/matched-usgs-contours?${params}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Tidak ada kontur USGS yang cocok (HTTP ${response.status})`);
+  return response.json() as Promise<UsgsContours>;
+}
+
+export async function getBmkgLatestEarthquake(): Promise<BmkgFeltFeed> {
+  const response = await fetch(`${apiBase}/api/bmkg/earthquakes/latest`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Data gempa terbaru BMKG belum tersedia");
+  return response.json() as Promise<BmkgFeltFeed>;
+}
+
+export async function getBmkgRecentEarthquakes(): Promise<BmkgFeltFeed> {
+  const response = await fetch(`${apiBase}/api/bmkg/earthquakes/recent`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Data gempa terkini BMKG belum tersedia");
+  return response.json() as Promise<BmkgFeltFeed>;
+}
+
+export async function getUsgsNearbyHistory(lat: number, lon: number, year: number, shakemapOnly = false, page = 1): Promise<UsgsHistoryFeed> {
+  const query = new URLSearchParams({ lat: String(lat), lon: String(lon), year: String(year), radius_km: "100", shakemap_only: String(shakemapOnly), page: String(page) });
+  const response = await fetch(`${apiBase}/api/usgs/earthquakes/history?${query}`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Katalog historis USGS belum tersedia");
+  return response.json() as Promise<UsgsHistoryFeed>;
 }

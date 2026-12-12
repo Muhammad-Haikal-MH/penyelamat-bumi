@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -13,6 +14,9 @@ from urllib.parse import urlparse
 import httpx
 
 from magma_state import MagmaState
+
+
+logger = logging.getLogger("suarabumi.magma_transport")
 
 
 class MagmaUnavailable(RuntimeError):
@@ -124,6 +128,9 @@ class MagmaTransport:
             saved = self.state.get_cache(cache_key)
             return MagmaResult(saved.data, saved.fetched_at, False)
         except (httpx.HTTPError, ValueError, RuntimeError) as exc:
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            # Do not log URL, headers, or exception text: login URLs may contain credentials.
+            logger.warning("MAGMA fetch failed: type=%s upstream_status=%s", type(exc).__name__, status)
             cached = self.state.get_cache(cache_key)
             if cached:
                 return MagmaResult(cached.data, cached.fetched_at, True)

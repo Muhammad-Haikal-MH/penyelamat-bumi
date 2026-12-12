@@ -18,10 +18,25 @@ ENDPOINTS = {
     "volcanoes": EndpointSpec("/api/v2/volcano/list", frozenset(), 1800, 3600),
     "status_levels": EndpointSpec("/api/v2/volcano/list/status-date", frozenset(), 900, 3600),
     "reports": EndpointSpec("/api/v2/volcano/var", frozenset(), 600, 3600),
+    "report_filter": EndpointSpec(
+        "/api/v2/volcano/var/filter", frozenset({"code", "start_date", "end_date", "page"}), 300, 3600
+    ),
     "volcano_var_by_code": EndpointSpec("/api/v2/volcano/var", frozenset(), 600, 3600),
     "eruptions": EndpointSpec("/api/v2/volcano/ven", frozenset({"page"}), 300, 3600),
+    "eruption_filter": EndpointSpec(
+        "/api/v2/volcano/ven/filter", frozenset({"code", "start_date", "end_date", "page"}), 300, 3600
+    ),
     "aviation": EndpointSpec("/api/v2/volcano/vona", frozenset({"page"}), 300, 3600),
+    "aviation_filter": EndpointSpec(
+        "/api/v2/volcano/vona/filter", frozenset({"code", "start_date", "end_date"}), 300, 3600
+    ),
     "earthquakes": EndpointSpec("/api/v2/earthquake-tsunami", frozenset({"page"}), 300, 3600),
+    "earthquake_filter": EndpointSpec(
+        "/api/v2/earthquake-tsunami/filter",
+        frozenset({"start_date", "end_date", "search", "page"}),
+        300,
+        3600,
+    ),
     "press_releases": EndpointSpec(
         "/api/v2/press-release",
         frozenset({"page", "limit", "volcode", "search", "start_date", "end_date"}),

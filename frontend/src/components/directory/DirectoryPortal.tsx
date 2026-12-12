@@ -6,9 +6,7 @@ import {
   Activity,
   ArrowLeft,
   BellRing,
-  Building2,
   Camera,
-  CloudFog,
   Compass,
   Flame,
   MapPin,
@@ -17,16 +15,13 @@ import {
   ShieldAlert,
   TrendingUp,
   Volume2,
-  Wind,
 } from "lucide-react";
-import AshTimelineChart from "@/components/charts/AshTimelineChart";
 import LstmForecastChart from "@/components/charts/LstmForecastChart";
 import NewsUpdatesView from "@/components/directory/NewsUpdatesView";
 import { VolcanoAnimatedSvg } from "@/components/icons/VolcanoAnimatedIcon";
 import VirtualPresenter3D from "@/components/presenter/VirtualPresenter3D";
 import { VOLCANO_LEVEL_META } from "@/data/mockGeohazard";
 import {
-  useAshTrajectoryQuery,
   useMagmaCapFeedQuery,
   useMagmaEarthquakesQuery,
   useMagmaHelicordersQuery,
@@ -53,7 +48,6 @@ export default function DirectoryPortal() {
   );
   const [volcanoFilter, setVolcanoFilter] = useState<number | "all">("all");
   const [volcanoQuery, setVolcanoQuery] = useState("");
-  const [showDistricts, setShowDistricts] = useState(false);
   const [customPresenter, setCustomPresenter] = useState<{
     heading: string;
     sub: string;
@@ -69,9 +63,6 @@ export default function DirectoryPortal() {
   );
   const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
   const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
-  const startEruptionSimulation = useSuaraBumiStore(
-    (s) => s.startEruptionSimulation
-  );
   const startEarthquakeSimulation = useSuaraBumiStore(
     (s) => s.startEarthquakeSimulation
   );
@@ -80,7 +71,6 @@ export default function DirectoryPortal() {
     activeNavTab === "updates" || activeNavTab === "directory";
 
   const { data: demoVolcanoData } = useVolcanoesQuery();
-  const { data: ashData } = useAshTrajectoryQuery();
   const { data: capFeed } = useMagmaCapFeedQuery();
   const { data: officialVolcanoes } = useMagmaVolcanoesQuery(isOverlayOpen);
   const { data: statusLevels } = useMagmaStatusLevelsQuery(
@@ -223,14 +213,14 @@ export default function DirectoryPortal() {
               ) : (
                 <>
                   <Flame className="w-5 h-5 text-[#c2410c] shrink-0" />
-                  <span>Direktori Gunung Api, Gempa & Simulasi Demo</span>
+                  <span>Direktori Gunung Api, Gempa & Eksperimen LSTM Demo</span>
                 </>
               )}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1">
               {activeNavTab === "updates"
                 ? "Berita dan peringatan resmi dari MAGMA Indonesia, PVMBG disajikan rapi dan terpisah dari skenario simulasi demo."
-                : "Data resmi 69 gunung api aktif dan kajian gempa bumi dari MAGMA Indonesia, PVMBG, plus modul simulasi riset demo."}
+                : "Data resmi gunung api dan kajian gempa MAGMA Indonesia, PVMBG, plus eksperimen LSTM yang diberi label demo."}
             </p>
           </div>
 
@@ -322,7 +312,7 @@ export default function DirectoryPortal() {
                     }`}
                   >
                     <TrendingUp className="w-4 h-4" />
-                    <span>Simulasi Riset & Abu (Demo)</span>
+                    <span>Eksperimen LSTM (Demo)</span>
                   </button>
                 </div>
 
@@ -406,8 +396,7 @@ export default function DirectoryPortal() {
 
                     {volcanoes.length === 0 ? (
                       <div className="bg-white rounded-2xl border border-slate-200 p-5 text-sm text-slate-600">
-                        Data resmi gunung api MAGMA belum tersedia. Anda dapat membuka tab{" "}
-                        <strong>Simulasi Riset & Abu (Demo)</strong> untuk simulasi demo.
+                        Data resmi gunung api MAGMA belum tersedia. Periksa koneksi backend dan muat ulang untuk melihat laporan resmi.
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -523,28 +512,14 @@ export default function DirectoryPortal() {
                                   <span>Lihat di Peta</span>
                                 </button>
 
-                                {cap.capability !== "none" && (
+                                {cap.capability === "quake" && (
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      if (cap.capability === "quake") {
-                                        startEarthquakeSimulation(
-                                          cap.matchedDemoQuakeId ?? "eq-vulkanik-merapi"
-                                        );
-                                      } else {
-                                        startEruptionSimulation(
-                                          cap.matchedDemoVolcanoId ?? "anak-krakatau"
-                                        );
-                                      }
-                                    }}
+                                    onClick={() => startEarthquakeSimulation(cap.matchedDemoQuakeId ?? "eq-vulkanik-merapi")}
                                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer"
                                   >
                                     <Play className="w-3.5 h-3.5" />
-                                    <span>
-                                      {cap.capability === "quake"
-                                        ? "Demo Gempa"
-                                        : "Demo Erupsi"}
-                                    </span>
+                                    <span>Demo Gempa</span>
                                   </button>
                                 )}
 
@@ -688,7 +663,7 @@ export default function DirectoryPortal() {
                   </div>
                 )}
 
-                {/* SUB-TAB 3: SIMULASI RISET & ABU (DEMO) */}
+                {/* SUB-TAB 3: EKSPERIMEN LSTM (DEMO) */}
                 {dirTab === "demo" && (
                   <div className="space-y-4">
                     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs font-bold text-amber-900">
@@ -699,31 +674,11 @@ export default function DirectoryPortal() {
                     <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h2 className="text-sm font-extrabold text-[#141920] flex items-center gap-1.5">
-                            <CloudFog className="w-4 h-4 text-[#c2410c]" />
-                            <span>
-                              Simulasi Sebaran Abu & Prediksi LSTM 24j ({activeDemoVolcano.name})
-                            </span>
-                          </h2>
+                          <h2 className="text-sm font-extrabold text-[#141920]">Eksperimen LSTM — data demo</h2>
                           <p className="text-xs text-slate-600 mt-0.5">
-                            Pilih studi kasus gunung untuk melihat simulasi grafik LSTM dan timeline abu 24 jam.
+                            Belum terhubung ke dataset pemantauan resmi; jangan gunakan sebagai prakiraan aktivitas.
                           </p>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowDistricts((prev) => !prev)
-                          }
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                            showDistricts
-                              ? "bg-[#141920] text-white"
-                              : "bg-slate-100 text-slate-800"
-                          }`}
-                        >
-                          <Building2 className="w-3.5 h-3.5" />
-                          <span>15 Kecamatan Simulasi</span>
-                        </button>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
@@ -746,26 +701,7 @@ export default function DirectoryPortal() {
                         ))}
                       </div>
 
-                      {showDistricts && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
-                          {ashData.districts.map((d) => (
-                            <div
-                              key={d.id}
-                              className="bg-[#f4f6f8] rounded-xl p-2.5 text-xs"
-                            >
-                              <div className="font-extrabold text-[#141920]">
-                                Kec. {d.name}
-                              </div>
-                              <div className="text-slate-600">{d.regency}</div>
-                              <div className="font-mono-tabular text-slate-700 mt-1">
-                                Abu {d.ashIntensity} • T+{d.onsetHour}j
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                      <div className="grid grid-cols-1 gap-4 pt-2 border-t border-slate-100">
                         <div className="space-y-1.5">
                           <div className="text-xs font-extrabold text-slate-700 flex items-center justify-between">
                             <span>Prediksi Kegempaan LSTM 24j (Demo)</span>
@@ -779,24 +715,6 @@ export default function DirectoryPortal() {
                             height={180}
                           />
                         </div>
-                        <div className="space-y-1.5">
-                          <div className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                            <Wind className="w-3.5 h-3.5 text-[#c2410c]" />
-                            <span>Konsentrasi & Jangkauan Abu (T+00..T+24j)</span>
-                          </div>
-                          <AshTimelineChart frames={ashData.frames} height={180} />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end pt-2 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => startEruptionSimulation(activeDemoVolcano.id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                          <span>Putar Simulasi 3D di Peta</span>
-                        </button>
                       </div>
                     </div>
                   </div>

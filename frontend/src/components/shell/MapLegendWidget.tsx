@@ -3,17 +3,11 @@
 import { useState } from "react";
 import { Layers, X } from "lucide-react";
 import { LayerVisibility, useSuaraBumiStore } from "@/store/useSuaraBumiStore";
-import { useMagmaEarthquakesQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
 
 export default function MapLegendWidget() {
   const [open, setOpen] = useState(false);
   const layers = useSuaraBumiStore((s) => s.layers);
   const toggleLayer = useSuaraBumiStore((s) => s.toggleLayer);
-  const { data: officialVolcanoes } = useMagmaVolcanoesQuery(true);
-  const { data: officialEarthquakes } = useMagmaEarthquakesQuery(true);
-  const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.length > 0;
-  const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.length > 0;
-
   const layerOptions: {
     key: keyof LayerVisibility;
     label: string;
@@ -21,13 +15,8 @@ export default function MapLegendWidget() {
   }[] = [
     {
       key: "shakeMap",
-      label: hasOfficialEarthquakes ? "Kajian Gempa MAGMA & ShakeMap Demo" : "Kajian Gempa MAGMA",
-      desc: "Titik gempa resmi & kontur guncangan simulasi",
-    },
-    {
-      key: "ashPlume",
-      label: "Sebaran Abu Demo",
-      desc: "Awan asap abu-abu gelap + titik kecamatan demo",
+      label: "Kajian Gempa MAGMA",
+      desc: "Kajian MAGMA dan gempa terbaru BMKG",
     },
     {
       key: "volcanoes",
@@ -64,45 +53,9 @@ export default function MapLegendWidget() {
             </button>
           </div>
 
-          {/* Color Key */}
+          {/* Data note */}
           <div className="space-y-1.5 text-xs">
-            <div className="font-bold text-slate-700">Warna Wilayah inaRISK & Zona Peta:</div>
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded bg-[#dc2626] shrink-0" />
-              <span>
-                <strong>Merah:</strong> Risiko Tinggi (guncangan kuat / abu tebal)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded bg-[#ea580c] shrink-0" />
-              <span>
-                <strong>Oranye:</strong> Risiko Sedang (abu sedang / getaran terasa)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded bg-[#eab308] shrink-0" />
-              <span>
-                <strong>Kuning:</strong> Waspada (getaran / abu halus)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded bg-[#16a34a] shrink-0" />
-              <span>
-                <strong>Hijau:</strong> Aman / Tidak Terkena Dampak
-              </span>
-            </div>
-            <div className="flex items-center gap-2 pt-1">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#dc2626]/15 shrink-0" />
-              <span>
-                <strong>Radius Gunung Api:</strong> Zona simulasi sekitar kawah
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-3 rounded bg-[#334155]/75 border border-[#1e293b] shrink-0" />
-              <span>
-                <strong>Abu Vulkanik:</strong> Arah & inti sebaran asap
-              </span>
-            </div>
+            <p className="text-slate-600">Titik gempa terbaru BMKG dan kajian MAGMA dibedakan sumbernya. ShakeMap resmi berupa gambar tampil di panel gempa jika tersedia; kontur MMI belum tersedia sebagai data geospasial terverifikasi.</p>
             <div className="flex items-center gap-2">
               <span className="w-4 h-1.5 rounded-full bg-[#16a34a] shrink-0" />
               <span>

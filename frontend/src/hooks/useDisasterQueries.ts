@@ -16,12 +16,8 @@ import {
   getMagmaVolcanoes,
 } from "@/services/magma";
 import {
-  AFFECTED_DISTRICTS,
-  ASH_TRAJECTORY_FRAMES,
-  ATMOSPHERIC_WINDS,
   DISASTER_FEED_ITEMS,
   EARTHQUAKES,
-  INARISK_REGION_ZONES,
   MAGMA_STATUS_SUMMARY,
   VOLCANOES,
 } from "@/data/mockGeohazard";
@@ -57,24 +53,6 @@ export function useDisasterFeedQuery() {
     queryKey: ["suarabumi", "feed"],
     queryFn: async () => DISASTER_FEED_ITEMS,
     initialData: DISASTER_FEED_ITEMS,
-  });
-}
-
-export function useAshTrajectoryQuery() {
-  return useQuery({
-    queryKey: ["suarabumi", "ash-trajectory"],
-    queryFn: async () => ({
-      frames: ASH_TRAJECTORY_FRAMES,
-      winds: ATMOSPHERIC_WINDS,
-      districts: AFFECTED_DISTRICTS,
-      inaRiskZones: INARISK_REGION_ZONES,
-    }),
-    initialData: {
-      frames: ASH_TRAJECTORY_FRAMES,
-      winds: ATMOSPHERIC_WINDS,
-      districts: AFFECTED_DISTRICTS,
-      inaRiskZones: INARISK_REGION_ZONES,
-    },
   });
 }
 

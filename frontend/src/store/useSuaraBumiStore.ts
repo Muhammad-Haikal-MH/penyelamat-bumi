@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { EARTHQUAKES, VOLCANOES } from "@/data/mockGeohazard";
-import type { MagmaEnvelope, MagmaMyLocationData } from "@/services/magma";
+import { EARTHQUAKES } from "@/data/mockGeohazard";
+import type { BmkgFeltEarthquake, MagmaEnvelope, MagmaMyLocationData } from "@/services/magma";
 import type { ExitResult } from "@/services/exitRoute";
 import {
   AccessibilitySettings,
@@ -12,7 +12,6 @@ import {
 } from "@/types/disaster";
 
 export interface LayerVisibility {
-  ashPlume: boolean;
   shakeMap: boolean;
   volcanoes: boolean;
   evacuationRoute: boolean;
@@ -23,6 +22,10 @@ interface PresenterState {
   speechRate: number;
   currentSentenceIndex: number;
 }
+
+export type ImpactEvent =
+  | { kind: "earthquake"; id: string; longitude: number; latitude: number; time: string | null; source: string; magnitude: number | null; feltMmi?: string | null }
+  | { kind: "eruption"; id: string; longitude: number; latitude: number; time: string | null; source: string; volcano: string; elevationM: number | null; plumeHeightM: number | null; observedBearing: number | null; observedText: string | null; recommendation: string | null };
 
 interface SuaraBumiState {
   activeNavTab: NavFocusTab;
@@ -37,10 +40,12 @@ interface SuaraBumiState {
   setLiveExitRoute: (route: ExitResult | null) => void;
   selectedOfficialVolcanoCode: string | null;
   selectedOfficialQuakeId: string | null;
+  selectedBmkgQuake: BmkgFeltEarthquake | null;
+  impactEvent: ImpactEvent | null;
+  startImpactEvent: (event: ImpactEvent) => void;
+  stopImpactEvent: () => void;
   selectedVolcanoId: string;
   selectedQuakeId: string;
-  forecastHourIndex: number;
-  isTimelinePlaying: boolean;
   layers: LayerVisibility;
   presenter: PresenterState;
   accessibility: AccessibilitySettings;
@@ -71,15 +76,13 @@ interface SuaraBumiState {
     coords?: [number, number],
     openPanel?: boolean
   ) => void;
+  selectBmkgQuake: (quake: BmkgFeltEarthquake) => void;
   setSelectedVolcanoId: (id: string, openPanel?: boolean) => void;
   setSelectedQuakeId: (id: string, openPanel?: boolean) => void;
   viewVolcanoOnMap: (id: string, coords: [number, number]) => void;
   viewQuakeOnMap: (id: string, coords: [number, number]) => void;
-  startEruptionSimulation: (volcanoId: string) => void;
   startEarthquakeSimulation: (quakeId: string) => void;
   stopSimulation: () => void;
-  setForecastHourIndex: (idx: number) => void;
-  toggleTimelinePlaying: () => void;
   toggleLayer: (key: keyof LayerVisibility) => void;
   setPresenterState: (partial: Partial<PresenterState>) => void;
   updateAccessibility: (partial: Partial<AccessibilitySettings>) => void;
@@ -102,12 +105,13 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   setLiveExitRoute: (liveExitRoute) => set({ liveExitRoute }),
   selectedOfficialVolcanoCode: null,
   selectedOfficialQuakeId: null,
+  selectedBmkgQuake: null,
+  impactEvent: null,
+  startImpactEvent: (impactEvent) => set({ impactEvent, activeSimulation: null, liveExitRoute: null, focusedMapTarget: null, activeNavTab: "map" }),
+  stopImpactEvent: () => set({ impactEvent: null }),
   selectedVolcanoId: "anak-krakatau",
   selectedQuakeId: "eq-selat-sunda-2026",
-  forecastHourIndex: 2,
-  isTimelinePlaying: false,
   layers: {
-    ashPlume: true,
     shakeMap: true,
     volcanoes: true,
     evacuationRoute: true,
@@ -220,6 +224,8 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
     set((state) => ({
       selectedOfficialVolcanoCode: code,
       selectedOfficialQuakeId: null,
+      selectedBmkgQuake: null,
+      impactEvent: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
       isPanelOpen: openPanel,
@@ -231,6 +237,8 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   selectOfficialQuake: (id, coords, openPanel = true) =>
     set((state) => ({
       selectedOfficialQuakeId: id,
+      selectedBmkgQuake: null,
+      impactEvent: null,
       selectedOfficialVolcanoCode: null,
       activeNavTab: "map",
       panelContext: "earthquake",
@@ -240,9 +248,24 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       presenter: { ...state.presenter, currentSentenceIndex: 0 },
     })),
 
+  selectBmkgQuake: (quake) =>
+    set((state) => ({
+      selectedBmkgQuake: quake,
+      impactEvent: null,
+      selectedOfficialQuakeId: null,
+      selectedOfficialVolcanoCode: null,
+      activeNavTab: "map",
+      panelContext: "earthquake",
+      isPanelOpen: true,
+      layers: { ...state.layers, shakeMap: true },
+      focusedMapTarget: [quake.longitude, quake.latitude],
+      presenter: { ...state.presenter, currentSentenceIndex: 0 },
+    })),
+
   setSelectedVolcanoId: (selectedVolcanoId, openPanel = true) =>
     set((state) => ({
       selectedVolcanoId,
+      impactEvent: null,
       selectedOfficialVolcanoCode: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
@@ -253,7 +276,9 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   setSelectedQuakeId: (selectedQuakeId, openPanel = true) =>
     set((state) => ({
       selectedQuakeId,
+      impactEvent: null,
       selectedOfficialQuakeId: null,
+      selectedBmkgQuake: null,
       activeNavTab: "map",
       panelContext: "earthquake",
       isPanelOpen: openPanel,
@@ -263,6 +288,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   viewVolcanoOnMap: (selectedVolcanoId, coords) =>
     set((state) => ({
       selectedVolcanoId,
+      impactEvent: null,
       selectedOfficialVolcanoCode: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
@@ -275,7 +301,9 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   viewQuakeOnMap: (selectedQuakeId, coords) =>
     set((state) => ({
       selectedQuakeId,
+      impactEvent: null,
       selectedOfficialQuakeId: null,
+      selectedBmkgQuake: null,
       activeNavTab: "map",
       panelContext: "earthquake",
       isPanelOpen: true,
@@ -284,34 +312,17 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       presenter: { ...state.presenter, currentSentenceIndex: 0 },
     })),
 
-  startEruptionSimulation: (volcanoId) =>
-    set((state) => {
-      const v = VOLCANOES.find((item) => item.id === volcanoId) ?? VOLCANOES[0];
-      return {
-        activeNavTab: "map",
-        activeSimulation: { kind: "eruption", volcanoId: v.id },
-        selectedVolcanoId: v.id,
-        panelContext: "volcano-detail",
-        isPanelOpen: true,
-        mapPitchMode: "3d",
-        forecastHourIndex: v.id === "anak-krakatau" ? 2 : 0,
-        isTimelinePlaying: v.id === "anak-krakatau",
-        layers: { ...state.layers, volcanoes: true, ashPlume: true },
-        focusedMapTarget: v.coordinates,
-        presenter: { ...state.presenter, currentSentenceIndex: 0 },
-      };
-    }),
-
   startEarthquakeSimulation: (quakeId) =>
     set((state) => {
       const q = EARTHQUAKES.find((item) => item.id === quakeId) ?? EARTHQUAKES[0];
       return {
         activeNavTab: "map",
+        impactEvent: null,
         activeSimulation: { kind: "earthquake", quakeId: q.id },
         selectedQuakeId: q.id,
+        selectedBmkgQuake: null,
         panelContext: "earthquake",
         isPanelOpen: true,
-        isTimelinePlaying: false,
         layers: { ...state.layers, shakeMap: true },
         focusedMapTarget: q.coordinates,
         presenter: { ...state.presenter, currentSentenceIndex: 0 },
@@ -321,16 +332,12 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   stopSimulation: () =>
     set((state) => ({
       activeSimulation: null,
-      isTimelinePlaying: false,
       isPanelOpen:
         state.panelContext === "location" || state.panelContext === "route"
           ? state.isPanelOpen
           : false,
     })),
 
-  setForecastHourIndex: (forecastHourIndex) => set({ forecastHourIndex }),
-  toggleTimelinePlaying: () =>
-    set((state) => ({ isTimelinePlaying: !state.isTimelinePlaying })),
   toggleLayer: (key) =>
     set((state) => ({
       layers: { ...state.layers, [key]: !state.layers[key] },

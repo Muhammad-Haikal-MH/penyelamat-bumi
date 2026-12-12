@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   FormEvent,
@@ -67,7 +67,6 @@ export default function FloatingPillNavbar() {
   const selectNavTab = useSuaraBumiStore((s) => s.selectNavTab);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
   const focusMapOn = useSuaraBumiStore((s) => s.focusMapOn);
-  const forecastHourIndex = useSuaraBumiStore((s) => s.forecastHourIndex);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const locationSource = useSuaraBumiStore((s) => s.locationSource);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
@@ -158,8 +157,7 @@ export default function FloatingPillNavbar() {
         ];
         const scenario = buildScenarioFromCoords(
           "Lokasi GPS Anda",
-          coords,
-          forecastHourIndex
+          coords
         );
         setCustomGpsScenario(scenario, "gps");
         setOfficialLocationAwareness(null);
@@ -167,12 +165,12 @@ export default function FloatingPillNavbar() {
           .then((res) => setOfficialLocationAwareness(res))
           .catch(() => setOfficialLocationAwareness(null));
         setLocating(false);
-        setGpsFeedback("GPS terdeteksi — memeriksa status kerawanan resmi PVMBG.");
+        setGpsFeedback("GPS terdeteksi â€” memeriksa status kerawanan resmi PVMBG.");
         setTimeout(() => setGpsFeedback(null), 4000);
       },
       () => {
         setLocating(false);
-        setGpsFeedback("Izin GPS ditolak — ketik nama kota atau coba simulasi.");
+        setGpsFeedback("Izin GPS ditolak â€” ketik nama kota untuk memeriksa informasi resmi.");
         setTimeout(() => setGpsFeedback(null), 3500);
       },
       { enableHighAccuracy: true, timeout: 8000 }
@@ -193,8 +191,7 @@ export default function FloatingPillNavbar() {
     }
     const scenario = buildScenarioFromCoords(
       result.name,
-      result.coords,
-      forecastHourIndex
+      result.coords
     );
     setCustomGpsScenario(scenario, "search");
     setOfficialLocationAwareness(null);
@@ -216,7 +213,9 @@ export default function FloatingPillNavbar() {
       ? "bg-[#dc2626] text-white"
       : activeScenario?.safetyStatus === "caution"
       ? "bg-[#c2410c] text-white"
-      : "bg-[#15803d] text-white";
+      : activeScenario?.safetyStatus === "safe"
+      ? "bg-[#15803d] text-white"
+      : "bg-slate-600 text-white";
 
   return (
     <header className="fixed top-3 left-3 right-3 z-30 flex flex-col items-center gap-2 pointer-events-none">
@@ -295,7 +294,7 @@ export default function FloatingPillNavbar() {
                   openPanelFor("location");
                   focusMapOn(activeScenario.coordinates);
                 }}
-                title={`${sourceBadgeLabel}: ${activeScenario.name} — klik untuk info keselamatan`}
+                title={`${sourceBadgeLabel}: ${activeScenario.name} â€” klik untuk info keselamatan`}
                 className="flex items-center gap-1.5 min-w-0 cursor-pointer text-left"
               >
                 <span

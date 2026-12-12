@@ -42,8 +42,9 @@ Versi berikut berasal dari instalasi/lockfile lokal pada 12 Desember 2026. Kompo
 | Zustand | 5.1.0 | [zustand](https://github.com/pmndrs/zustand) | MIT |
 | Lucide React | 0.511.0 | [lucide](https://github.com/lucide-icons/lucide) | ISC |
 | MAGMA API/data | Sesuai akses kompetisi | PVMBG | Hak akses dan aturan kompetisi, bukan hak milik tim |
+| Open-Meteo Forecast API | Layanan publik | [open-meteo.com](https://open-meteo.com/en/docs) | Atribusi Open-Meteo; dokumentasikan sumber/prakiraan saat ditampilkan |
 
-Basis peta menggunakan [OpenFreeMap](https://openfreemap.org/) dengan kode sumber terbuka dan opsi self-host; data peta berasal dari OpenStreetMap (ODbL). Geocoding menggunakan server publik [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) yang memiliki batas penggunaan sendiri; bila skala pengguna naik, pindahkan geocoding ke proxy/cache atau host sendiri. Google Fonts CDN dipakai untuk font tampilan; alternatifnya menyimpan berkas font berlisensi terbuka di frontend. Model `frontend/public/models/presenter.glb` memiliki metadata **Ready Player Me** dan hak pakainya perlu dibuktikan atau modelnya diganti sebelum pengumpulan jika tidak memenuhi aturan komponen pihak ketiga. Tidak ada Upstash dalam aplikasi.
+Basis peta menggunakan [OpenFreeMap](https://openfreemap.org/) dengan kode sumber terbuka dan opsi self-host; data peta berasal dari OpenStreetMap (ODbL). Geocoding menggunakan server publik [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) yang memiliki batas penggunaan sendiri; bila skala pengguna naik, pindahkan geocoding ke proxy/cache atau host sendiri. Google Fonts CDN dipakai untuk font tampilan; alternatifnya menyimpan berkas font berlisensi terbuka di frontend. Model `frontend/public/models/presenter.glb` memiliki metadata **Ready Player Me**; sesuai arahan tim, avatar ini aset dummy yang akan diganti Voice Studio, sehingga jangan sertakan model tersebut dalam arsip submission kecuali tim memiliki izin redistribusi yang jelas. Tidak ada Upstash dalam aplikasi.
 
 ## Hasil pemindaian dependensi
 

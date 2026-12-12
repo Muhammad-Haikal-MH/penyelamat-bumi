@@ -15,6 +15,7 @@ import {
   Volume2,
   Wind,
 } from "lucide-react";
+import OfficialMagmaData from "@/components/directory/OfficialMagmaData";
 import {
   useDisasterFeedQuery,
   useMagmaAviationQuery,
@@ -46,7 +47,6 @@ export default function NewsUpdatesView({
   const [expandedPressRoute, setExpandedPressRoute] = useState<string | null>(null);
 
   const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
-  const startEruptionSimulation = useSuaraBumiStore((s) => s.startEruptionSimulation);
   const startEarthquakeSimulation = useSuaraBumiStore((s) => s.startEarthquakeSimulation);
 
   const { data: stats } = useMagmaStatisticsQuery(true, 7);
@@ -325,12 +325,12 @@ export default function NewsUpdatesView({
               </div>
               <h3 className="text-sm font-extrabold text-[#141920]">Gunung {v.volcano}</h3>
               <p className="text-xs text-slate-700">
-                Tinggi kolom abu: {v.vch_summit ?? 0} m di atas puncak ({v.vch_asl ?? 0} m dpl).{" "}
-                {v.description ?? v.vas ?? ""}
+                {v.description ?? v.vas ?? "Deskripsi tinggi dan arah abu tidak tersedia pada entri VONA ini."}
               </p>
               <p className="text-[11px] text-slate-500">
                 {aviation?.source ?? "MAGMA Indonesia, PVMBG"} •{" "}
-                {aviation?.stale ? "Data lama (arsip cache)" : `Diambil ${formatWibDateTime(aviation?.fetched_at)}`}
+                {aviation?.stale ? "Data lama (arsip cache)" : `Diambil ${formatWibDateTime(aviation?.fetched_at)}`} ·{" "}
+                {aviation?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi PVMBG."}
               </p>
             </article>
           ))}
@@ -405,6 +405,10 @@ export default function NewsUpdatesView({
             </article>
           ))}
         </div>
+      )}
+
+      {(filter === "all" || filter === "earthquakes") && (
+        <OfficialMagmaData section="earthquakes" includeMagma={false} />
       )}
 
       {/* 4. KLARIFIKASI HOAKS & LAPORAN KHUSUS */}
@@ -555,11 +559,7 @@ export default function NewsUpdatesView({
                 <button
                   type="button"
                   onClick={() => {
-                    if (item.targetSimulation.kind === "eruption") {
-                      startEruptionSimulation(item.targetSimulation.volcanoId);
-                    } else {
-                      startEarthquakeSimulation(item.targetSimulation.quakeId);
-                    }
+                    startEarthquakeSimulation(item.targetSimulation.quakeId);
                   }}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer shrink-0 transition-colors"
                 >

@@ -23,13 +23,15 @@ Semua path di bawah relatif terhadap base URL. Endpoint `/api/v2` memakai bearer
 | `GET /api/v2/volcano/list` | Array tanpa pagination: kode, nama, koordinat, elevasi, level `ga_status`, `since.date` | Marker/status gunung api. `since.date` adalah tanggal level ditetapkan, bukan waktu pengambilan data. |
 | `GET /api/v2/volcano/list/status-date` | Empat level, jumlah, nama gunung, tanggal berlaku | Ringkasan level resmi. Tidak mengubah label/status resmi. |
 | `GET /api/v2/volcano/var` | Array laporan terkini per gunung: visual, deskripsi gempa vulkanik, rekomendasi, tanggal | Detail observasi resmi. `gempa.deskripsi` berupa teks, bukan deret angka untuk LSTM. |
-| `GET /api/v2/volcano/ven?page=1` | `data`, `links`, `meta`; 15 kejadian/halaman, waktu UTC/lokal, koordinat, deskripsi, rekomendasi | Daftar erupsi. Pagination hanya `page`; kolom abu tidak dijamin tersedia di respons VEN. |
-| `GET /api/v2/volcano/vona?page=1` | `data`, `links`, `meta`; 15 VONA/halaman, warna penerbangan, `vch_summit`, `vch_asl`, koordinat | Tinggi abu dan informasi penerbangan. Angka di atas puncak dan di atas permukaan laut harus dibedakan. |
+| `GET /api/v2/volcano/ven?page=1` | `data`, `links`, `meta`; 15 kejadian/halaman, waktu UTC/lokal, koordinat, deskripsi, rekomendasi | Daftar erupsi. Pagination hanya `page`; kolom abu tidak dijamin tersedia di respons VEN. Filter tanggal menerima `code`, `start_date`, `end_date`. |
+| `GET /api/v2/volcano/vona?page=1` | `data`, `links`, `meta`; 15 VONA/halaman, warna penerbangan, `vch_summit`, `vch_asl`, koordinat | Gunakan teks `description`/`vch_other` untuk konteks tinggi dan arah. Nilai numerik `vch_*` pada sampel aktual tidak konsisten semantiknya dengan uraian; jangan beri label tinggi hanya dari angka sebelum definisinya dikonfirmasi. Filter menerima `code`, `start_date`, `end_date`. |
 | `GET /api/v2/earthquake-tsunami?page=1` | `data`, `links`, `meta`; 15 kajian/halaman, magnitudo, kedalaman, koordinat, intensitas, potensi tsunami, rekomendasi | Kajian gempa terasa atau magnitudo >5, bukan katalog seluruh gempa. |
+| `GET /api/v2/volcano/var/filter` | Filter VAR dengan `code`, `start_date`, `end_date` | Penelusuran laporan pada rentang tanggal; rentang internal maksimal 366 hari. |
+| `GET /api/v2/earthquake-tsunami/filter` | Filter dengan `start_date`, `end_date`, `search`, `page` | Pencocokan event historis; parameter mengikuti contoh Collection. |
 | `GET /api/public/cap/feed` | Atom XML, 50 entri terakhir VEN/VONA pada uji aktual | Feed resmi di frontend, dengan sumber, timestamp dan disclaimer. Cache 5 menit. |
 | `GET /api/public/cap/ven/{uuid}` | CAP XML: status, waktu berlaku, rekomendasi (`instruction`), `ash_height_m`, amplitudo/durasi | Kartu erupsi resmi di frontend. `active` dihitung dari `expires`; status CAP asli tetap utuh. |
 
-Collection juga memuat endpoint detail/filter/latest untuk VAR, VEN, VONA dan kajian gempa; press release; visual/CCTV; helicorder; gerakan tanah; dashboard; wilayah administratif; geospatial/WMS; dan CAP VONA. Semua itu belum diaktifkan karena fitur tahap ini tidak memerlukannya. MAGMA tidak menyediakan prediksi LSTM, trajektori abu 24 jam, data angin, atau rute evakuasi pada endpoint yang dipakai. Fitur simulasi tersebut tetap berlabel demo.
+Collection juga memuat endpoint detail/latest untuk VAR, VEN, VONA, press release; visual/CCTV; helicorder; gerakan tanah; dashboard; wilayah administratif; geospatial/WMS; dan CAP VONA. Endpoint tersebut belum diaktifkan. MAGMA tidak menyediakan prediksi LSTM, trajektori abu 24 jam, data angin, atau rute evakuasi pada endpoint yang dipakai. Lihat [laporan feasibility](../docs/data-feasibility-report.md) untuk hasil data aktual, batas ShakeMap, dan angin historis.
 
 ## API internal dan pemetaan frontend
 
@@ -41,8 +43,17 @@ Collection juga memuat endpoint detail/filter/latest untuk VAR, VEN, VONA dan ka
 | `/api/magma/eruptions?page=1` | `/api/v2/volcano/ven` | Laporan erupsi di direktori; peta erupsi masih simulasi. |
 | `/api/magma/aviation?page=1` | `/api/v2/volcano/vona` | Tinggi abu dan kode penerbangan di direktori. |
 | `/api/magma/earthquakes?page=1` | `/api/v2/earthquake-tsunami` | Marker kajian gempa resmi saat respons fresh dan daftar di direktori. |
+| `/api/magma/eruptions/filter?code=SMR&start_date=...&end_date=...` | `/api/v2/volcano/ven/filter` | Uji VEN historis; tanggal dan kode divalidasi backend. |
+| `/api/magma/aviation/filter?code=SMR&start_date=...&end_date=...` | `/api/v2/volcano/vona/filter` | VONA untuk menghubungkan waktu/arah/tinggi pengamatan ke VEN. |
+| `/api/magma/earthquakes/filter?...` | `/api/v2/earthquake-tsunami/filter` | Filter untuk pencocokan event; hasil kosong tidak diganti data simulasi. |
 | `/api/magma/cap-feed` | CAP feed publik | Chyron frontend; selalu menampilkan waktu kejadian dan sumber. |
 | `/api/magma/cap-eruptions/{uuid}` | CAP VEN publik | Kartu laporan erupsi resmi, rekomendasi, status, tinggi abu, waktu berlaku. |
+| `/api/weather/volcanic-wind?lat=…&lng=…` | Open-Meteo Forecast API | Profil angin prakiraan di lokasi gunung pada permukaan, 850 hPa, dan 700 hPa. Cache 15 menit + fallback 1 jam. Bukan model dispersi abu. |
+| `/api/weather/historical-wind/semeru-2026-07-14` | Open-Meteo Historical Forecast API | Profil historis 600/500 hPa untuk erupsi Semeru; bukan prakiraan sekarang dan belum berupa lintasan abu. |
+| `/api/weather/eruption-trajectory` | Open-Meteo Forecast/Historical Forecast API | Estimasi adveksi 4 jam untuk VEN terpilih; cache grid per posisi, waktu, dan sumber. Bukan deposisi/area dampak. |
+| `/api/bmkg/earthquakes/latest`, `/recent`, `/felt` | Tiga feed JSON BMKG terdokumentasi | Koordinat/kedalaman/MMI dan filename ShakeMap; panel menautkan gambar BMKG jika tersedia. Cache 5 menit, stale 30 menit. |
+| `/api/impact/bmkg-felt-regions` | BMKG Dirasakan + titik administrasi Laravel Nusa/Peta Nusa (MIT) | Pencocokan MMI wilayah berdasarkan event ID yang ada pada feed BMKG; nama ambigu tidak dipetakan. |
+| `/api/impact/usgs-contours/{event_id}`, `/api/impact/matched-usgs-contours` | USGS FDSN dan ShakeMap | GeoJSON kontur MMI yang terverifikasi, dengan kecocokan event ketat untuk kejadian BMKG/MAGMA. |
 
 Setiap respons data berisi `source`, `fetched_at`, `stale`, `disclaimer`, dan `data`. CAP VEN juga memiliki `active`. `fetched_at` adalah waktu cache diisi, bukan waktu kejadian. `stale: true` harus ditampilkan sebagai data lama; `active: false` sebagai arsip laporan.
 

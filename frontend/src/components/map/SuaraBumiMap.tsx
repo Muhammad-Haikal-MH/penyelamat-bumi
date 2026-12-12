@@ -2,69 +2,51 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import * as THREE from "three";
 import { Compass, Layers, Minus, Navigation2, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   createUserLocationMarkerNode,
   createVolcanoMarkerNode,
 } from "@/components/icons/VolcanoAnimatedIcon";
-import {
-  AFFECTED_DISTRICTS,
-  ASH_TRAJECTORY_FRAMES,
-  EARTHQUAKES,
-  INARISK_COLOR_META,
-  INARISK_REGION_ZONES,
-  VOLCANO_LEVEL_META,
-  VOLCANOES,
-} from "@/data/mockGeohazard";
+import { VOLCANO_LEVEL_META } from "@/data/mockGeohazard";
 import { useMagmaEarthquakesQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
+import { getBmkgFeltRegions, getBmkgLatestEarthquake, getEruptionTrajectory, getMatchedUsgsContours, getUsgsContours } from "@/services/magma";
 import {
-  createDirectionalConePolygon,
   isScenarioThreatened,
   resolveActiveScenario,
 } from "@/lib/geoUtils";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
-function circleCoords(
-  center: [number, number],
-  radiusKm: number,
-  steps = 40
-): [number, number][] {
-  const [lng, lat] = center;
-  const kmPerLat = 110.574;
-  const kmPerLng = 111.32 * Math.cos((lat * Math.PI) / 180);
-  const coords: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    coords.push([
-      lng + (Math.cos(a) * radiusKm) / kmPerLng,
-      lat + (Math.sin(a) * radiusKm) / kmPerLat,
-    ]);
-  }
-  return coords;
-}
-
 export default function SuaraBumiMap() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const staticMarkersRef = useRef<maplibregl.Marker[]>([]);
   const officialMarkersRef = useRef<maplibregl.Marker[]>([]);
   const routeMarkersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const bmkgMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const impactDirectionMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const impactColumnMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const impactRenderedKeyRef = useRef<string | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const isInteractingRef = useRef(false);
 
   const [mapReady, setMapReady] = useState(false);
   const [sourcesReadyTick, setSourcesReadyTick] = useState(0);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [impactStep, setImpactStep] = useState(0);
   const { data: officialVolcanoes, isError: volcanoesError } = useMagmaVolcanoesQuery(true);
   const { data: officialEarthquakes, isError: earthquakesError } = useMagmaEarthquakesQuery(true);
+  const { data: bmkgLatest } = useQuery({
+    queryKey: ["suarabumi", "bmkg", "latest-earthquake"],
+    queryFn: getBmkgLatestEarthquake,
+    staleTime: 300_000,
+    refetchInterval: 300_000,
+    retry: false,
+  });
   const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.some((v) => [1, 2, 3, 4].includes(v.ga_status) && Number.isFinite(v.ga_lon_gapi) && Number.isFinite(v.ga_lat_gapi));
   const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.some((q) => Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && Number.isFinite(q.magnitude));
 
   const layers = useSuaraBumiStore((s) => s.layers);
-  const activeSimulation = useSuaraBumiStore((s) => s.activeSimulation);
-  const forecastHourIndex = useSuaraBumiStore((s) => s.forecastHourIndex);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
   const liveExitRoute = useSuaraBumiStore((s) => s.liveExitRoute);
@@ -76,6 +58,33 @@ export default function SuaraBumiMap() {
   const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
   const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
   const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
+  const selectBmkgQuake = useSuaraBumiStore((s) => s.selectBmkgQuake);
+  const impactEvent = useSuaraBumiStore((s) => s.impactEvent);
+  const stopImpactEvent = useSuaraBumiStore((s) => s.stopImpactEvent);
+  const trajectory = useQuery({
+    queryKey: ["impact", "eruption-trajectory", impactEvent],
+    queryFn: () => {
+      if (!impactEvent || impactEvent.kind !== "eruption" || impactEvent.elevationM === null || impactEvent.plumeHeightM === null || !impactEvent.time) throw new Error("Parameter kolom abu tidak lengkap");
+      return getEruptionTrajectory({ latitude: impactEvent.latitude, longitude: impactEvent.longitude, elevationM: impactEvent.elevationM, plumeHeightM: impactEvent.plumeHeightM, time: impactEvent.time });
+    },
+    enabled: impactEvent?.kind === "eruption" && impactEvent.elevationM !== null && impactEvent.plumeHeightM !== null && Boolean(impactEvent.time),
+    staleTime: 86400_000, retry: false,
+  });
+  const feltRegions = useQuery({
+    queryKey: ["impact", "bmkg-regions", impactEvent?.kind === "earthquake" ? impactEvent.id : null],
+    queryFn: () => getBmkgFeltRegions(impactEvent!.id),
+    enabled: impactEvent?.kind === "earthquake" && impactEvent.source === "BMKG", staleTime: 300_000, retry: false,
+  });
+  const usgsContours = useQuery({
+    queryKey: ["impact", "usgs-contours", impactEvent?.kind === "earthquake" ? impactEvent : null],
+    queryFn: () => {
+      if (!impactEvent || impactEvent.kind !== "earthquake") throw new Error("Tidak ada gempa terpilih");
+      if (impactEvent.source === "USGS Earthquake Catalog") return getUsgsContours(impactEvent.id);
+      if (impactEvent.time && impactEvent.magnitude !== null) return getMatchedUsgsContours({ latitude: impactEvent.latitude, longitude: impactEvent.longitude, magnitude: impactEvent.magnitude, time: impactEvent.time });
+      throw new Error("Parameter gempa tidak lengkap");
+    },
+    enabled: impactEvent?.kind === "earthquake" && (impactEvent.source === "USGS Earthquake Catalog" || (Boolean(impactEvent.time) && impactEvent.magnitude !== null)), staleTime: 86400_000, retry: false,
+  });
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
 
   const activeScenario = useMemo(
@@ -84,23 +93,19 @@ export default function SuaraBumiMap() {
   );
 
   const showEvacuationRoute =
-    layers.evacuationRoute && isScenarioThreatened(activeScenario);
+    !impactEvent && layers.evacuationRoute && isScenarioThreatened(activeScenario);
 
   const latestStateRef = useRef({
     layers,
-    activeSimulation,
-    forecastHourIndex,
     reducedMotion,
   });
 
   useEffect(() => {
     latestStateRef.current = {
       layers,
-      activeSimulation,
-      forecastHourIndex,
       reducedMotion,
     };
-  }, [layers, activeSimulation, forecastHourIndex, reducedMotion]);
+  }, [layers, reducedMotion]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -131,6 +136,24 @@ export default function SuaraBumiMap() {
     }
 
     mapRef.current = map;
+    let rasterFallbackApplied = false;
+    map.on("error", (event) => {
+      const message = event.error?.message ?? "";
+      if (rasterFallbackApplied || !message.includes("tiles.openfreemap.org/planet/")) return;
+      rasterFallbackApplied = true;
+      map.setStyle({
+        version: 8,
+        sources: {
+          osm: {
+            type: "raster",
+            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            attribution: "© OpenStreetMap contributors",
+          },
+        },
+        layers: [{ id: "osm", type: "raster", source: "osm" }],
+      });
+    });
     map.addControl(
       new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
@@ -150,270 +173,11 @@ export default function SuaraBumiMap() {
     map.on("rotateend", onInteractEnd);
     map.on("zoomend", onInteractEnd);
 
-    const krakatau: [number, number] = [105.423, -6.102];
-    const sundaQuake: [number, number] = [105.38, -6.16];
-
-    // Lightweight Three.js Custom Layer (no unthrottled 60fps triggerRepaint!)
-    const threeLayer: maplibregl.CustomLayerInterface & {
-      camera: THREE.PerspectiveCamera;
-      scene: THREE.Scene;
-      renderer: THREE.WebGLRenderer | null;
-      plumeGroup: THREE.Group;
-      particles: THREE.Points | null;
-      particlePositions: Float32Array | null;
-      particleSeeds: Float32Array | null;
-      pulseRings: THREE.Mesh[];
-      lastStepTime: number;
-    } = {
-      id: "suarabumi-three-3d",
-      type: "custom",
-      renderingMode: "3d",
-      camera: new THREE.PerspectiveCamera(),
-      scene: new THREE.Scene(),
-      renderer: null,
-      plumeGroup: new THREE.Group(),
-      particles: null,
-      particlePositions: null,
-      particleSeeds: null,
-      pulseRings: [],
-      lastStepTime: performance.now(),
-
-      onAdd(_map, gl) {
-        this.scene.add(new THREE.AmbientLight(0xffffff, 0.92));
-        const sun = new THREE.DirectionalLight(0xffedd5, 1.1);
-        sun.position.set(1, 2, 1.5);
-        this.scene.add(sun);
-
-        // 1. 3D Volcanic Eruption Column & Ash Plume Cone above Anak Krakatau
-        this.plumeGroup = new THREE.Group();
-        const columnGeo = new THREE.CylinderGeometry(
-          10500,
-          3000,
-          24000,
-          18,
-          1,
-          true
-        );
-        columnGeo.rotateX(Math.PI / 2);
-        const columnMat = new THREE.MeshStandardMaterial({
-          color: 0xea580c,
-          emissive: 0x9a3412,
-          emissiveIntensity: 0.5,
-          transparent: true,
-          opacity: 0.58,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        });
-        const columnMesh = new THREE.Mesh(columnGeo, columnMat);
-        columnMesh.position.z = 12000;
-        this.plumeGroup.add(columnMesh);
-
-        const capGeo = new THREE.SphereGeometry(15000, 16, 12);
-        capGeo.scale(1.8, 1.25, 0.45);
-        const capMat = new THREE.MeshStandardMaterial({
-          color: 0x334155,
-          emissive: 0x7c2d12,
-          emissiveIntensity: 0.3,
-          transparent: true,
-          opacity: 0.52,
-          depthWrite: false,
-        });
-        const capMesh = new THREE.Mesh(capGeo, capMat);
-        capMesh.position.z = 23000;
-        this.plumeGroup.add(capMesh);
-
-        // Lean 60-particle volcanic ash plume for smooth 60fps panning
-        const count = 60;
-        const positions = new Float32Array(count * 3);
-        const seeds = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-          seeds[i * 3] = Math.random();
-          seeds[i * 3 + 1] = (Math.random() - 0.5) * 2;
-          seeds[i * 3 + 2] = Math.random();
-        }
-        const pGeo = new THREE.BufferGeometry();
-        pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        const pMat = new THREE.PointsMaterial({
-          color: 0xfb923c,
-          size: 7.5,
-          sizeAttenuation: false,
-          transparent: true,
-          opacity: 0.78,
-          depthWrite: false,
-        });
-        this.particles = new THREE.Points(pGeo, pMat);
-        this.particlePositions = positions;
-        this.particleSeeds = seeds;
-        this.plumeGroup.add(this.particles);
-        this.scene.add(this.plumeGroup);
-
-        // 2. 3D Seismic Shockwave Rings (2 clean rings)
-        for (let i = 0; i < 2; i++) {
-          const ringGeo = new THREE.RingGeometry(4500, 6200, 36);
-          const ringMat = new THREE.MeshBasicMaterial({
-            color: i === 0 ? 0xdc2626 : 0xc2410c,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.7,
-            depthWrite: false,
-          });
-          const ring = new THREE.Mesh(ringGeo, ringMat);
-          ring.position.z = 220 + i * 80;
-          this.pulseRings.push(ring);
-          this.scene.add(ring);
-        }
-
-        this.renderer = new THREE.WebGLRenderer({
-          canvas: _map.getCanvas(),
-          context: gl,
-          antialias: true,
-          powerPreference: "high-performance",
-        });
-        this.renderer.autoClear = false;
-      },
-
-      render(_gl, matrix) {
-        if (!this.renderer) return;
-        const {
-          layers: lState,
-          activeSimulation: sim,
-          forecastHourIndex: hIdx,
-          reducedMotion: rm,
-        } = latestStateRef.current;
-
-        if (!sim) return;
-
-        const now = performance.now();
-        const dt = Math.min(0.1, (now - this.lastStepTime) / 1000);
-        this.lastStepTime = now;
-        const elapsed = now / 1000;
-        const frame = ASH_TRAJECTORY_FRAMES[hIdx] ?? ASH_TRAJECTORY_FRAMES[2];
-
-        const simVolcano =
-          sim.kind === "eruption"
-            ? VOLCANOES.find((v) => v.id === sim.volcanoId) ?? VOLCANOES[0]
-            : null;
-        const simQuake =
-          sim.kind === "earthquake"
-            ? EARTHQUAKES.find((q) => q.id === sim.quakeId) ?? EARTHQUAKES[0]
-            : null;
-
-        if (
-          simVolcano &&
-          lState.ashPlume &&
-          this.particles &&
-          this.particlePositions &&
-          this.particleSeeds
-        ) {
-          const isKrakatau = simVolcano.id === "anak-krakatau";
-          const headingDeg = isKrakatau
-            ? frame.bearingDeg
-            : simVolcano.eruptionPotential.windHeadingDeg;
-          const reachKm = isKrakatau
-            ? frame.lengthKm
-            : Math.max(25, simVolcano.eruptionPotential.predictedAshReachKm);
-          const spreadKm = isKrakatau ? frame.spreadKm : reachKm * 0.45;
-          const bearingRad = ((90 - headingDeg) * Math.PI) / 180;
-          const maxLenMeters = reachKm * 1000;
-          const maxWidthMeters = spreadKm * 650;
-          const count = this.particleSeeds.length / 3;
-
-          for (let i = 0; i < count; i++) {
-            if (!rm) {
-              this.particleSeeds[i * 3] =
-                (this.particleSeeds[i * 3] + dt * 0.085) % 1;
-            }
-            const t = this.particleSeeds[i * 3];
-            const latSpread = this.particleSeeds[i * 3 + 1];
-            const altSeed = this.particleSeeds[i * 3 + 2];
-
-            const forward = t * maxLenMeters;
-            const lateral = latSpread * maxWidthMeters * (0.2 + t * 0.85);
-            this.particlePositions[i * 3] =
-              forward * Math.cos(bearingRad) - lateral * Math.sin(bearingRad);
-            this.particlePositions[i * 3 + 1] =
-              forward * Math.sin(bearingRad) + lateral * Math.cos(bearingRad);
-            this.particlePositions[i * 3 + 2] =
-              3500 + (1 - t * 0.55) * 10500 * (0.4 + altSeed * 0.6);
-          }
-          this.particles.geometry.attributes.position.needsUpdate = true;
-        }
-
-        if (simQuake && lState.shakeMap) {
-          this.pulseRings.forEach((ring, idx) => {
-            const phase = rm
-              ? 0.45 + idx * 0.28
-              : (elapsed * 0.35 + idx / 2) % 1;
-            const scale = 1 + phase * 4.8;
-            ring.scale.set(scale, scale, 1);
-            (ring.material as THREE.MeshBasicMaterial).opacity =
-              (1 - phase) * 0.68;
-          });
-        }
-
-        const m = new THREE.Matrix4().fromArray(matrix as unknown as number[]);
-
-        if (simVolcano && lState.ashPlume) {
-          const krakCoord = maplibregl.MercatorCoordinate.fromLngLat(
-            simVolcano.coordinates,
-            0
-          );
-          const krakScale = krakCoord.meterInMercatorCoordinateUnits();
-          this.plumeGroup.visible = true;
-          this.pulseRings.forEach((r) => (r.visible = false));
-          const l = new THREE.Matrix4()
-            .makeTranslation(krakCoord.x, krakCoord.y, krakCoord.z)
-            .scale(new THREE.Vector3(krakScale, -krakScale, krakScale));
-          this.camera.projectionMatrix = m.clone().multiply(l);
-          this.renderer.resetState();
-          this.renderer.render(this.scene, this.camera);
-        }
-
-        if (simQuake && lState.shakeMap) {
-          const quakeCoord = maplibregl.MercatorCoordinate.fromLngLat(
-            simQuake.coordinates,
-            0
-          );
-          const quakeScale = quakeCoord.meterInMercatorCoordinateUnits();
-          this.plumeGroup.visible = false;
-          this.pulseRings.forEach((r) => (r.visible = true));
-          const lq = new THREE.Matrix4()
-            .makeTranslation(quakeCoord.x, quakeCoord.y, quakeCoord.z)
-            .scale(new THREE.Vector3(quakeScale, -quakeScale, quakeScale));
-          this.camera.projectionMatrix = m.clone().multiply(lq);
-          this.renderer.resetState();
-          this.renderer.render(this.scene, this.camera);
-        }
-      },
-    };
-
     map.on("style.load", () => {
-      if (map.getSource("ash-plume-source")) return;
-
-      map.addSource("inarisk-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("ash-plume-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("ash-core-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("shakemap-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("volcano-radius-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("volcano-radius-label-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
+      if (map.getSource("routes-source")) {
+        setSourcesReadyTick((t) => t + 1);
+        return;
+      }
       map.addSource("routes-source", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -421,208 +185,6 @@ export default function SuaraBumiMap() {
       map.addSource("live-exit-route-source", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "live-exit-route-line", type: "line", source: "live-exit-route-source", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#2563eb", "line-width": 6, "line-opacity": 0.95 } });
 
-      map.addSource("shakemap-label-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addSource("ash-label-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
-      // inaRISK BNPB Land Administrative Choropleth Zones (Red / Orange / Yellow / Green)
-      map.addLayer({
-        id: "inarisk-fill",
-        type: "fill",
-        source: "inarisk-source",
-        paint: {
-          "fill-color": ["get", "color"],
-          "fill-opacity": 0.44,
-        },
-      });
-      map.addLayer({
-        id: "inarisk-outline",
-        type: "line",
-        source: "inarisk-source",
-        paint: {
-          "line-color": "#ffffff",
-          "line-width": 1.6,
-          "line-opacity": 0.9,
-        },
-      });
-      map.addLayer({
-        id: "inarisk-labels",
-        type: "symbol",
-        source: "inarisk-source",
-        layout: {
-          "text-field": ["get", "shortName"],
-          "text-size": 11,
-          "text-font": ["Noto Sans Bold"],
-          "text-allow-overlap": false,
-        },
-        paint: {
-          "text-color": "#0f172a",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 2,
-        },
-      });
-
-      map.on("click", "inarisk-fill", (e) => {
-        const feat = e.features?.[0];
-        if (!feat || !feat.properties) return;
-        const p = feat.properties as {
-          name: string;
-          province: string;
-          riskLabel: string;
-          color: string;
-          detail: string;
-          population: number;
-        };
-        popupRef.current?.remove();
-        popupRef.current = new maplibregl.Popup({
-          offset: 8,
-          maxWidth: "260px",
-        })
-          .setLngLat(e.lngLat)
-          .setHTML(
-            `<div style="font-size:12px;line-height:1.45;">
-              <div style="display:inline-block;padding:2px 7px;border-radius:9999px;background:${p.color};color:#fff;font-weight:800;font-size:10px;margin-bottom:4px;">${p.riskLabel}</div>
-              <div style="font-weight:800;color:#141920;">${p.name}</div>
-              <div style="color:#475569;">${p.province} • ±${Number(p.population).toLocaleString("id-ID")} jiwa</div>
-              <div style="margin-top:4px;color:#1e293b;">${p.detail}</div>
-            </div>`
-          )
-          .addTo(map);
-      });
-      map.on("mouseenter", "inarisk-fill", () => {
-        map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", "inarisk-fill", () => {
-        map.getCanvas().style.cursor = "";
-      });
-
-      // Volcano Safe Exclusion Radius Rings (per volcano safeRadiusKm & MAGMA Level)
-      map.addLayer({
-        id: "volcano-radius-fill",
-        type: "fill",
-        source: "volcano-radius-source",
-        paint: {
-          "fill-color": ["get", "color"],
-          "fill-opacity": 0.11,
-        },
-      });
-      map.addLayer({
-        id: "volcano-radius-line",
-        type: "line",
-        source: "volcano-radius-source",
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": 2,
-          "line-dasharray": [4, 2],
-        },
-      });
-      map.addLayer({
-        id: "volcano-radius-labels",
-        type: "symbol",
-        source: "volcano-radius-label-source",
-        minzoom: 7.2,
-        layout: {
-          "text-field": ["get", "text"],
-          "text-size": 11,
-          "text-font": ["Noto Sans Bold"],
-          "text-allow-overlap": false,
-        },
-        paint: {
-          "text-color": ["get", "textColor"],
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 2,
-        },
-      });
-
-      // ShakeMap MMI Fill & Outline (Warm Red -> Orange -> Amber)
-      map.addLayer({
-        id: "shakemap-fill",
-        type: "fill",
-        source: "shakemap-source",
-        paint: {
-          "fill-color": ["get", "color"],
-          "fill-opacity": 0.14,
-        },
-      });
-      map.addLayer({
-        id: "shakemap-line",
-        type: "line",
-        source: "shakemap-source",
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": 2.2,
-          "line-dasharray": [3, 2],
-        },
-      });
-
-      // Ash Plume Polygon + Core (Distinct Volcanic Smoke / Charcoal Palette so it never blends with ShakeMap!)
-      map.addLayer({
-        id: "ash-plume-fill",
-        type: "fill",
-        source: "ash-plume-source",
-        paint: {
-          "fill-color": "#475569",
-          "fill-opacity": 0.34,
-        },
-      });
-      map.addLayer({
-        id: "ash-plume-outline",
-        type: "line",
-        source: "ash-plume-source",
-        paint: {
-          "line-color": "#1e293b",
-          "line-width": 2.2,
-          "line-dasharray": [5, 3],
-        },
-      });
-      map.addLayer({
-        id: "ash-core-fill",
-        type: "fill",
-        source: "ash-core-source",
-        paint: {
-          "fill-color": "#1e293b",
-          "fill-opacity": 0.42,
-        },
-      });
-
-      // Direct On-Map Labels for ShakeMap MMI & Ash Zones
-      map.addLayer({
-        id: "shakemap-labels",
-        type: "symbol",
-        source: "shakemap-label-source",
-        layout: {
-          "text-field": ["get", "text"],
-          "text-size": 11,
-          "text-font": ["Noto Sans Bold"],
-          "text-allow-overlap": true,
-        },
-        paint: {
-          "text-color": ["get", "textColor"],
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 2.2,
-        },
-      });
-      map.addLayer({
-        id: "ash-labels",
-        type: "symbol",
-        source: "ash-label-source",
-        layout: {
-          "text-field": ["get", "text"],
-          "text-size": 11,
-          "text-font": ["Noto Sans Bold"],
-          "text-allow-overlap": true,
-        },
-        paint: {
-          "text-color": "#0f172a",
-          "text-halo-color": "#f8fafc",
-          "text-halo-width": 2.2,
-        },
-      });
 
       // Google Maps-style Evacuation Route Layers
       map.addLayer({
@@ -695,49 +257,6 @@ export default function SuaraBumiMap() {
         },
       });
 
-      map.addLayer(threeLayer);
-
-      // Build static interactive markers (simulation-only districts; volcanoes & earthquakes come strictly from MAGMA backend)
-      const allMarkers: maplibregl.Marker[] = [];
-
-      // Affected District Dots (demo Krakatau ash case)
-      AFFECTED_DISTRICTS.forEach((dist) => {
-        const el = document.createElement("button");
-        el.type = "button";
-        el.setAttribute(
-          "aria-label",
-          `Kecamatan ${dist.name}, ${dist.regency}`
-        );
-        el.style.cssText = `
-          width: 11px; height: 11px; border-radius: 50%;
-          background: #fb923c; border: 2px solid #141920; cursor: pointer;
-        `;
-        el.dataset.markerKind = "district";
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          popupRef.current?.remove();
-          popupRef.current = new maplibregl.Popup({
-            offset: 10,
-            maxWidth: "240px",
-          })
-            .setLngLat(dist.coordinates)
-            .setHTML(
-              `<div style="font-size:12px;line-height:1.4;">
-                <strong>Kec. ${dist.name}</strong> (${dist.regency})
-                <div style="margin-top:4px;">Abu: <strong>${dist.ashIntensity}</strong> • <strong>${dist.mmiScale}</strong></div>
-                <div>Populasi terpapar: ${dist.populationExposed.toLocaleString("id-ID")} jiwa</div>
-              </div>`
-            )
-            .addTo(map);
-        });
-        const m = new maplibregl.Marker({ element: el })
-          .setLngLat(dist.coordinates)
-          .addTo(map);
-        allMarkers.push(m);
-      });
-
-      staticMarkersRef.current = allMarkers;
-
       const syncZoomClass = () => {
         const el = containerRef.current;
         if (!el) return;
@@ -754,14 +273,18 @@ export default function SuaraBumiMap() {
 
     return () => {
       clearTimeout(readyTimer);
-      staticMarkersRef.current.forEach((m) => m.remove());
-      staticMarkersRef.current = [];
       officialMarkersRef.current.forEach((m) => m.remove());
       officialMarkersRef.current = [];
+      bmkgMarkerRef.current?.remove();
+      bmkgMarkerRef.current = null;
       routeMarkersRef.current.forEach((m) => m.remove());
       routeMarkersRef.current = [];
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
+      impactDirectionMarkerRef.current?.remove();
+      impactDirectionMarkerRef.current = null;
+      impactColumnMarkerRef.current?.remove();
+      impactColumnMarkerRef.current = null;
       popupRef.current?.remove();
       map.remove();
       mapRef.current = null;
@@ -773,33 +296,6 @@ export default function SuaraBumiMap() {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    const frame =
-      ASH_TRAJECTORY_FRAMES[forecastHourIndex] ?? ASH_TRAJECTORY_FRAMES[2];
-
-    const inaRiskSource = map.getSource("inarisk-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const ashSource = map.getSource("ash-plume-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const ashCoreSource = map.getSource("ash-core-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const shakeSource = map.getSource("shakemap-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const volcanoRadiusSource = map.getSource("volcano-radius-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const volcanoRadiusLabelSource = map.getSource(
-      "volcano-radius-label-source"
-    ) as maplibregl.GeoJSONSource | undefined;
-    const shakeLabelSource = map.getSource("shakemap-label-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    const ashLabelSource = map.getSource("ash-label-source") as
-      | maplibregl.GeoJSONSource
-      | undefined;
     const routesSource = map.getSource("routes-source") as
       | maplibregl.GeoJSONSource
       | undefined;
@@ -807,218 +303,6 @@ export default function SuaraBumiMap() {
     if (liveRouteSource) {
       const geometry = liveExitRoute?.status === "route" ? liveExitRoute.geometry : null;
       liveRouteSource.setData(geometry ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry }] } : { type: "FeatureCollection", features: [] });
-    }
-
-    const simId =
-      activeSimulation?.kind === "eruption"
-        ? activeSimulation.volcanoId
-        : activeSimulation?.kind === "earthquake"
-        ? activeSimulation.quakeId
-        : null;
-
-    // 1. inaRISK BNPB Colored Administrative Land Zones (shown ONLY during active simulation)
-    if (inaRiskSource) {
-      if (simId) {
-        const features = INARISK_REGION_ZONES.flatMap((zone) => {
-          const impact = zone.impacts[simId];
-          if (!impact) return [];
-          const meta = INARISK_COLOR_META[impact.risk];
-          return [
-            {
-              type: "Feature" as const,
-              properties: {
-                color: meta.color,
-                riskLabel: meta.label,
-                name: zone.name,
-                shortName: zone.name.split("(")[0].trim(),
-                province: zone.province,
-                detail: impact.detail,
-                population: zone.population,
-              },
-              geometry: {
-                type: "Polygon" as const,
-                coordinates: [zone.polygon],
-              },
-            },
-          ];
-        });
-        inaRiskSource.setData({ type: "FeatureCollection", features });
-      } else {
-        inaRiskSource.setData({ type: "FeatureCollection", features: [] });
-      }
-    }
-
-    // 2. Ash Plume & Wind Direction Indicator (ONLY when simulating an eruption)
-    const simVolcano =
-      activeSimulation?.kind === "eruption"
-        ? VOLCANOES.find((v) => v.id === activeSimulation.volcanoId) ?? null
-        : null;
-
-    if (ashSource && ashCoreSource && ashLabelSource) {
-      if (simVolcano && layers.ashPlume) {
-        const isKrakatau = simVolcano.id === "anak-krakatau";
-        const outerPoly = isKrakatau
-          ? frame.polygonCoords
-          : createDirectionalConePolygon(
-              simVolcano.coordinates,
-              simVolcano.eruptionPotential.predictedAshReachKm,
-              Math.max(12, simVolcano.eruptionPotential.predictedAshReachKm * 0.48),
-              simVolcano.eruptionPotential.windHeadingDeg
-            );
-        const innerPoly = isKrakatau
-          ? frame.innerCoreCoords
-          : createDirectionalConePolygon(
-              simVolcano.coordinates,
-              Math.max(8, simVolcano.eruptionPotential.predictedAshReachKm * 0.45),
-              Math.max(7, simVolcano.eruptionPotential.predictedAshReachKm * 0.24),
-              simVolcano.eruptionPotential.windHeadingDeg
-            );
-        const labelPt =
-          outerPoly[Math.floor(outerPoly.length * 0.5)] ?? simVolcano.coordinates;
-        const labelText = isKrakatau
-          ? `Arah Abu (T+${String(frame.hourOffset).padStart(2, "0")}j) → ${
-              simVolcano.eruptionPotential.windHeadingLabel
-            }`
-          : `Arah Sebaran Abu → ${simVolcano.eruptionPotential.windHeadingLabel}`;
-
-        ashSource.setData({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: {},
-              geometry: { type: "Polygon", coordinates: [outerPoly] },
-            },
-          ],
-        });
-        ashCoreSource.setData({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: {},
-              geometry: { type: "Polygon", coordinates: [innerPoly] },
-            },
-          ],
-        });
-        ashLabelSource.setData({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: { text: labelText },
-              geometry: { type: "Point", coordinates: labelPt },
-            },
-          ],
-        });
-      } else {
-        ashSource.setData({ type: "FeatureCollection", features: [] });
-        ashCoreSource.setData({ type: "FeatureCollection", features: [] });
-        ashLabelSource.setData({ type: "FeatureCollection", features: [] });
-      }
-    }
-
-    // 3. Volcano Safe Radius Ring (shown ONLY for the volcano being simulated)
-    if (volcanoRadiusSource && volcanoRadiusLabelSource) {
-      if (simVolcano && layers.volcanoes) {
-        const kmPerLat = 110.574;
-        volcanoRadiusSource.setData({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: {
-                color: VOLCANO_LEVEL_META[simVolcano.level].color,
-                level: simVolcano.level,
-              },
-              geometry: {
-                type: "Polygon",
-                coordinates: [
-                  circleCoords(simVolcano.coordinates, simVolcano.safeRadiusKm),
-                ],
-              },
-            },
-          ],
-        });
-        volcanoRadiusLabelSource.setData({
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: {
-                text: `Radius Bahaya ${simVolcano.safeRadiusKm} km`,
-                textColor:
-                  simVolcano.level === 2
-                    ? "#854d0e"
-                    : VOLCANO_LEVEL_META[simVolcano.level].color,
-              },
-              geometry: {
-                type: "Point",
-                coordinates: [
-                  simVolcano.coordinates[0],
-                  simVolcano.coordinates[1] + simVolcano.safeRadiusKm / kmPerLat,
-                ],
-              },
-            },
-          ],
-        });
-      } else {
-        volcanoRadiusSource.setData({ type: "FeatureCollection", features: [] });
-        volcanoRadiusLabelSource.setData({
-          type: "FeatureCollection",
-          features: [],
-        });
-      }
-    }
-
-    // 4. ShakeMap Contours (ONLY when simulating an earthquake)
-    const simQuake =
-      activeSimulation?.kind === "earthquake"
-        ? EARTHQUAKES.find((q) => q.id === activeSimulation.quakeId) ?? null
-        : null;
-
-    if (shakeSource && shakeLabelSource) {
-      if (simQuake && layers.shakeMap) {
-        const kmPerLat = 110.574;
-        const kmPerLng =
-          111.32 * Math.cos((simQuake.coordinates[1] * Math.PI) / 180);
-        shakeSource.setData({
-          type: "FeatureCollection",
-          features: [...simQuake.shakeContours].reverse().map((c) => ({
-            type: "Feature",
-            properties: { color: c.color, mmi: c.mmi },
-            geometry: {
-              type: "Polygon",
-              coordinates: [circleCoords(simQuake.coordinates, c.radiusKm)],
-            },
-          })),
-        });
-        shakeLabelSource.setData({
-          type: "FeatureCollection",
-          features: simQuake.shakeContours.map((c) => {
-            const angle = Math.PI * 1.15;
-            return {
-              type: "Feature",
-              properties: {
-                text: `Guncangan ${c.mmi}`,
-                textColor: c.color === "#ca8a04" ? "#854d0e" : c.color,
-              },
-              geometry: {
-                type: "Point",
-                coordinates: [
-                  simQuake.coordinates[0] +
-                    (Math.cos(angle) * c.radiusKm * 0.85) / kmPerLng,
-                  simQuake.coordinates[1] +
-                    (Math.sin(angle) * c.radiusKm * 0.85) / kmPerLat,
-                ],
-              },
-            };
-          }),
-        });
-      } else {
-        shakeSource.setData({ type: "FeatureCollection", features: [] });
-        shakeLabelSource.setData({ type: "FeatureCollection", features: [] });
-      }
     }
 
     if (routesSource) {
@@ -1117,26 +401,12 @@ export default function SuaraBumiMap() {
       routeMarkersRef.current.push(new maplibregl.Marker({ element: exitEl, anchor: "bottom" }).setLngLat(liveExitRoute.exit_point).addTo(map));
     }
 
-    const showKrakatauExtras =
-      activeSimulation?.kind === "eruption" &&
-      activeSimulation.volcanoId === "anak-krakatau" &&
-      layers.ashPlume;
-
-    staticMarkersRef.current.forEach((marker) => {
-      const kind = marker.getElement().dataset.markerKind;
-      if (kind === "district") {
-        marker.getElement().style.display = showKrakatauExtras ? "block" : "none";
-      }
-    });
-
     map.triggerRepaint();
   }, [
     mapReady,
     sourcesReadyTick,
     layers,
-    activeSimulation,
     showEvacuationRoute,
-    forecastHourIndex,
     activeScenario,
     liveExitRoute,
     selectedQuakeId,
@@ -1150,6 +420,8 @@ export default function SuaraBumiMap() {
     if (!map || !mapReady) return;
     officialMarkersRef.current.forEach((marker) => marker.remove());
     officialMarkersRef.current = [];
+    bmkgMarkerRef.current?.remove();
+    bmkgMarkerRef.current = null;
 
     if (hasOfficialVolcanoes && layers.volcanoes) {
       for (const volcano of officialVolcanoes.data) {
@@ -1197,11 +469,148 @@ export default function SuaraBumiMap() {
         officialMarkersRef.current.push(new maplibregl.Marker({ element }).setLngLat([quake.longitude!, quake.latitude!]).addTo(map));
       }
     }
+
+    const bmkgQuake = !bmkgLatest?.stale ? bmkgLatest?.data[0] : undefined;
+    if (layers.shakeMap && bmkgQuake && Number.isFinite(bmkgQuake.longitude) && Number.isFinite(bmkgQuake.latitude)) {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.dataset.markerKind = "bmkg-quake";
+      element.className = "rounded-full bg-blue-700 text-white border-2 border-white px-2.5 py-1 text-xs font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform";
+      element.textContent = `BMKG M${bmkgQuake.magnitude.toFixed(1)}`;
+      element.setAttribute("aria-label", `Gempa terbaru BMKG: ${bmkgQuake.region ?? "lokasi tidak tersedia"}`);
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        popupRef.current?.remove();
+        selectBmkgQuake(bmkgQuake);
+        map.flyTo({
+          center: [bmkgQuake.longitude, bmkgQuake.latitude],
+          zoom: 8.8,
+          pitch: latestStateRef.current.reducedMotion ? 0 : 46,
+          duration: latestStateRef.current.reducedMotion ? 0 : 750,
+        });
+      });
+      bmkgMarkerRef.current = new maplibregl.Marker({ element })
+        .setLngLat([bmkgQuake.longitude, bmkgQuake.latitude])
+        .addTo(map);
+    }
     return () => {
       officialMarkersRef.current.forEach((marker) => marker.remove());
       officialMarkersRef.current = [];
+      bmkgMarkerRef.current?.remove();
+      bmkgMarkerRef.current = null;
     };
-  }, [mapReady, layers.volcanoes, layers.shakeMap, hasOfficialVolcanoes, hasOfficialEarthquakes, officialVolcanoes, officialEarthquakes, selectOfficialVolcano, selectOfficialQuake]);
+  }, [mapReady, layers.volcanoes, layers.shakeMap, hasOfficialVolcanoes, hasOfficialEarthquakes, officialVolcanoes, officialEarthquakes, bmkgLatest, selectOfficialVolcano, selectOfficialQuake, selectBmkgQuake]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const layerId = "selected-impact-point";
+    const sourceId = "selected-impact-source";
+    const impactKey = impactEvent ? `${impactEvent.kind}:${impactEvent.id}` : null;
+    if (impactKey && impactKey === impactRenderedKeyRef.current && map.getLayer(layerId)) return;
+    if (!map.isStyleLoaded()) {
+      const retry = window.setTimeout(() => setSourcesReadyTick((t) => t + 1), 750);
+      return () => window.clearTimeout(retry);
+    }
+    if (map.getLayer(layerId)) map.removeLayer(layerId);
+    if (map.getSource(sourceId)) map.removeSource(sourceId);
+    impactDirectionMarkerRef.current?.remove();
+    impactDirectionMarkerRef.current = null;
+    impactColumnMarkerRef.current?.remove();
+    impactColumnMarkerRef.current = null;
+    impactRenderedKeyRef.current = null;
+    if (!impactEvent) return;
+    map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [impactEvent.longitude, impactEvent.latitude] } }] } });
+    map.addLayer({ id: layerId, type: "circle", source: sourceId, paint: { "circle-radius": 18, "circle-color": impactEvent.kind === "eruption" ? "#c2410c" : "#1d4ed8", "circle-opacity": 0.25, "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
+    impactRenderedKeyRef.current = impactKey;
+    if (impactEvent.kind === "eruption" && impactEvent.observedBearing !== null) {
+      const arrow = document.createElement("div");
+      arrow.className = "rounded-full bg-orange-700/90 px-2 py-1 text-2xl font-bold text-white shadow-lg";
+      const glyph = document.createElement("span");
+      glyph.textContent = "➤";
+      glyph.style.display = "block";
+      glyph.style.transform = `rotate(${impactEvent.observedBearing - 90}deg)`;
+      arrow.appendChild(glyph);
+      arrow.title = "Arah abu teramati MAGMA; panjang panah bukan jarak tempuh";
+      impactDirectionMarkerRef.current = new maplibregl.Marker({ element: arrow, offset: [0, -44] }).setLngLat([impactEvent.longitude, impactEvent.latitude]).addTo(map);
+    }
+    if (impactEvent.kind === "eruption" && impactEvent.plumeHeightM !== null) {
+      const column = document.createElement("div");
+      column.className = "pointer-events-none rounded-lg border border-orange-300 bg-slate-900/90 px-2 py-1 text-center text-xs font-bold text-white shadow-lg";
+      column.innerHTML = `<span aria-hidden="true">☁</span><br>Kolom abu ${Math.round(impactEvent.plumeHeightM).toLocaleString("id-ID")} m`;
+      column.title = "Simbol kolom abu teramati; ukuran simbol tidak menunjukkan skala fisik";
+      impactColumnMarkerRef.current = new maplibregl.Marker({ element: column, offset: [0, -100] }).setLngLat([impactEvent.longitude, impactEvent.latitude]).addTo(map);
+    }
+    map.flyTo({ center: [impactEvent.longitude, impactEvent.latitude], zoom: impactEvent.kind === "eruption" ? 10 : 8, pitch: impactEvent.kind === "eruption" ? 52 : 0, duration: reducedMotion ? 0 : 700 });
+  }, [impactEvent, mapReady, sourcesReadyTick, reducedMotion]);
+
+  useEffect(() => {
+    setImpactStep(0);
+  }, [impactEvent?.id]);
+
+  useEffect(() => {
+    if (!trajectory.data || reducedMotion || impactEvent?.kind !== "eruption") return;
+    const timer = window.setInterval(() => setImpactStep((step) => step >= trajectory.data!.samples.length - 1 ? 0 : step + 1), 1500);
+    return () => window.clearInterval(timer);
+  }, [trajectory.data, reducedMotion, impactEvent?.id, impactEvent?.kind]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    try {
+    const remove = (id: string) => { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); };
+    remove("impact-trajectory-head");
+    remove("impact-trajectory-line");
+    remove("impact-ash-column");
+    remove("impact-mmi-label");
+    remove("impact-mmi-point");
+    remove("impact-usgs-contours");
+    if (impactEvent?.kind === "eruption" && impactEvent.plumeHeightM !== null && impactEvent.plumeHeightM > 0) {
+      const radiusM = 75;
+      const latitudeScale = radiusM / 111_320;
+      const longitudeScale = radiusM / (111_320 * Math.cos(impactEvent.latitude * Math.PI / 180));
+      const ring = Array.from({ length: 17 }, (_, index) => {
+        const angle = 2 * Math.PI * index / 16;
+        return [impactEvent.longitude + Math.cos(angle) * longitudeScale, impactEvent.latitude + Math.sin(angle) * latitudeScale];
+      });
+      map.addSource("impact-ash-column", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } } });
+      map.addLayer({ id: "impact-ash-column", source: "impact-ash-column", type: "fill-extrusion", paint: { "fill-extrusion-color": "#475569", "fill-extrusion-height": impactEvent.plumeHeightM, "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.58 } });
+    }
+    if (impactEvent?.kind === "eruption" && trajectory.data?.trajectory?.geometry?.coordinates) {
+      const all = trajectory.data.trajectory.geometry.coordinates;
+      const coordinates = all.slice(0, Math.max(1, Math.min(all.length, impactStep + 1)));
+      map.addSource("impact-trajectory-line", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coordinates.length === 1 ? [coordinates[0], coordinates[0]] : coordinates } } });
+      map.addLayer({ id: "impact-trajectory-line", source: "impact-trajectory-line", type: "line", paint: { "line-color": "#ea580c", "line-width": 5, "line-opacity": 0.85, "line-dasharray": [2, 1] } });
+      map.addSource("impact-trajectory-head", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: coordinates[coordinates.length - 1] } } });
+      map.addLayer({ id: "impact-trajectory-head", source: "impact-trajectory-head", type: "circle", paint: { "circle-radius": 8, "circle-color": "#f97316", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    }
+    if (impactEvent?.kind === "earthquake" && feltRegions.data?.regions.length && !usgsContours.data?.data.geojson.features.length) {
+      const features = feltRegions.data.regions.map((region) => ({ type: "Feature" as const, properties: { name: region.name, mmi: region.mmi, value: region.mmi_max }, geometry: { type: "Point" as const, coordinates: [region.longitude, region.latitude] } }));
+      map.addSource("impact-mmi-point", { type: "geojson", data: { type: "FeatureCollection", features } });
+      map.addLayer({ id: "impact-mmi-point", source: "impact-mmi-point", type: "circle", paint: { "circle-radius": 15, "circle-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"], "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-opacity": 0.9 } });
+      map.addSource("impact-mmi-label", { type: "geojson", data: { type: "FeatureCollection", features } });
+      map.addLayer({ id: "impact-mmi-label", source: "impact-mmi-label", type: "symbol", layout: { "text-field": ["concat", ["get", "mmi"], " ", ["get", "name"]], "text-size": 11, "text-offset": [0, 2.2], "text-allow-overlap": false }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 2 } });
+      if (!usgsContours.data?.data.geojson.features.length) {
+        const bounds = new maplibregl.LngLatBounds([impactEvent.longitude, impactEvent.latitude], [impactEvent.longitude, impactEvent.latitude]);
+        feltRegions.data.regions.forEach((region) => bounds.extend([region.longitude, region.latitude]));
+        map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
+      }
+    }
+    if (impactEvent?.kind === "earthquake" && usgsContours.data?.data.geojson.features.length) {
+      map.addSource("impact-usgs-contours", { type: "geojson", data: usgsContours.data.data.geojson as maplibregl.GeoJSONSourceSpecification["data"] });
+      map.addLayer({ id: "impact-usgs-contours", source: "impact-usgs-contours", type: "line", paint: { "line-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"], "line-width": 3, "line-opacity": 0.85 } });
+      const bounds = new maplibregl.LngLatBounds([impactEvent.longitude, impactEvent.latitude], [impactEvent.longitude, impactEvent.latitude]);
+      for (const feature of usgsContours.data.data.geojson.features) {
+        const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates as number[][]] : feature.geometry.coordinates as number[][][];
+        for (const line of lines) for (const point of line) if (Number.isFinite(point[0]) && Number.isFinite(point[1])) bounds.extend([point[0], point[1]]);
+      }
+      map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
+    }
+    } catch {
+      const retry = window.setTimeout(() => setSourcesReadyTick((t) => t + 1), 750);
+      return () => window.clearTimeout(retry);
+    }
+  }, [impactEvent, trajectory.data, feltRegions.data, usgsContours.data, impactStep, mapReady, sourcesReadyTick, reducedMotion]);
 
   // Fly to focused location
   useEffect(() => {
@@ -1214,19 +623,6 @@ export default function SuaraBumiMap() {
       duration: reducedMotion ? 0 : 850,
     });
   }, [focusedMapTarget, mapReady, mapPitchMode, reducedMotion]);
-
-  // Only run Three.js simulation animation loop when a simulation is actually active (~15fps)
-  useEffect(() => {
-    if (!activeSimulation || reducedMotion) return;
-    const id = setInterval(() => {
-      if (document.hidden || isInteractingRef.current) return;
-      const { layers: lState } = latestStateRef.current;
-      if ((lState.ashPlume || lState.shakeMap) && mapRef.current) {
-        mapRef.current.triggerRepaint();
-      }
-    }, 65);
-    return () => clearInterval(id);
-  }, [activeSimulation, reducedMotion]);
 
   const handleZoomIn = () => {
     mapRef.current?.zoomIn({ duration: 240 });
@@ -1296,6 +692,23 @@ export default function SuaraBumiMap() {
           Data marker resmi MAGMA (/api/v2) belum tersedia dari backend (menunggu token/koneksi API).
         </div>
       )}
+
+      {impactEvent && <div role="status" className="fixed bottom-20 left-3 z-20 max-w-[min(24rem,calc(100vw-6rem))] rounded-xl border border-slate-300 bg-white p-3 text-xs text-slate-900 shadow-xl">
+        <div className="flex items-start justify-between gap-3"><strong>{impactEvent.time && Date.now() - new Date(impactEvent.time).getTime() > 86400_000 ? "Rekonstruksi kejadian historis" : "Visualisasi kejadian terpilih"}</strong><button type="button" onClick={stopImpactEvent} className="font-bold text-blue-800 underline">Keluar</button></div>
+        <p>{impactEvent.source} · {impactEvent.time ? new Date(impactEvent.time).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "Waktu tidak tersedia"}</p>
+        {impactEvent.kind === "eruption" ? <>
+          <p>{impactEvent.volcano} · tinggi kolom {impactEvent.plumeHeightM ?? "tidak tersedia"} m di atas puncak. Kolom 3D skematis; lebar simbol bukan sebaran abu.</p>
+          {trajectory.data ? <><p className="text-orange-900">Estimasi lintasan parcel angin 4 jam, Open-Meteo · diambil {new Date(trajectory.data.fetched_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}{trajectory.data.stale ? " · data lama/arsip" : ""}. Bukan deposisi atau wilayah pasti terdampak.</p>
+            <label className="block">Waktu +{impactStep} jam<input aria-label="Waktu lintasan abu" type="range" min={0} max={trajectory.data.samples.length - 1} value={impactStep} onChange={(event) => setImpactStep(Number(event.target.value))} className="w-full" /></label></>
+            : <p>{trajectory.isFetching ? "Menghitung dari angin saat kejadian…" : trajectory.isError ? "Angin historis belum tersedia. " : "Tinggi atau waktu kejadian belum lengkap. "}{impactEvent.observedBearing !== null ? "Panah menunjukkan arah abu teramati MAGMA, tanpa estimasi jarak." : "Arah abu teramati tidak tersedia."}</p>}
+        </> : <>
+          {usgsContours.data?.data.geojson.features.length ? <p>Kontur MMI USGS ShakeMap v{usgsContours.data.data.product_version ?? "?"} · diperbarui {usgsContours.data.data.product_updated_at ? new Date(usgsContours.data.data.product_updated_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "waktu tidak tersedia"}{usgsContours.data.stale ? " · data lama/arsip" : ""}.{usgsContours.data.match ? ` Kecocokan: selisih waktu ${usgsContours.data.match.time_difference_seconds} detik, jarak ${usgsContours.data.match.distance_km} km.` : ""} Kontur adalah estimasi model, bukan batas dampak pasti.</p>
+          : feltRegions.data?.regions.length ? <><p>{feltRegions.data.stale ? "Data lama/arsip" : "Laporan BMKG"} · diambil {new Date(feltRegions.data.fetched_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}. Titik adalah koordinat acuan wilayah Laravel Nusa/Peta Nusa, bukan kontur intensitas.</p>{feltRegions.data.unmatched.length > 0 && <p>Wilayah belum tercocokkan: {feltRegions.data.unmatched.join(", ")}.</p>}</>
+            : <p>Titik episentrum kejadian. {feltRegions.isFetching ? "Memuat wilayah dirasakan…" : "Sebaran intensitas spasial tidak tersedia untuk kejadian ini."}</p>}
+          {(feltRegions.data?.regions.length || usgsContours.data?.data.geojson.features.length) ? <p>Legenda MMI: <span className="text-green-700">I–II</span> · <span className="text-yellow-700">III–IV</span> · <span className="text-orange-700">V–VI</span> · <span className="text-red-700">VII–VIII</span> · <span className="text-red-950">IX+</span></p> : null}
+        </>}
+        <p>SuaraBumi bukan kanal peringatan resmi PVMBG/BMKG.</p>
+      </div>}
 
       {/* Unified Bottom-Right Vertical Camera Stack (equal gap, aligned upward) */}
       <div

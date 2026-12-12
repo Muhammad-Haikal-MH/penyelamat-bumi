@@ -1,6 +1,4 @@
 import {
-  AffectedDistrict,
-  AshTrajectoryFrame,
   DisasterFeedItem,
   EarthquakeRecord,
   InaRiskRegionZone,
@@ -8,7 +6,6 @@ import {
   LstmPoint,
   UserLocationScenario,
   VolcanoRecord,
-  WindLayer,
 } from "@/types/disaster";
 
 export const INARISK_COLOR_META: Record<
@@ -501,147 +498,6 @@ export const EARTHQUAKES: EarthquakeRecord[] = [
       },
     ],
   },
-];
-
-export const ATMOSPHERIC_WINDS: WindLayer[] = [
-  {
-    altitudeM: 3000,
-    pressureHpa: 700,
-    speedKmh: 28,
-    directionDeg: 68,
-    directionCardinal: "Timur Laut (ENE)",
-  },
-  {
-    altitudeM: 8000,
-    pressureHpa: 350,
-    speedKmh: 44,
-    directionDeg: 95,
-    directionCardinal: "Timur (E)",
-  },
-  {
-    altitudeM: 14500,
-    pressureHpa: 150,
-    speedKmh: 62,
-    directionDeg: 108,
-    directionCardinal: "Timur-Tenggara (ESE)",
-  },
-];
-
-function createOrientedEllipsePolygon(
-  center: [number, number],
-  lengthKm: number,
-  widthKm: number,
-  bearingDeg: number,
-  steps = 28
-): [number, number][] {
-  const [lng0, lat0] = center;
-  const radBearing = ((90 - bearingDeg) * Math.PI) / 180;
-  const kmPerDegLat = 110.574;
-  const kmPerDegLng = 111.32 * Math.cos((lat0 * Math.PI) / 180);
-  const pts: [number, number][] = [];
-
-  for (let i = 0; i <= steps; i++) {
-    const theta = (i / steps) * Math.PI * 2;
-    const localX = (lengthKm / 2) * Math.cos(theta);
-    const localY = (widthKm / 2) * Math.sin(theta);
-
-    const rotX = localX * Math.cos(radBearing) - localY * Math.sin(radBearing);
-    const rotY = localX * Math.sin(radBearing) + localY * Math.cos(radBearing);
-
-    pts.push([lng0 + rotX / kmPerDegLng, lat0 + rotY / kmPerDegLat]);
-  }
-  return pts;
-}
-
-export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
-  {
-    hourOffset: 0,
-    label: "T+00 Jam (Awal Erupsi)",
-    plumeCenter: [105.55, -6.08],
-    spreadKm: 42,
-    lengthKm: 65,
-    bearingDeg: 78,
-    maxConcentrationUgM3: 1850,
-    polygonCoords: createOrientedEllipsePolygon([105.55, -6.08], 65, 42, 78),
-    innerCoreCoords: createOrientedEllipsePolygon([105.48, -6.1], 32, 20, 78),
-    affectedDistrictCount: 5,
-    headline:
-      "Kolom abu Anak Krakatau mencapai 14.500 m; hujan abu tebal turun di Rajabasa & Anyer.",
-  },
-  {
-    hourOffset: 6,
-    label: "T+06 Jam (Lintas Banten)",
-    plumeCenter: [106.25, -6.22],
-    spreadKm: 82,
-    lengthKm: 195,
-    bearingDeg: 96,
-    maxConcentrationUgM3: 1120,
-    polygonCoords: createOrientedEllipsePolygon([106.25, -6.22], 195, 82, 96),
-    innerCoreCoords: createOrientedEllipsePolygon([105.92, -6.16], 98, 42, 94),
-    affectedDistrictCount: 11,
-    headline:
-      "Awan abu menyeberangi Selat Sunda & Banten menuju wilayah Jabodetabek.",
-  },
-  {
-    hourOffset: 12,
-    label: "T+12 Jam (Bandung Raya)",
-    plumeCenter: [106.68, -6.48],
-    spreadKm: 108,
-    lengthKm: 310,
-    bearingDeg: 104,
-    maxConcentrationUgM3: 680,
-    polygonCoords: createOrientedEllipsePolygon([106.68, -6.48], 310, 108, 104),
-    innerCoreCoords: createOrientedEllipsePolygon([106.2, -6.32], 145, 52, 100),
-    affectedDistrictCount: 15,
-    headline:
-      "Sebaran abu mencapai Bandung Raya dan menjangkau 15 kecamatan terdampak di Lampung & Banten.",
-  },
-  {
-    hourOffset: 18,
-    label: "T+18 Jam (Dispersi Timur)",
-    plumeCenter: [106.95, -6.62],
-    spreadKm: 125,
-    lengthKm: 360,
-    bearingDeg: 108,
-    maxConcentrationUgM3: 410,
-    polygonCoords: createOrientedEllipsePolygon([106.95, -6.62], 360, 125, 108),
-    innerCoreCoords: createOrientedEllipsePolygon([106.45, -6.45], 160, 58, 105),
-    affectedDistrictCount: 15,
-    headline:
-      "Konsentrasi abu menipis di pesisir, namun partikel halus bertahan di ruang udara Jawa Barat.",
-  },
-  {
-    hourOffset: 24,
-    label: "T+24 Jam (Pemantauan Lanjut)",
-    plumeCenter: [107.12, -6.7],
-    spreadKm: 132,
-    lengthKm: 390,
-    bearingDeg: 110,
-    maxConcentrationUgM3: 260,
-    polygonCoords: createOrientedEllipsePolygon([107.12, -6.7], 390, 132, 110),
-    innerCoreCoords: createOrientedEllipsePolygon([106.6, -6.52], 145, 54, 108),
-    affectedDistrictCount: 15,
-    headline:
-      "Konsentrasi abu perlahan berkurang; 15 kecamatan tetap dalam pembersihan abu.",
-  },
-];
-
-export const AFFECTED_DISTRICTS: AffectedDistrict[] = [
-  { id: "d1", name: "Rajabasa", regency: "Lampung Selatan", province: "Lampung", coordinates: [105.62, -5.81], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 24800, onsetHour: 0 },
-  { id: "d2", name: "Kalianda", regency: "Lampung Selatan", province: "Lampung", coordinates: [105.59, -5.73], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 92400, onsetHour: 0 },
-  { id: "d3", name: "Ketapang", regency: "Lampung Selatan", province: "Lampung", coordinates: [105.77, -5.78], ashIntensity: "Sedang", mmiScale: "V MMI", populationExposed: 51200, onsetHour: 2 },
-  { id: "d4", name: "Bakauheni", regency: "Lampung Selatan", province: "Lampung", coordinates: [105.75, -5.87], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 23900, onsetHour: 1 },
-  { id: "d5", name: "Sidomulyo", regency: "Lampung Selatan", province: "Lampung", coordinates: [105.52, -5.62], ashIntensity: "Sedang", mmiScale: "V MMI", populationExposed: 64100, onsetHour: 2 },
-  { id: "d6", name: "Padang Cermin", regency: "Pesawaran", province: "Lampung", coordinates: [105.17, -5.58], ashIntensity: "Sedang", mmiScale: "V MMI", populationExposed: 29500, onsetHour: 2 },
-  { id: "d7", name: "Punduh Pidada", regency: "Pesawaran", province: "Lampung", coordinates: [105.19, -5.75], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 15800, onsetHour: 1 },
-  { id: "d8", name: "Teluk Pandan", regency: "Pesawaran", province: "Lampung", coordinates: [105.23, -5.52], ashIntensity: "Tipis", mmiScale: "IV MMI", populationExposed: 34200, onsetHour: 3 },
-  { id: "d9", name: "Marga Punduh", regency: "Pesawaran", province: "Lampung", coordinates: [105.14, -5.69], ashIntensity: "Sedang", mmiScale: "V MMI", populationExposed: 14700, onsetHour: 2 },
-  { id: "d10", name: "Cinangka", regency: "Serang", province: "Banten", coordinates: [105.87, -6.16], ashIntensity: "Tebal", mmiScale: "VII MMI", populationExposed: 61500, onsetHour: 0 },
-  { id: "d11", name: "Anyar", regency: "Serang", province: "Banten", coordinates: [105.92, -6.07], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 58900, onsetHour: 1 },
-  { id: "d12", name: "Mancak", regency: "Serang", province: "Banten", coordinates: [106.01, -6.11], ashIntensity: "Sedang", mmiScale: "V MMI", populationExposed: 49300, onsetHour: 3 },
-  { id: "d13", name: "Carita", regency: "Pandeglang", province: "Banten", coordinates: [105.84, -6.28], ashIntensity: "Tebal", mmiScale: "VII MMI", populationExposed: 34600, onsetHour: 0 },
-  { id: "d14", name: "Labuan", regency: "Pandeglang", province: "Banten", coordinates: [105.83, -6.37], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 55200, onsetHour: 1 },
-  { id: "d15", name: "Sumur", regency: "Pandeglang", province: "Banten", coordinates: [105.59, -6.64], ashIntensity: "Sedang", mmiScale: "VI MMI", populationExposed: 25400, onsetHour: 2 },
 ];
 
 export const LSTM_FORECAST_DATA: LstmPoint[] = [
@@ -1442,18 +1298,6 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
  */
 export const DISASTER_FEED_ITEMS: DisasterFeedItem[] = [
   {
-    id: "feed-krakatau-now",
-    timing: "ongoing",
-    category: "eruption",
-    severity: "tinggi",
-    title: "Erupsi Eksplosif Gunung Anak Krakatau (Lv IV Awas)",
-    timeWindow: "Sedang Berlangsung • 14:15 WIB",
-    region: "Selat Sunda, Lampung Selatan & Banten",
-    summary:
-      "Kolom abu 14.500 m tertiup angin ke timur-tenggara menuju Banten dan Bandung Raya pada skenario simulasi.",
-    targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
-  },
-  {
     id: "feed-sunda-quake-now",
     timing: "ongoing",
     category: "earthquake",
@@ -1464,53 +1308,5 @@ export const DISASTER_FEED_ITEMS: DisasterFeedItem[] = [
     summary:
       "Gempa dangkal 14 km tidak berpotensi tsunami, namun memicu retakan jalan pantai & membutuhkan rute evakuasi Risk-Aware.",
     targetSimulation: { kind: "earthquake", quakeId: "eq-selat-sunda-2026" },
-  },
-  {
-    id: "feed-merapi-now",
-    timing: "ongoing",
-    category: "eruption",
-    severity: "sedang",
-    title: "Guguran Lava Gunung Merapi (Lv III Siaga)",
-    timeWindow: "Terpantau Aktif • 14:00 WIB",
-    region: "Sleman, Klaten & Magelang",
-    summary:
-      "Guguran lava pijar ke arah Kali Bebeng sejauh 1.800 m disertai kegempaan vulkanik lokal.",
-    targetSimulation: { kind: "eruption", volcanoId: "merapi" },
-  },
-  {
-    id: "feed-bandung-ash-next",
-    timing: "upcoming",
-    category: "eruption",
-    severity: "sedang",
-    title: "Prediksi Abu Krakatau Tiba di Bandung Raya (T+12 Jam)",
-    timeWindow: "Akan Terjadi • +6 s.d +12 Jam",
-    region: "Jabodetabek, Purwakarta & Bandung Raya",
-    summary:
-      "Model Open-Meteo simulasi memprakirakan sebaran abu halus memasuki wilayah Jabodetabek hingga Bandung Raya.",
-    targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
-  },
-  {
-    id: "feed-lstm-krakatau-next",
-    timing: "upcoming",
-    category: "earthquake",
-    severity: "tinggi",
-    title: "Prakiraan LSTM: 434 Kejadian Gempa Vulkanik Krakatau (24j)",
-    timeWindow: "Prediksi 24 Jam ke Depan",
-    region: "Kompleks Kawah Anak Krakatau",
-    summary:
-      "Model time-series LSTM memproyeksikan aktivitas swarm gempa vulkanik tetap tinggi dalam 24 jam ke depan sehingga potensi letusan susulan masih terbuka.",
-    targetSimulation: { kind: "earthquake", quakeId: "eq-vulkanik-krakatau" },
-  },
-  {
-    id: "feed-merapi-next",
-    timing: "upcoming",
-    category: "eruption",
-    severity: "waspada",
-    title: "Potensi Kenaikan Tekanan Kubah Lava Merapi (215 Kejadian/24j)",
-    timeWindow: "Prediksi 24 Jam ke Depan",
-    region: "Lereng Selatan–Tenggara DIY & Jateng",
-    summary:
-      "Kombinasi 215 gempa guguran/vulkanik berpotensi memicu awan panas lokal dan hujan abu tipis arah Klaten–Boyolali.",
-    targetSimulation: { kind: "eruption", volcanoId: "merapi" },
   },
 ];

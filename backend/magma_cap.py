@@ -19,6 +19,7 @@ CACHE_KEY = "cap-feed-v1"
 
 async def get_cap_feed() -> dict:
     transport = get_transport()
+
     state = transport.state
     cached = state.get_cache(CACHE_KEY)
     if cached and not cached.stale:

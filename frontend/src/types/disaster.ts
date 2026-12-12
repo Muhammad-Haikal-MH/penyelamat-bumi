@@ -11,7 +11,6 @@ export type PanelContextKind =
   | "route";
 
 export type ActiveSimulation =
-  | { kind: "eruption"; volcanoId: string }
   | { kind: "earthquake"; quakeId: string }
   | null;
 
@@ -97,49 +96,13 @@ export interface InaRiskRegionZone {
 export interface DisasterFeedItem {
   id: string;
   timing: "ongoing" | "upcoming";
-  category: "eruption" | "earthquake";
+  category: "earthquake";
   severity: "tinggi" | "sedang" | "waspada";
   title: string;
   timeWindow: string;
   region: string;
   summary: string;
-  targetSimulation:
-    | { kind: "eruption"; volcanoId: string }
-    | { kind: "earthquake"; quakeId: string };
-}
-
-export interface WindLayer {
-  altitudeM: number;
-  pressureHpa: number;
-  speedKmh: number;
-  directionDeg: number;
-  directionCardinal: string;
-}
-
-export interface AshTrajectoryFrame {
-  hourOffset: number; // 0..24
-  label: string;
-  plumeCenter: [number, number];
-  spreadKm: number;
-  lengthKm: number;
-  bearingDeg: number;
-  maxConcentrationUgM3: number;
-  polygonCoords: [number, number][];
-  innerCoreCoords: [number, number][];
-  affectedDistrictCount: number;
-  headline: string;
-}
-
-export interface AffectedDistrict {
-  id: string;
-  name: string;
-  regency: string;
-  province: string;
-  coordinates: [number, number];
-  ashIntensity: "Tebal" | "Sedang" | "Tipis";
-  mmiScale: string;
-  populationExposed: number;
-  onsetHour: number;
+  targetSimulation: { kind: "earthquake"; quakeId: string };
 }
 
 export interface LstmPoint {
@@ -186,12 +149,12 @@ export interface UserLocationScenario {
   name: string;
   regionLabel: string;
   coordinates: [number, number];
-  safetyStatus: "safe" | "caution" | "danger";
+  safetyStatus: "unknown" | "safe" | "caution" | "danger";
   safetyBadge: string;
   headline: string;
   citizenSummary: string;
   analystSummary: string;
-  distanceFromVolcanoKm: number;
+  distanceFromVolcanoKm: number | null;
   mmiExpected: string;
   ashRiskLabel: string;
   mitigationSteps: {
