@@ -122,7 +122,7 @@ export default function UnifiedSidePanel() {
   }, [officialVisuals, officialVolcano]);
 
   const matchingHelicorders = useMemo(() => {
-    const items = officialHelicorders?.data?.data;
+    const items = officialHelicorders?.data?.data?.data;
     if (!officialVolcano || !Array.isArray(items)) return [];
     return items.filter((item) => item.volcano_code === officialVolcano.ga_code && item.preview?.url);
   }, [officialHelicorders, officialVolcano]);

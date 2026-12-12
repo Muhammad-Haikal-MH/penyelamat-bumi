@@ -11,7 +11,9 @@ import {
   X,
 } from "lucide-react";
 import { USER_LOCATION_SCENARIOS } from "@/data/mockGeohazard";
+import { useMagmaCapFeedQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
 import { isScenarioThreatened, resolveActiveScenario } from "@/lib/geoUtils";
+import { getLevelLabel } from "@/lib/magmaHelpers";
 import MapLegendWidget from "@/components/shell/MapLegendWidget";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
@@ -49,6 +51,11 @@ export default function AccessibilityWidget() {
   const activeScenario = useMemo(
     () => resolveActiveScenario(selectedLocationId, customGpsScenario),
     [selectedLocationId, customGpsScenario]
+  );
+  const { data: magmaFeed } = useMagmaCapFeedQuery();
+  const { data: officialVolcanoes } = useMagmaVolcanoesQuery(true);
+  const officialLocationAwareness = useSuaraBumiStore(
+    (s) => s.officialLocationAwareness
   );
 
   useEffect(() => {
@@ -93,8 +100,40 @@ export default function AccessibilityWidget() {
       return;
     }
     if (!activeScenario) {
+      const topVolcano = Array.isArray(officialVolcanoes?.data)
+        ? [...officialVolcanoes.data].sort((a, b) => b.ga_status - a.ga_status)[0]
+        : null;
+      const latestCap = magmaFeed?.data?.entries?.[0]?.title;
+      if (topVolcano || latestCap) {
+        const parts = ["Pemantauan SuaraBumi aktif bersumber dari MAGMA Indonesia PVMBG."];
+        if (topVolcano) {
+          parts.push(
+            `Gunung dengan tingkat aktivitas tertinggi saat ini adalah Gunung ${topVolcano.ga_nama_gapi} pada Level ${topVolcano.ga_status} ${getLevelLabel(topVolcano.ga_status)}.`
+          );
+        }
+        if (latestCap) {
+          parts.push(`Laporan terbaru: ${latestCap}.`);
+        }
+        parts.push("Aktifkan tombol GPS atau cari alamat untuk mengecek kerawanan lokasi Anda.");
+        speakText(parts.join(" "));
+        return;
+      }
       speakText(
         "Pemantauan kebencanaan SuaraBumi aktif menggunakan data resmi MAGMA Indonesia PVMBG. Aktifkan tombol GPS atau cari alamat untuk mengecek kerawanan geologi di lokasi Anda."
+      );
+      return;
+    }
+    if (officialLocationAwareness?.data) {
+      const aw = officialLocationAwareness.data;
+      const area = [aw.kab_kota, aw.provinsi].filter(Boolean).join(", ");
+      const volText = aw.volcano?.namobj
+        ? `Dekat kawasan rawan gunung api ${aw.volcano.namobj}.`
+        : "";
+      const eqText = aw.earthquake?.kelas ? `Zona gempa: ${aw.earthquake.kelas}.` : "";
+      speakText(
+        `Hasil pemeriksaan lokasi resmi PVMBG untuk ${activeScenario.name}${
+          area ? ` di ${area}` : ""
+        }. ${volText} ${eqText}`
       );
       return;
     }
@@ -148,7 +187,7 @@ export default function AccessibilityWidget() {
         speakText("Membuka direktori Erupsi dan Gempa Bumi.");
       } else if (spoken.includes("peta")) {
         selectNavTab("map");
-        speakText("Kembali ke tampilan Peta Demo.");
+        speakText("Kembali ke tampilan Peta.");
       } else if (spoken.includes("rute") || spoken.includes("evakuasi")) {
         if (isScenarioThreatened(activeScenario)) {
           selectNavTab("route");
