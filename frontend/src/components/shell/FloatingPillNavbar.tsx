@@ -34,7 +34,7 @@ const BASE_NAV_ITEMS: {
   label: string;
   icon: React.ReactNode;
 }[] = [
-  { id: "map", label: "Peta Live", icon: <MapIcon className="w-4 h-4" /> },
+  { id: "map", label: "Peta Demo", icon: <MapIcon className="w-4 h-4" /> },
   {
     id: "updates",
     label: "Info Terkini",

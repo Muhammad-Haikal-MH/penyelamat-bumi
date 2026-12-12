@@ -3,11 +3,16 @@
 import { useState } from "react";
 import { Layers, X } from "lucide-react";
 import { LayerVisibility, useSuaraBumiStore } from "@/store/useSuaraBumiStore";
+import { useMagmaEarthquakesQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
 
 export default function MapLegendWidget() {
   const [open, setOpen] = useState(false);
   const layers = useSuaraBumiStore((s) => s.layers);
   const toggleLayer = useSuaraBumiStore((s) => s.toggleLayer);
+  const { data: officialVolcanoes } = useMagmaVolcanoesQuery(true);
+  const { data: officialEarthquakes } = useMagmaEarthquakesQuery(true);
+  const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.length > 0;
+  const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.length > 0;
 
   const layerOptions: {
     key: keyof LayerVisibility;
@@ -16,22 +21,22 @@ export default function MapLegendWidget() {
   }[] = [
     {
       key: "shakeMap",
-      label: "Guncangan Gempa (ShakeMap MMI)",
+      label: hasOfficialEarthquakes ? "Kajian Gempa Resmi + Demo MMI" : "Guncangan Gempa Demo (MMI)",
       desc: "3 lingkaran merah–oranye–kuning",
     },
     {
       key: "ashPlume",
-      label: "Sebaran Abu Vulkanik",
+      label: "Sebaran Abu Demo",
       desc: "Awan asap abu-abu gelap + bandara",
     },
     {
       key: "volcanoes",
-      label: "Gunung Api (MAGMA Lv I–IV)",
+      label: hasOfficialVolcanoes ? "Gunung Api MAGMA (Lv I–IV)" : "Gunung Api Demo (Lv I–IV)",
       desc: "Ikon gunung animasi per level",
     },
     {
       key: "evacuationRoute",
-      label: "Rute Evakuasi (Dijkstra)",
+      label: "Rute Evakuasi Demo (Dijkstra)",
       desc: "Jalur hijau aman vs merah putus",
     },
   ];
@@ -89,7 +94,7 @@ export default function MapLegendWidget() {
             <div className="flex items-center gap-2 pt-1">
               <span className="w-3.5 h-3.5 rounded-full border-2 border-dashed border-[#b91c1c] bg-[#dc2626]/15 shrink-0" />
               <span>
-                <strong>Radius Gunung Api:</strong> Zona larangan sekitar kawah
+                <strong>Radius Gunung Api:</strong> Zona simulasi sekitar kawah
               </span>
             </div>
             <div className="flex items-center gap-2">

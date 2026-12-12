@@ -87,6 +87,9 @@ export function createVolcanoMarkerNode(
   name: string,
   levelLabel: string
 ): HTMLButtonElement {
+  const safeName = name.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] ?? char);
   const btn = document.createElement("button");
   btn.type = "button";
   btn.setAttribute("aria-label", `${name} — Level ${level} ${levelLabel}`);
@@ -161,7 +164,7 @@ export function createVolcanoMarkerNode(
       }" />
     </svg>
     <span style="position:absolute;top:36px;left:50%;transform:translateX(-50%);z-index:2;background:#141920;color:#ffffff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.4);pointer-events:none;">
-      ${name.replace("Gunung ", "")}
+      ${safeName.replace("Gunung ", "")}
     </span>
   `;
 

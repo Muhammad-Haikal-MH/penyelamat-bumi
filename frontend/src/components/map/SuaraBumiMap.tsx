@@ -20,6 +20,7 @@ import {
   VOLCANO_LEVEL_META,
   VOLCANOES,
 } from "@/data/mockGeohazard";
+import { useMagmaEarthquakesQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
 import {
   createDirectionalConePolygon,
   isScenarioThreatened,
@@ -50,6 +51,7 @@ export default function SuaraBumiMap() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const staticMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const officialMarkersRef = useRef<maplibregl.Marker[]>([]);
   const routeMarkersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -58,6 +60,10 @@ export default function SuaraBumiMap() {
   const [mapReady, setMapReady] = useState(false);
   const [sourcesReadyTick, setSourcesReadyTick] = useState(0);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const { data: officialVolcanoes } = useMagmaVolcanoesQuery(true);
+  const { data: officialEarthquakes } = useMagmaEarthquakesQuery(true);
+  const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.some((v) => [1, 2, 3, 4].includes(v.ga_status) && Number.isFinite(v.ga_lon_gapi) && Number.isFinite(v.ga_lat_gapi));
+  const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.some((q) => Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && Number.isFinite(q.magnitude));
 
   const layers = useSuaraBumiStore((s) => s.layers);
   const activeSimulation = useSuaraBumiStore((s) => s.activeSimulation);
@@ -846,6 +852,8 @@ export default function SuaraBumiMap() {
       clearTimeout(readyTimer);
       staticMarkersRef.current.forEach((m) => m.remove());
       staticMarkersRef.current = [];
+      officialMarkersRef.current.forEach((m) => m.remove());
+      officialMarkersRef.current = [];
       routeMarkersRef.current.forEach((m) => m.remove());
       routeMarkersRef.current = [];
       userMarkerRef.current?.remove();
@@ -1201,9 +1209,9 @@ export default function SuaraBumiMap() {
     staticMarkersRef.current.forEach((marker) => {
       const kind = marker.getElement().dataset.markerKind;
       if (kind === "volcano") {
-        marker.getElement().style.display = layers.volcanoes ? "grid" : "none";
+        marker.getElement().style.display = layers.volcanoes && !hasOfficialVolcanoes ? "grid" : "none";
       } else if (kind === "quake") {
-        marker.getElement().style.display = layers.shakeMap ? "inline-flex" : "none";
+        marker.getElement().style.display = layers.shakeMap && !hasOfficialEarthquakes ? "inline-flex" : "none";
       } else if (kind === "airport" || kind === "district") {
         marker.getElement().style.display = showKrakatauExtras ? "block" : "none";
       }
@@ -1220,7 +1228,69 @@ export default function SuaraBumiMap() {
     activeScenario,
     selectedQuakeId,
     openPanelFor,
+    hasOfficialVolcanoes,
+    hasOfficialEarthquakes,
   ]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    officialMarkersRef.current.forEach((marker) => marker.remove());
+    officialMarkersRef.current = [];
+
+    if (hasOfficialVolcanoes && layers.volcanoes) {
+      for (const volcano of officialVolcanoes.data) {
+        if (![1, 2, 3, 4].includes(volcano.ga_status) || !Number.isFinite(volcano.ga_lon_gapi) || !Number.isFinite(volcano.ga_lat_gapi)) continue;
+        const level = volcano.ga_status as 1 | 2 | 3 | 4;
+        const element = createVolcanoMarkerNode(level, volcano.ga_nama_gapi, VOLCANO_LEVEL_META[level].label);
+        element.dataset.markerKind = "official-volcano";
+        element.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const body = document.createElement("div");
+          body.className = "text-xs leading-relaxed";
+          const heading = document.createElement("strong");
+          heading.textContent = `${volcano.ga_nama_gapi} • Level ${level} ${VOLCANO_LEVEL_META[level].label}`;
+          body.append(heading);
+          const details = document.createElement("p");
+          details.textContent = `MAGMA Indonesia, PVMBG • Level berlaku sejak ${volcano.since?.date ?? "tidak tersedia"} • Diambil ${officialVolcanoes.fetched_at}. SuaraBumi bukan kanal peringatan resmi.`;
+          body.append(details);
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ offset: 18 }).setLngLat([volcano.ga_lon_gapi, volcano.ga_lat_gapi]).setDOMContent(body).addTo(map);
+        });
+        officialMarkersRef.current.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([volcano.ga_lon_gapi, volcano.ga_lat_gapi]).addTo(map));
+      }
+    }
+
+    if (hasOfficialEarthquakes && layers.shakeMap) {
+      for (const quake of officialEarthquakes.data.data) {
+        if (!Number.isFinite(quake.longitude) || !Number.isFinite(quake.latitude) || !Number.isFinite(quake.magnitude)) continue;
+        const element = document.createElement("button");
+        element.type = "button";
+        element.dataset.markerKind = "official-quake";
+        element.className = "rounded-full bg-[#141920] text-white border-2 border-red-500 px-2 py-1 text-xs font-bold shadow-lg";
+        element.textContent = `M${quake.magnitude!.toFixed(1)}`;
+        element.setAttribute("aria-label", `Kajian gempa MAGMA: ${quake.judul}`);
+        element.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const body = document.createElement("div");
+          body.className = "text-xs leading-relaxed";
+          const heading = document.createElement("strong");
+          heading.textContent = quake.judul;
+          body.append(heading);
+          const details = document.createElement("p");
+          details.textContent = `MAGMA Indonesia, PVMBG • ${quake.local_datetime ?? "waktu tidak tersedia"} WIB • M${quake.magnitude} • Diambil ${officialEarthquakes.fetched_at}. SuaraBumi bukan kanal peringatan resmi.`;
+          body.append(details);
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ offset: 18 }).setLngLat([quake.longitude!, quake.latitude!]).setDOMContent(body).addTo(map);
+        });
+        officialMarkersRef.current.push(new maplibregl.Marker({ element }).setLngLat([quake.longitude!, quake.latitude!]).addTo(map));
+      }
+    }
+    return () => {
+      officialMarkersRef.current.forEach((marker) => marker.remove());
+      officialMarkersRef.current = [];
+    };
+  }, [mapReady, layers.volcanoes, layers.shakeMap, hasOfficialVolcanoes, hasOfficialEarthquakes, officialVolcanoes, officialEarthquakes]);
 
   // Fly to focused location
   useEffect(() => {

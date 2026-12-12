@@ -148,7 +148,7 @@ export default function AccessibilityWidget() {
         speakText("Membuka direktori Erupsi dan Gempa Bumi.");
       } else if (spoken.includes("peta")) {
         selectNavTab("map");
-        speakText("Kembali ke tampilan Peta Live.");
+        speakText("Kembali ke tampilan Peta Demo.");
       } else if (spoken.includes("rute") || spoken.includes("evakuasi")) {
         if (isScenarioThreatened(activeScenario)) {
           selectNavTab("route");

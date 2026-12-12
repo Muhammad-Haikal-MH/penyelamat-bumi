@@ -3,9 +3,11 @@
 import { useEffect } from "react";
 import { Pause, Play, Radio, X } from "lucide-react";
 import { ASH_TRAJECTORY_FRAMES, VOLCANOES } from "@/data/mockGeohazard";
+import { useMagmaCapFeedQuery } from "@/hooks/useDisasterQueries";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
 export default function BottomChyron() {
+  const { data: magmaFeed } = useMagmaCapFeedQuery();
   const activeSimulation = useSuaraBumiStore((s) => s.activeSimulation);
   const stopSimulation = useSuaraBumiStore((s) => s.stopSimulation);
   const startEruptionSimulation = useSuaraBumiStore(
@@ -35,6 +37,15 @@ export default function BottomChyron() {
   const simVolcano = isEruptionSim
     ? VOLCANOES.find((v) => v.id === activeSimulation.volcanoId)
     : null;
+  const latestMagmaEntry = magmaFeed?.data.entries[0];
+  const magmaTimestamp = latestMagmaEntry?.updated_at ?? magmaFeed?.data.updated_at;
+  const magmaTimeWib = magmaTimestamp
+    ? new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date(magmaTimestamp))
+    : null;
 
   return (
     <footer
@@ -44,7 +55,7 @@ export default function BottomChyron() {
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#dc2626] text-white text-xs font-extrabold tracking-wide uppercase shrink-0">
           <Radio className="w-3.5 h-3.5" />
-          {activeSimulation ? "SIMULASI AKTIF" : "PANTAUAN NASIONAL"}
+          {activeSimulation ? "SIMULASI AKTIF" : magmaFeed?.stale ? "DATA LAMA" : latestMagmaEntry ? "FEED MAGMA" : "MODE DEMO"}
         </span>
         <p className="text-xs text-slate-100 truncate font-medium">
           {simVolcano ? (
@@ -61,12 +72,19 @@ export default function BottomChyron() {
               </strong>
               Klik wilayah berwarna (Merah / Oranye / Kuning / Hijau) di peta untuk melihat detail dampak kabupaten.
             </>
+          ) : latestMagmaEntry ? (
+            <>
+              <strong className="font-mono-tabular text-orange-300 mr-1.5">
+                {magmaFeed.stale ? "Arsip MAGMA Indonesia, PVMBG" : "MAGMA Indonesia, PVMBG"} {magmaTimeWib ? `• ${magmaTimeWib}` : ""}:
+              </strong>
+              {latestMagmaEntry.title} • {magmaFeed.disclaimer}
+            </>
           ) : (
             <>
               <strong className="font-mono-tabular text-orange-300 mr-1.5">
-                Klik Gunung Api atau Gempa:
+                Mode demo:
               </strong>
-              Untuk melihat potensi kejadian, atau aktifkan Demo Simulasi & GPS lokasi Anda.
+              Data simulasi. Klik Gunung Api atau Gempa untuk melihat potensi kejadian.
             </>
           )}
         </p>

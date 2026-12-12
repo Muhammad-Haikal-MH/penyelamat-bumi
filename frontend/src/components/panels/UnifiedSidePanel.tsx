@@ -380,6 +380,9 @@ export default function UnifiedSidePanel() {
 
       {/* Scrollable Body: PRESENTER AT VERY TOP, MAGMA/BMKG INFO IMMEDIATELY BELOW */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+        <p className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          Skenario dan prediksi di panel ini adalah simulasi, bukan status atau rekomendasi resmi MAGMA Indonesia, PVMBG.
+        </p>
         {/* 1. VIRTUAL PRESENTER ALWAYS AT THE TOP */}
         <VirtualPresenter3D
           sentences={contextMeta.sentences}
@@ -432,7 +435,7 @@ export default function UnifiedSidePanel() {
                   <div className="text-xs font-extrabold text-[#141920]">
                     {activeVolcano.safeRadiusKm} km
                   </div>
-                  <div className="text-xs text-slate-600">Radius Aman</div>
+                  <div className="text-xs text-slate-600">Radius Demo</div>
                 </div>
                 <div>
                   <div className="text-xs font-extrabold text-[#141920]">
@@ -499,7 +502,7 @@ export default function UnifiedSidePanel() {
               {activeVolcano.eruptionPotential.simKind === "none" ? (
                 <div className="w-full py-2.5 px-3 rounded-xl bg-[#f0fdf4] border border-[#15803d] text-[#14532d] text-xs font-bold inline-flex items-center justify-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-[#15803d]" />
-                  <span>Status Normal (Stabil) — Tidak Perlu Simulasi</span>
+                  <span>Simulasi Status Normal (Stabil)</span>
                 </div>
               ) : isSimulatingThisVolcano ? (
                 <button
@@ -543,13 +546,13 @@ export default function UnifiedSidePanel() {
               {/* Official MAGMA Observation & Recommendation */}
               <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100">
                 <div className="font-extrabold text-slate-700">
-                  Pengamatan Visual (MAGMA):
+                  Pengamatan Visual (Skenario Demo):
                 </div>
                 <p className="text-slate-700 leading-relaxed">
                   {activeVolcano.visualSummary}
                 </p>
                 <div className="font-extrabold text-slate-700 pt-1">
-                  Rekomendasi Resmi:
+                  Rekomendasi Skenario Demo:
                 </div>
                 <p className="text-slate-800 bg-slate-100 rounded-lg p-2.5 leading-relaxed font-medium">
                   {activeVolcano.officialRecommendation}

@@ -1,0 +1,44 @@
+"""Verified MAGMA endpoint registry and backend-only access."""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+from magma_auth import MagmaAuth
+from magma_state import MagmaState
+from magma_transport import EndpointSpec, MagmaTransport
+
+
+MAGMA_BASE_URL = "https://vsi.esdm.go.id/data"
+
+# Paths and query parameters verified against the supplied public Postman collection.
+ENDPOINTS = {
+    "volcanoes": EndpointSpec("/api/v2/volcano/list", frozenset(), 1800, 3600),
+    "status_levels": EndpointSpec("/api/v2/volcano/list/status-date", frozenset(), 900, 3600),
+    "reports": EndpointSpec("/api/v2/volcano/var", frozenset(), 600, 3600),
+    "eruptions": EndpointSpec("/api/v2/volcano/ven", frozenset({"page"}), 300, 3600),
+    "aviation": EndpointSpec("/api/v2/volcano/vona", frozenset({"page"}), 300, 3600),
+    "earthquakes": EndpointSpec("/api/v2/earthquake-tsunami", frozenset({"page"}), 300, 3600),
+}
+
+
+@lru_cache(maxsize=1)
+def get_transport() -> MagmaTransport:
+    app_id = os.getenv("MAGMA_APP_ID", "").strip()
+    secret_key = os.getenv("MAGMA_SECRET_KEY", "").strip()
+    if not app_id or not secret_key:
+        raise ValueError("MAGMA credentials are not configured")
+    minute = int(os.getenv("MAGMA_RATE_LIMIT_PER_MINUTE") or "50")
+    day = int(os.getenv("MAGMA_RATE_LIMIT_PER_DAY") or "4000")
+    if not (1 <= minute <= 60 and 1 <= day <= 5000):
+        raise ValueError("MAGMA quotas must not exceed the official 60/minute and 5000/day")
+    timeout = float(os.getenv("MAGMA_REQUEST_TIMEOUT_SECONDS") or "25")
+    state_dir = Path(os.getenv("MAGMA_STATE_DIR") or ".state")
+    if not state_dir.is_absolute():
+        state_dir = Path(__file__).resolve().parent / state_dir
+    state = MagmaState(state_dir, app_id, secret_key)
+    auth = MagmaAuth(state, app_id, secret_key, MAGMA_BASE_URL, timeout)
+    return MagmaTransport(MAGMA_BASE_URL, ENDPOINTS, state, auth.get_token,
+                          minute, day, timeout)

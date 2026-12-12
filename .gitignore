@@ -1,0 +1,29 @@
+# Local credentials and runtime state
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+backend/.state/
+*.sqlite3
+*.sqlite3-*
+*.log
+*.log.*
+*.postman_collection.json
+*.postman_environment.json
+backend/.local/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+.next/
+.next-prod/
+dist/
+build/
+coverage/
