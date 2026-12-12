@@ -55,7 +55,7 @@ export default function BottomChyron() {
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#dc2626] text-white text-xs font-extrabold tracking-wide uppercase shrink-0">
           <Radio className="w-3.5 h-3.5" />
-          {activeSimulation ? "SIMULASI AKTIF" : magmaFeed?.stale ? "DATA LAMA" : latestMagmaEntry ? "FEED MAGMA" : "MODE DEMO"}
+          {activeSimulation ? "SIMULASI AKTIF" : magmaFeed?.stale ? "DATA LAMA" : latestMagmaEntry ? "FEED MAGMA" : "MAGMA OFFLINE"}
         </span>
         <p className="text-xs text-slate-100 truncate font-medium">
           {simVolcano ? (
@@ -82,9 +82,9 @@ export default function BottomChyron() {
           ) : (
             <>
               <strong className="font-mono-tabular text-orange-300 mr-1.5">
-                Mode demo:
+                MAGMA Indonesia, PVMBG:
               </strong>
-              Data simulasi. Klik Gunung Api atau Gempa untuk melihat potensi kejadian.
+              Feed resmi belum tersedia saat ini. Anda tetap dapat menjalankan simulasi 3D di sebelah kanan.
             </>
           )}
         </p>

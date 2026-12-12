@@ -38,8 +38,16 @@ def health() -> dict[str, str]:
 
 @app.get("/api/magma/status")
 def magma_status() -> dict[str, str | bool | int]:
+    configured = bool(os.getenv("MAGMA_APP_ID") and os.getenv("MAGMA_SECRET_KEY"))
+    has_token = False
+    if configured:
+        try:
+            has_token = bool(get_transport().state.get_token())
+        except Exception:
+            has_token = False
     return {
-        "configured": bool(os.getenv("MAGMA_APP_ID") and os.getenv("MAGMA_SECRET_KEY")),
+        "configured": configured,
+        "has_token": has_token,
         "verified_endpoints": len(ENDPOINTS) + 3,
         "source": "MAGMA Indonesia, PVMBG",
         "checked_at": datetime.now(timezone.utc).isoformat(),

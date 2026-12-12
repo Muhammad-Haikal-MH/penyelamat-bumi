@@ -21,8 +21,8 @@ export default function MapLegendWidget() {
   }[] = [
     {
       key: "shakeMap",
-      label: hasOfficialEarthquakes ? "Kajian Gempa Resmi + Demo MMI" : "Guncangan Gempa Demo (MMI)",
-      desc: "3 lingkaran merah–oranye–kuning",
+      label: hasOfficialEarthquakes ? "Kajian Gempa MAGMA & ShakeMap Demo" : "Kajian Gempa MAGMA",
+      desc: "Titik gempa resmi & kontur guncangan simulasi",
     },
     {
       key: "ashPlume",
@@ -31,8 +31,8 @@ export default function MapLegendWidget() {
     },
     {
       key: "volcanoes",
-      label: hasOfficialVolcanoes ? "Gunung Api MAGMA (Lv I–IV)" : "Gunung Api Demo (Lv I–IV)",
-      desc: "Ikon gunung animasi per level",
+      label: "Gunung Api MAGMA (Lv I–IV)",
+      desc: "Ikon gunung resmi dari MAGMA Indonesia",
     },
     {
       key: "evacuationRoute",

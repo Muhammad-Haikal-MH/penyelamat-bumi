@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import httpx
 
 from magma_state import MagmaState
+
+logger = logging.getLogger("suarabumi.magma_auth")
 
 
 class MagmaAuthError(RuntimeError):
@@ -45,7 +48,9 @@ class MagmaAuth:
                         url, params=params, timeout=self.timeout_seconds, follow_redirects=False,
                     )
                 if response.status_code != 200:
-                    raise MagmaAuthError(f"MAGMA login returned HTTP {response.status_code}; retry blocked for one hour")
+                    msg = f"MAGMA login returned HTTP {response.status_code}; retry blocked for one hour"
+                    logger.warning(msg)
+                    raise MagmaAuthError(msg)
                 payload = response.json()
                 if not isinstance(payload, dict) or not isinstance(payload.get("token"), str):
                     raise ValueError("Missing MAGMA token")
@@ -57,9 +62,12 @@ class MagmaAuth:
                 self.state.save_token(payload["token"], expires_at)
                 return payload["token"]
             except httpx.TimeoutException:
+                logger.warning("MAGMA login timed out; retry blocked for one hour")
                 raise MagmaAuthError("MAGMA login timed out; retry blocked for one hour") from None
             except httpx.HTTPError:
                 # httpx errors can contain the login URL, including secret_key.
+                logger.warning("MAGMA login network error; retry blocked for one hour")
                 raise MagmaAuthError("MAGMA login network error; retry blocked for one hour") from None
-            except ValueError:
+            except ValueError as exc:
+                logger.warning("MAGMA login response invalid (%s); retry blocked for one hour", exc)
                 raise MagmaAuthError("MAGMA login response invalid; retry blocked for one hour") from None

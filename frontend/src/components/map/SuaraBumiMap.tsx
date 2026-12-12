@@ -5,7 +5,6 @@ import maplibregl from "maplibre-gl";
 import * as THREE from "three";
 import { Compass, Layers, Minus, Navigation2, Plus } from "lucide-react";
 import {
-  createEarthquakeMarkerNode,
   createUserLocationMarkerNode,
   createVolcanoMarkerNode,
 } from "@/components/icons/VolcanoAnimatedIcon";
@@ -58,8 +57,8 @@ export default function SuaraBumiMap() {
   const [mapReady, setMapReady] = useState(false);
   const [sourcesReadyTick, setSourcesReadyTick] = useState(0);
   const [webglError, setWebglError] = useState<string | null>(null);
-  const { data: officialVolcanoes } = useMagmaVolcanoesQuery(true);
-  const { data: officialEarthquakes } = useMagmaEarthquakesQuery(true);
+  const { data: officialVolcanoes, isError: volcanoesError } = useMagmaVolcanoesQuery(true);
+  const { data: officialEarthquakes, isError: earthquakesError } = useMagmaEarthquakesQuery(true);
   const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.some((v) => [1, 2, 3, 4].includes(v.ga_status) && Number.isFinite(v.ga_lon_gapi) && Number.isFinite(v.ga_lat_gapi));
   const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.some((q) => Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && Number.isFinite(q.magnitude));
 
@@ -74,8 +73,6 @@ export default function SuaraBumiMap() {
   const isPanelOpen = useSuaraBumiStore((s) => s.isPanelOpen);
   const toggleMapPitchMode = useSuaraBumiStore((s) => s.toggleMapPitchMode);
   const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
-  const setSelectedVolcanoId = useSuaraBumiStore((s) => s.setSelectedVolcanoId);
-  const setSelectedQuakeId = useSuaraBumiStore((s) => s.setSelectedQuakeId);
   const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
   const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
@@ -697,58 +694,8 @@ export default function SuaraBumiMap() {
 
       map.addLayer(threeLayer);
 
-      // Build static interactive markers
+      // Build static interactive markers (simulation-only districts; volcanoes & earthquakes come strictly from MAGMA backend)
       const allMarkers: maplibregl.Marker[] = [];
-
-      // Animated Volcano Markers (MAGMA Levels I-IV)
-      VOLCANOES.forEach((v) => {
-        const meta = VOLCANO_LEVEL_META[v.level];
-        const el = createVolcanoMarkerNode(v.level, v.name, meta.label);
-        el.dataset.markerKind = "volcano";
-
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setSelectedVolcanoId(v.id, true);
-          map.flyTo({
-            center: v.coordinates,
-            zoom: 10.5,
-            pitch: 62,
-            duration: latestStateRef.current.reducedMotion ? 0 : 850,
-          });
-        });
-
-        const m = new maplibregl.Marker({ element: el, anchor: "center" })
-          .setLngLat(v.coordinates)
-          .addTo(map);
-        el.style.zIndex = "12";
-        allMarkers.push(m);
-      });
-
-      // Earthquake Markers with crisp vector seismic icon (Tektonik vs Vulkanik)
-      EARTHQUAKES.forEach((eq) => {
-        const isVolcanic = eq.sourceType === "vulkanik";
-        const el = createEarthquakeMarkerNode(eq);
-
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setSelectedQuakeId(eq.id, true);
-          map.flyTo({
-            center: eq.coordinates,
-            zoom: 8.8,
-            pitch: 46,
-            duration: latestStateRef.current.reducedMotion ? 0 : 750,
-          });
-        });
-
-        const m = new maplibregl.Marker({
-          element: el,
-          anchor: isVolcanic ? "bottom-left" : "top-right",
-          offset: isVolcanic ? [28, -22] : [-28, 22],
-        })
-          .setLngLat(eq.coordinates)
-          .addTo(map);
-        allMarkers.push(m);
-      });
 
       // Affected District Dots (demo Krakatau ash case)
       AFFECTED_DISTRICTS.forEach((dist) => {
@@ -816,7 +763,7 @@ export default function SuaraBumiMap() {
       map.remove();
       mapRef.current = null;
     };
-  }, [openPanelFor, setSelectedQuakeId, setSelectedVolcanoId]);
+  }, [openPanelFor]);
 
   // Sync GeoJSON layers + Google Maps-style Route Pins & Floating ETA Badges
   useEffect(() => {
@@ -1162,11 +1109,7 @@ export default function SuaraBumiMap() {
 
     staticMarkersRef.current.forEach((marker) => {
       const kind = marker.getElement().dataset.markerKind;
-      if (kind === "volcano") {
-        marker.getElement().style.display = layers.volcanoes && !hasOfficialVolcanoes ? "grid" : "none";
-      } else if (kind === "quake") {
-        marker.getElement().style.display = layers.shakeMap && !hasOfficialEarthquakes ? "inline-flex" : "none";
-      } else if (kind === "district") {
+      if (kind === "district") {
         marker.getElement().style.display = showKrakatauExtras ? "block" : "none";
       }
     });
@@ -1328,6 +1271,15 @@ export default function SuaraBumiMap() {
         className="w-full h-full"
         aria-label="Peta 3D Geospasial SuaraBumi 360 derajat"
       />
+
+      {mapReady && (volcanoesError || earthquakesError) && (
+        <div
+          role="status"
+          className="fixed bottom-[64px] left-1/2 -translate-x-1/2 z-20 rounded-full bg-[#141920]/90 text-amber-200 border border-amber-500/40 px-4 py-1.5 text-xs font-semibold shadow-lg pointer-events-none"
+        >
+          Data marker resmi MAGMA (/api/v2) belum tersedia dari backend (menunggu token/koneksi API).
+        </div>
+      )}
 
       {/* Unified Bottom-Right Vertical Camera Stack (equal gap, aligned upward) */}
       <div
