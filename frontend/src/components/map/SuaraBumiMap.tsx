@@ -5,13 +5,11 @@ import maplibregl from "maplibre-gl";
 import * as THREE from "three";
 import { Compass, Layers, Minus, Navigation2, Plus } from "lucide-react";
 import {
-  createAirportMarkerNode,
   createEarthquakeMarkerNode,
   createUserLocationMarkerNode,
   createVolcanoMarkerNode,
 } from "@/components/icons/VolcanoAnimatedIcon";
 import {
-  AFFECTED_AIRPORTS,
   AFFECTED_DISTRICTS,
   ASH_TRAJECTORY_FRAMES,
   EARTHQUAKES,
@@ -78,6 +76,8 @@ export default function SuaraBumiMap() {
   const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
   const setSelectedVolcanoId = useSuaraBumiStore((s) => s.setSelectedVolcanoId);
   const setSelectedQuakeId = useSuaraBumiStore((s) => s.setSelectedQuakeId);
+  const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
+  const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
 
   const activeScenario = useMemo(
@@ -750,53 +750,7 @@ export default function SuaraBumiMap() {
         allMarkers.push(m);
       });
 
-      // Animated Airport Markers pinned accurately via directional anchor so clustered Jabodetabek/Bandung labels never collide
-      const airportAnchors: Record<
-        string,
-        "center" | "top" | "bottom" | "left" | "right"
-      > = {
-        CGK: "bottom",
-        BTO: "right",
-        PCB: "top",
-        HLP: "left",
-        BDO: "top",
-      };
-
-      AFFECTED_AIRPORTS.forEach((ap) => {
-        const el = createAirportMarkerNode(ap);
-        el.dataset.markerKind = "airport";
-
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setSelectedVolcanoId("anak-krakatau", true);
-          popupRef.current?.remove();
-          popupRef.current = new maplibregl.Popup({
-            offset: 14,
-            maxWidth: "270px",
-          })
-            .setLngLat(ap.coordinates)
-            .setHTML(
-              `<div style="font-size:12px;line-height:1.45;">
-                <strong style="font-size:13px;">${ap.name} (${ap.iata})</strong>
-                <div style="color:#dc2626;font-weight:700;margin:3px 0;">${ap.status}</div>
-                <div>Kota: ${ap.city}</div>
-                <div>Penerbangan: <strong>${ap.impactedFlights.toLocaleString("id-ID")}</strong></div>
-                <div>Penumpang: <strong>${ap.impactedPassengers.toLocaleString("id-ID")}</strong></div>
-              </div>`
-            )
-            .addTo(map);
-        });
-
-        const m = new maplibregl.Marker({
-          element: el,
-          anchor: airportAnchors[ap.iata] ?? "center",
-        })
-          .setLngLat(ap.coordinates)
-          .addTo(map);
-        allMarkers.push(m);
-      });
-
-      // Affected District Dots
+      // Affected District Dots (demo Krakatau ash case)
       AFFECTED_DISTRICTS.forEach((dist) => {
         const el = document.createElement("button");
         el.type = "button";
@@ -1212,7 +1166,7 @@ export default function SuaraBumiMap() {
         marker.getElement().style.display = layers.volcanoes && !hasOfficialVolcanoes ? "grid" : "none";
       } else if (kind === "quake") {
         marker.getElement().style.display = layers.shakeMap && !hasOfficialEarthquakes ? "inline-flex" : "none";
-      } else if (kind === "airport" || kind === "district") {
+      } else if (kind === "district") {
         marker.getElement().style.display = showKrakatauExtras ? "block" : "none";
       }
     });
@@ -1246,16 +1200,15 @@ export default function SuaraBumiMap() {
         element.dataset.markerKind = "official-volcano";
         element.addEventListener("click", (event) => {
           event.stopPropagation();
-          const body = document.createElement("div");
-          body.className = "text-xs leading-relaxed";
-          const heading = document.createElement("strong");
-          heading.textContent = `${volcano.ga_nama_gapi} • Level ${level} ${VOLCANO_LEVEL_META[level].label}`;
-          body.append(heading);
-          const details = document.createElement("p");
-          details.textContent = `MAGMA Indonesia, PVMBG • Level berlaku sejak ${volcano.since?.date ?? "tidak tersedia"} • Diambil ${officialVolcanoes.fetched_at}. SuaraBumi bukan kanal peringatan resmi.`;
-          body.append(details);
           popupRef.current?.remove();
-          popupRef.current = new maplibregl.Popup({ offset: 18 }).setLngLat([volcano.ga_lon_gapi, volcano.ga_lat_gapi]).setDOMContent(body).addTo(map);
+          const coords: [number, number] = [volcano.ga_lon_gapi, volcano.ga_lat_gapi];
+          selectOfficialVolcano(volcano.ga_code, coords, true);
+          map.flyTo({
+            center: coords,
+            zoom: 10.5,
+            pitch: latestStateRef.current.reducedMotion ? 0 : 62,
+            duration: latestStateRef.current.reducedMotion ? 0 : 850,
+          });
         });
         officialMarkersRef.current.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([volcano.ga_lon_gapi, volcano.ga_lat_gapi]).addTo(map));
       }
@@ -1267,21 +1220,20 @@ export default function SuaraBumiMap() {
         const element = document.createElement("button");
         element.type = "button";
         element.dataset.markerKind = "official-quake";
-        element.className = "rounded-full bg-[#141920] text-white border-2 border-red-500 px-2 py-1 text-xs font-bold shadow-lg";
+        element.className = "rounded-full bg-[#141920] text-white border-2 border-red-500 px-2.5 py-1 text-xs font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform";
         element.textContent = `M${quake.magnitude!.toFixed(1)}`;
         element.setAttribute("aria-label", `Kajian gempa MAGMA: ${quake.judul}`);
         element.addEventListener("click", (event) => {
           event.stopPropagation();
-          const body = document.createElement("div");
-          body.className = "text-xs leading-relaxed";
-          const heading = document.createElement("strong");
-          heading.textContent = quake.judul;
-          body.append(heading);
-          const details = document.createElement("p");
-          details.textContent = `MAGMA Indonesia, PVMBG • ${quake.local_datetime ?? "waktu tidak tersedia"} WIB • M${quake.magnitude} • Diambil ${officialEarthquakes.fetched_at}. SuaraBumi bukan kanal peringatan resmi.`;
-          body.append(details);
           popupRef.current?.remove();
-          popupRef.current = new maplibregl.Popup({ offset: 18 }).setLngLat([quake.longitude!, quake.latitude!]).setDOMContent(body).addTo(map);
+          const coords: [number, number] = [quake.longitude!, quake.latitude!];
+          selectOfficialQuake(quake.id, coords, true);
+          map.flyTo({
+            center: coords,
+            zoom: 8.8,
+            pitch: latestStateRef.current.reducedMotion ? 0 : 46,
+            duration: latestStateRef.current.reducedMotion ? 0 : 750,
+          });
         });
         officialMarkersRef.current.push(new maplibregl.Marker({ element }).setLngLat([quake.longitude!, quake.latitude!]).addTo(map));
       }
@@ -1290,7 +1242,7 @@ export default function SuaraBumiMap() {
       officialMarkersRef.current.forEach((marker) => marker.remove());
       officialMarkersRef.current = [];
     };
-  }, [mapReady, layers.volcanoes, layers.shakeMap, hasOfficialVolcanoes, hasOfficialEarthquakes, officialVolcanoes, officialEarthquakes]);
+  }, [mapReady, layers.volcanoes, layers.shakeMap, hasOfficialVolcanoes, hasOfficialEarthquakes, officialVolcanoes, officialEarthquakes, selectOfficialVolcano, selectOfficialQuake]);
 
   // Fly to focused location
   useEffect(() => {

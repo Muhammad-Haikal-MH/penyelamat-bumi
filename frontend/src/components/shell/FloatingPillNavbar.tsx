@@ -26,6 +26,7 @@ import {
   resolveActiveScenario,
   searchIndonesianPlace,
 } from "@/lib/geoUtils";
+import { getMagmaMyLocation } from "@/services/magma";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 import { NavFocusTab } from "@/types/disaster";
 
@@ -71,6 +72,9 @@ export default function FloatingPillNavbar() {
   const locationSource = useSuaraBumiStore((s) => s.locationSource);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
   const setCustomGpsScenario = useSuaraBumiStore((s) => s.setCustomGpsScenario);
+  const setOfficialLocationAwareness = useSuaraBumiStore(
+    (s) => s.setOfficialLocationAwareness
+  );
   const clearLocation = useSuaraBumiStore((s) => s.clearLocation);
 
   const activeScenario = useMemo(
@@ -158,12 +162,12 @@ export default function FloatingPillNavbar() {
           forecastHourIndex
         );
         setCustomGpsScenario(scenario, "gps");
+        setOfficialLocationAwareness(null);
+        void getMagmaMyLocation(coords[1], coords[0])
+          .then((res) => setOfficialLocationAwareness(res))
+          .catch(() => setOfficialLocationAwareness(null));
         setLocating(false);
-        setGpsFeedback(
-          scenario.safetyStatus === "safe"
-            ? "GPS terdeteksi: wilayah Anda terpantau aman (tidak terkena)."
-            : "GPS terdeteksi: wilayah Anda terdampak, rute evakuasi aktif."
-        );
+        setGpsFeedback("GPS terdeteksi — memeriksa status kerawanan resmi PVMBG.");
         setTimeout(() => setGpsFeedback(null), 4000);
       },
       () => {
@@ -193,6 +197,10 @@ export default function FloatingPillNavbar() {
       forecastHourIndex
     );
     setCustomGpsScenario(scenario, "search");
+    setOfficialLocationAwareness(null);
+    void getMagmaMyLocation(result.coords[1], result.coords[0])
+      .then((res) => setOfficialLocationAwareness(res))
+      .catch(() => setOfficialLocationAwareness(null));
     setSearchText("");
   };
 
