@@ -34,7 +34,7 @@ const BASE_NAV_ITEMS: {
   label: string;
   icon: React.ReactNode;
 }[] = [
-  { id: "map", label: "Peta Demo", icon: <MapIcon className="w-4 h-4" /> },
+  { id: "map", label: "Peta", icon: <MapIcon className="w-4 h-4" /> },
   {
     id: "updates",
     label: "Info Terkini",
@@ -66,8 +66,6 @@ export default function FloatingPillNavbar() {
   const selectNavTab = useSuaraBumiStore((s) => s.selectNavTab);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
   const focusMapOn = useSuaraBumiStore((s) => s.focusMapOn);
-  const userMode = useSuaraBumiStore((s) => s.userMode);
-  const setUserMode = useSuaraBumiStore((s) => s.setUserMode);
   const forecastHourIndex = useSuaraBumiStore((s) => s.forecastHourIndex);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const locationSource = useSuaraBumiStore((s) => s.locationSource);
@@ -358,50 +356,6 @@ export default function FloatingPillNavbar() {
               </button>
             </form>
           )}
-
-          {/* Dual-Mode Sliding Toggle */}
-          <div
-            role="group"
-            aria-label="Mode tampilan"
-            className="hidden sm:grid grid-cols-2 relative items-center bg-slate-100 border border-slate-300 rounded-full p-0.5 text-xs font-bold shrink-0 w-[132px]"
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                transform:
-                  userMode === "citizen"
-                    ? "translate3d(0, 0, 0)"
-                    : "translate3d(100%, 0, 0)",
-                transition:
-                  "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease",
-              }}
-              className={`absolute left-0.5 top-0.5 bottom-0.5 w-[calc(50%-2px)] rounded-full pointer-events-none ${
-                userMode === "citizen" ? "bg-[#141920]" : "bg-[#c2410c]"
-              }`}
-            />
-            <button
-              type="button"
-              onClick={() => setUserMode("citizen")}
-              className={`relative z-10 py-1.5 rounded-full transition-colors cursor-pointer ${
-                userMode === "citizen"
-                  ? "text-white"
-                  : "text-slate-700 hover:text-[#141920]"
-              }`}
-            >
-              Warga
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserMode("analyst")}
-              className={`relative z-10 py-1.5 rounded-full transition-colors cursor-pointer ${
-                userMode === "analyst"
-                  ? "text-white"
-                  : "text-slate-700 hover:text-[#141920]"
-              }`}
-            >
-              Analis
-            </button>
-          </div>
         </div>
       </div>
 

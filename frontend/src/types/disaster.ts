@@ -1,7 +1,5 @@
 export type VolcanoLevel = 1 | 2 | 3 | 4;
 
-export type UserMode = "citizen" | "analyst";
-
 export type NavFocusTab = "map" | "updates" | "directory" | "route";
 
 export type LocationSource = "gps" | "search" | "simulation";
@@ -129,7 +127,6 @@ export interface AshTrajectoryFrame {
   polygonCoords: [number, number][];
   innerCoreCoords: [number, number][];
   affectedDistrictCount: number;
-  closedAirportCount: number;
   headline: string;
 }
 
@@ -143,16 +140,6 @@ export interface AffectedDistrict {
   mmiScale: string;
   populationExposed: number;
   onsetHour: number;
-}
-
-export interface AffectedAirport {
-  iata: string;
-  name: string;
-  city: string;
-  coordinates: [number, number];
-  status: "Ditutup Sementara" | "Pembatasan Sektor" | "Waspada Abu";
-  impactedFlights: number;
-  impactedPassengers: number;
 }
 
 export interface LstmPoint {

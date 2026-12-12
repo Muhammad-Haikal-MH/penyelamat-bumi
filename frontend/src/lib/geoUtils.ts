@@ -274,7 +274,7 @@ export function buildScenarioFromCoords(
             : "Lindungi Pernapasan dengan Masker",
         detail:
           safetyStatus === "safe"
-            ? "Pastikan anggota keluarga dan rencana perjalanan udara tidak melintasi 8 bandara terdampak."
+            ? "Tetap pantau informasi resmi PVMBG dan periksa jadwal pembaruan gunung api sekitar."
             : "Gunakan masker N95 atau medis rangkap, tutup ventilasi, dan amankan sumber air bersih.",
         priority: safetyStatus === "safe" ? "info" : "urgent",
       },

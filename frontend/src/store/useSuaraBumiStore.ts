@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { EARTHQUAKES, VOLCANOES } from "@/data/mockGeohazard";
+import type { MagmaEnvelope, MagmaMyLocationData } from "@/services/magma";
 import {
   AccessibilitySettings,
   ActiveSimulation,
@@ -7,7 +8,6 @@ import {
   NavFocusTab,
   PanelContextKind,
   UserLocationScenario,
-  UserMode,
 } from "@/types/disaster";
 
 export interface LayerVisibility {
@@ -24,7 +24,6 @@ interface PresenterState {
 }
 
 interface SuaraBumiState {
-  userMode: UserMode;
   activeNavTab: NavFocusTab;
   isPanelOpen: boolean;
   panelContext: PanelContextKind;
@@ -32,6 +31,9 @@ interface SuaraBumiState {
   selectedLocationId: string | null;
   locationSource: LocationSource | null;
   customGpsScenario: UserLocationScenario | null;
+  officialLocationAwareness: MagmaEnvelope<MagmaMyLocationData> | null;
+  selectedOfficialVolcanoCode: string | null;
+  selectedOfficialQuakeId: string | null;
   selectedVolcanoId: string;
   selectedQuakeId: string;
   forecastHourIndex: number;
@@ -44,7 +46,6 @@ interface SuaraBumiState {
   mapBearingResetTick: number;
   voiceCommandStatus: string | null;
 
-  setUserMode: (mode: UserMode) => void;
   selectNavTab: (tab: NavFocusTab) => void;
   openPanelFor: (context: PanelContextKind) => void;
   closePanel: () => void;
@@ -53,7 +54,20 @@ interface SuaraBumiState {
     scenario: UserLocationScenario,
     source?: "gps" | "search"
   ) => void;
+  setOfficialLocationAwareness: (
+    data: MagmaEnvelope<MagmaMyLocationData> | null
+  ) => void;
   clearLocation: () => void;
+  selectOfficialVolcano: (
+    code: string,
+    coords?: [number, number],
+    openPanel?: boolean
+  ) => void;
+  selectOfficialQuake: (
+    id: string,
+    coords?: [number, number],
+    openPanel?: boolean
+  ) => void;
   setSelectedVolcanoId: (id: string, openPanel?: boolean) => void;
   setSelectedQuakeId: (id: string, openPanel?: boolean) => void;
   viewVolcanoOnMap: (id: string, coords: [number, number]) => void;
@@ -73,14 +87,16 @@ interface SuaraBumiState {
 }
 
 export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
-  userMode: "citizen",
   activeNavTab: "map",
   isPanelOpen: false,
   panelContext: "volcano-detail",
-  activeSimulation: null, // Clean initial national map: points only until user runs Demo Simulasi
+  activeSimulation: null,
   selectedLocationId: null,
   locationSource: null,
   customGpsScenario: null,
+  officialLocationAwareness: null,
+  selectedOfficialVolcanoCode: null,
+  selectedOfficialQuakeId: null,
   selectedVolcanoId: "anak-krakatau",
   selectedQuakeId: "eq-selat-sunda-2026",
   forecastHourIndex: 2,
@@ -109,8 +125,6 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   mapPitchMode: "3d",
   mapBearingResetTick: 0,
   voiceCommandStatus: null,
-
-  setUserMode: (userMode) => set({ userMode }),
 
   selectNavTab: (tab) =>
     set((state) => {
@@ -159,6 +173,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       selectedLocationId,
       locationSource: "simulation",
       customGpsScenario: null,
+      officialLocationAwareness: null,
       activeNavTab: "map",
       panelContext: "location",
       isPanelOpen: openPanel,
@@ -179,11 +194,15 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       presenter: { ...state.presenter, currentSentenceIndex: 0 },
     })),
 
+  setOfficialLocationAwareness: (officialLocationAwareness) =>
+    set({ officialLocationAwareness }),
+
   clearLocation: () =>
     set((state) => ({
       selectedLocationId: null,
       locationSource: null,
       customGpsScenario: null,
+      officialLocationAwareness: null,
       isPanelOpen:
         state.panelContext === "location" || state.panelContext === "route"
           ? false
@@ -192,9 +211,34 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       focusedMapTarget: null,
     })),
 
+  selectOfficialVolcano: (code, coords, openPanel = true) =>
+    set((state) => ({
+      selectedOfficialVolcanoCode: code,
+      selectedOfficialQuakeId: null,
+      activeNavTab: "map",
+      panelContext: "volcano-detail",
+      isPanelOpen: openPanel,
+      layers: { ...state.layers, volcanoes: true },
+      focusedMapTarget: coords ?? state.focusedMapTarget,
+      presenter: { ...state.presenter, currentSentenceIndex: 0 },
+    })),
+
+  selectOfficialQuake: (id, coords, openPanel = true) =>
+    set((state) => ({
+      selectedOfficialQuakeId: id,
+      selectedOfficialVolcanoCode: null,
+      activeNavTab: "map",
+      panelContext: "earthquake",
+      isPanelOpen: openPanel,
+      layers: { ...state.layers, shakeMap: true },
+      focusedMapTarget: coords ?? state.focusedMapTarget,
+      presenter: { ...state.presenter, currentSentenceIndex: 0 },
+    })),
+
   setSelectedVolcanoId: (selectedVolcanoId, openPanel = true) =>
     set((state) => ({
       selectedVolcanoId,
+      selectedOfficialVolcanoCode: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
       isPanelOpen: openPanel,
@@ -204,6 +248,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   setSelectedQuakeId: (selectedQuakeId, openPanel = true) =>
     set((state) => ({
       selectedQuakeId,
+      selectedOfficialQuakeId: null,
       activeNavTab: "map",
       panelContext: "earthquake",
       isPanelOpen: openPanel,
@@ -213,6 +258,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   viewVolcanoOnMap: (selectedVolcanoId, coords) =>
     set((state) => ({
       selectedVolcanoId,
+      selectedOfficialVolcanoCode: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
       isPanelOpen: true,
@@ -224,6 +270,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   viewQuakeOnMap: (selectedQuakeId, coords) =>
     set((state) => ({
       selectedQuakeId,
+      selectedOfficialQuakeId: null,
       activeNavTab: "map",
       panelContext: "earthquake",
       isPanelOpen: true,

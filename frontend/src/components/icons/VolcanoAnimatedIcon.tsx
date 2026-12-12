@@ -171,63 +171,6 @@ export function createVolcanoMarkerNode(
   return btn;
 }
 
-const SHORT_AIRPORT_NAMES: Record<string, string> = {
-  CGK: "Soekarno-Hatta",
-  HLP: "Halim",
-  TKG: "Radin Inten II",
-  BDO: "Husein S.",
-  KJT: "Kertajati",
-  PCB: "Pondok Cabe",
-  BTO: "Budiarto",
-  CJN: "Nusawiru",
-};
-
-/**
- * Menghasilkan marker ikon bandara vektor animasi dengan nama bandara langsung terbaca sebelum diklik.
- */
-export function createAirportMarkerNode(airport: {
-  iata: string;
-  name: string;
-  city: string;
-  status: string;
-  impactedFlights: number;
-}): HTMLButtonElement {
-  const isClosed = airport.status === "Ditutup Sementara";
-  const badgeBg = isClosed ? "#991b1b" : "#92400e";
-  const ringColor = isClosed ? "rgba(220,38,38,0.65)" : "rgba(217,119,6,0.6)";
-  const shortName = SHORT_AIRPORT_NAMES[airport.iata] ?? airport.name.replace("Bandara ", "");
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "sb-airport-marker";
-  btn.title = `${airport.name} (${airport.iata}) — ${airport.status} • ${airport.impactedFlights.toLocaleString("id-ID")} penerbangan`;
-  btn.setAttribute(
-    "aria-label",
-    `${airport.name} (${airport.iata}) — ${airport.status}`
-  );
-  btn.style.cssText = `
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-  `;
-
-  btn.innerHTML = `
-    <span class="sb-airport-inner" style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9999px;background:${badgeBg};color:#ffffff;border:1.5px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.35);font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;font-weight:700;white-space:nowrap;">
-      <span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;flex-shrink:0;">
-        <span class="airport-beacon-ring" style="position:absolute;inset:-2px;border-radius:9999px;border:2px solid ${ringColor};pointer-events:none;"></span>
-        <svg class="airport-plane-fly" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
-        </svg>
-      </span>
-      <span>${shortName}</span>
-      <span style="font-family:ui-monospace,monospace;opacity:0.9;">(${airport.iata})</span>
-    </span>
-  `;
-
-  return btn;
-}
-
 /**
  * Animated vector person marker for the user's active or simulated location.
  * Root <button> avoids CSS transform/position overrides so MapLibre keeps exact geo-anchoring.

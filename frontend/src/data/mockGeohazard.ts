@@ -1,5 +1,4 @@
 import {
-  AffectedAirport,
   AffectedDistrict,
   AshTrajectoryFrame,
   DisasterFeedItem,
@@ -566,7 +565,6 @@ export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
     polygonCoords: createOrientedEllipsePolygon([105.55, -6.08], 65, 42, 78),
     innerCoreCoords: createOrientedEllipsePolygon([105.48, -6.1], 32, 20, 78),
     affectedDistrictCount: 5,
-    closedAirportCount: 1,
     headline:
       "Kolom abu Anak Krakatau mencapai 14.500 m; hujan abu tebal turun di Rajabasa & Anyer.",
   },
@@ -581,9 +579,8 @@ export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
     polygonCoords: createOrientedEllipsePolygon([106.25, -6.22], 195, 82, 96),
     innerCoreCoords: createOrientedEllipsePolygon([105.92, -6.16], 98, 42, 94),
     affectedDistrictCount: 11,
-    closedAirportCount: 5,
     headline:
-      "Awan abu menyeberangi Selat Sunda & Banten; 5 bandara Jabodetabek-Banten terdampak.",
+      "Awan abu menyeberangi Selat Sunda & Banten menuju wilayah Jabodetabek.",
   },
   {
     hourOffset: 12,
@@ -596,9 +593,8 @@ export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
     polygonCoords: createOrientedEllipsePolygon([106.68, -6.48], 310, 108, 104),
     innerCoreCoords: createOrientedEllipsePolygon([106.2, -6.32], 145, 52, 100),
     affectedDistrictCount: 15,
-    closedAirportCount: 8,
     headline:
-      "Sebaran abu mencapai Bandung Raya; 15 kecamatan & 8 bandara tutup sementara (~2.300 penerbangan).",
+      "Sebaran abu mencapai Bandung Raya dan menjangkau 15 kecamatan terdampak di Lampung & Banten.",
   },
   {
     hourOffset: 18,
@@ -611,7 +607,6 @@ export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
     polygonCoords: createOrientedEllipsePolygon([106.95, -6.62], 360, 125, 108),
     innerCoreCoords: createOrientedEllipsePolygon([106.45, -6.45], 160, 58, 105),
     affectedDistrictCount: 15,
-    closedAirportCount: 8,
     headline:
       "Konsentrasi abu menipis di pesisir, namun partikel halus bertahan di ruang udara Jawa Barat.",
   },
@@ -626,9 +621,8 @@ export const ASH_TRAJECTORY_FRAMES: AshTrajectoryFrame[] = [
     polygonCoords: createOrientedEllipsePolygon([107.12, -6.7], 390, 132, 110),
     innerCoreCoords: createOrientedEllipsePolygon([106.6, -6.52], 145, 54, 108),
     affectedDistrictCount: 15,
-    closedAirportCount: 6,
     headline:
-      "Evaluasi pembukaan bertahap 2 bandara di barat; 15 kecamatan tetap dalam pembersihan abu.",
+      "Konsentrasi abu perlahan berkurang; 15 kecamatan tetap dalam pembersihan abu.",
   },
 ];
 
@@ -648,17 +642,6 @@ export const AFFECTED_DISTRICTS: AffectedDistrict[] = [
   { id: "d13", name: "Carita", regency: "Pandeglang", province: "Banten", coordinates: [105.84, -6.28], ashIntensity: "Tebal", mmiScale: "VII MMI", populationExposed: 34600, onsetHour: 0 },
   { id: "d14", name: "Labuan", regency: "Pandeglang", province: "Banten", coordinates: [105.83, -6.37], ashIntensity: "Tebal", mmiScale: "VI MMI", populationExposed: 55200, onsetHour: 1 },
   { id: "d15", name: "Sumur", regency: "Pandeglang", province: "Banten", coordinates: [105.59, -6.64], ashIntensity: "Sedang", mmiScale: "VI MMI", populationExposed: 25400, onsetHour: 2 },
-];
-
-export const AFFECTED_AIRPORTS: AffectedAirport[] = [
-  { iata: "TKG", name: "Bandara Radin Inten II", city: "Lampung Selatan", coordinates: [105.178, -5.242], status: "Ditutup Sementara", impactedFlights: 112, impactedPassengers: 13840 },
-  { iata: "CGK", name: "Bandara Soekarno-Hatta", city: "Tangerang", coordinates: [106.655, -6.125], status: "Ditutup Sementara", impactedFlights: 1580, impactedPassengers: 192400 },
-  { iata: "HLP", name: "Bandara Halim Perdanakusuma", city: "Jakarta Timur", coordinates: [106.891, -6.266], status: "Ditutup Sementara", impactedFlights: 245, impactedPassengers: 27900 },
-  { iata: "PCB", name: "Bandara Pondok Cabe", city: "Tangerang Selatan", coordinates: [106.765, -6.337], status: "Ditutup Sementara", impactedFlights: 24, impactedPassengers: 1420 },
-  { iata: "BTO", name: "Bandara Budiarto", city: "Tangerang", coordinates: [106.569, -6.292], status: "Ditutup Sementara", impactedFlights: 18, impactedPassengers: 640 },
-  { iata: "BDO", name: "Bandara Husein Sastranegara", city: "Bandung", coordinates: [107.576, -6.9], status: "Ditutup Sementara", impactedFlights: 96, impactedPassengers: 10540 },
-  { iata: "KJT", name: "Bandara Kertajati", city: "Majalengka", coordinates: [108.156, -6.656], status: "Ditutup Sementara", impactedFlights: 182, impactedPassengers: 20750 },
-  { iata: "CJN", name: "Bandara Nusawiru", city: "Pangandaran", coordinates: [108.489, -7.72], status: "Pembatasan Sektor", impactedFlights: 43, impactedPassengers: 2847 },
 ];
 
 export const LSTM_FORECAST_DATA: LstmPoint[] = [
@@ -896,20 +879,20 @@ export const USER_LOCATION_SCENARIOS: UserLocationScenario[] = [
     regionLabel: "Zona Paparan Abu Jarak Jauh",
     coordinates: [107.619, -6.917],
     safetyStatus: "caution",
-    safetyBadge: "PAPARAN ABU HALUS & PENUTUPAN BANDARA",
-    headline: "Aman dari Gempa, Waspadai Abu Halus & Jadwal Penerbangan",
+    safetyBadge: "PAPARAN ABU HALUS KIRIMAN",
+    headline: "Aman dari Gempa, Waspadai Paparan Abu Halus",
     citizenSummary:
-      "Bandung Raya berjarak ±255 km dari Anak Krakatau dan aman dari guncangan merusak. Namun angin membawa partikel abu halus hingga ke Bandung dan menutup 8 bandara termasuk Husein Sastranegara dan Kertajati.",
+      "Bandung Raya berjarak ±255 km dari Anak Krakatau dan aman dari guncangan merusak. Namun angin membawa partikel abu halus hingga ke Bandung pada simulasi T+12 jam.",
     analystSummary:
-      "Estimasi kedatangan plume abu pada T+10–12 jam pada ketinggian 8–14.5 km (angin ESE 44–62 km/j). Berdampak pada 2.300 penerbangan & 270.337 penumpang nasional.",
+      "Estimasi kedatangan plume abu pada T+10–12 jam pada ketinggian 8–14.5 km (angin ESE 44–62 km/j).",
     distanceFromVolcanoKm: 255,
     mmiExpected: "II–III MMI",
-    ashRiskLabel: "Abu Halus (T+12 Jam) + Gangguan Udara",
+    ashRiskLabel: "Abu Halus (T+12 Jam)",
     mitigationSteps: [
       {
         id: "b1",
-        title: "Cek Status Penerbangan Sebelum ke Bandara",
-        detail: "Bandara Husein Sastranegara (BDO), Kertajati (KJT), dan 6 bandara lain ditutup sementara.",
+        title: "Kurangi Aktivitas Luar Saat Abu Turun",
+        detail: "Gunakan masker medis atau N95 bila abu vulkanik halus terpantau di udara.",
         priority: "urgent",
       },
       {
@@ -927,8 +910,8 @@ export const USER_LOCATION_SCENARIOS: UserLocationScenario[] = [
     ],
     broadcastSentences: [
       "Pembaruan SuaraBumi untuk wilayah Bandung Raya dan Jawa Barat.",
-      "Meski berjarak dua ratus lima puluh lima kilometer dari Anak Krakatau, angin lapisan atas membawa sebaran abu hingga Bandung Raya dan menutup delapan bandara.",
-      "Warga Bandung diimbau memakai masker saat abu turun dan memeriksa ulang jadwal penerbangan.",
+      "Meski berjarak dua ratus lima puluh lima kilometer dari Anak Krakatau, angin lapisan atas membawa sebaran abu hingga Bandung Raya.",
+      "Warga Bandung diimbau memakai masker saat abu turun dan mengurangi aktivitas luar ruangan.",
     ],
     route: {
       originLabel: "Pusat Kota Bandung",
@@ -947,7 +930,7 @@ export const USER_LOCATION_SCENARIOS: UserLocationScenario[] = [
           [107.638, -6.885],
         ],
         notes: [
-          "Minim kemacetan kawasan bandara/stasiun",
+          "Minim kemacetan kawasan pusat kota",
           "Akses cepat menuju fasilitas kesehatan & posko udara bersih",
         ],
         turnByTurn: [
@@ -980,7 +963,7 @@ export const USER_LOCATION_SCENARIOS: UserLocationScenario[] = [
           [107.638, -6.885],
         ],
         hazardWarning:
-          "Terdampak kepadatan penumpukan penumpang akibat penutupan akses Bandara Husein Sastranegara.",
+          "Terdampak kepadatan lalu lintas arteri perkotaan pada koridor Pasteur.",
       },
     },
   },
@@ -1040,8 +1023,8 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
     impacts: {
       "anak-krakatau": {
         risk: "sedang",
-        label: "Abu Sedang (TKG Terdampak)",
-        detail: "Penutupan sementara Bandara Radin Inten II & abu di Pesawaran.",
+        label: "Abu Sedang (Pesawaran)",
+        detail: "Paparan abu vulkanik intensitas sedang di wilayah Pesawaran.",
       },
       "eq-selat-sunda-2026": {
         risk: "sedang",
@@ -1199,7 +1182,7 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
   },
   {
     id: "zone-tangerang",
-    name: "Kab. & Kota Tangerang (CGK–BTO)",
+    name: "Kab. & Kota Tangerang",
     province: "Banten",
     population: 3450000,
     coordinates: [106.58, -6.18],
@@ -1213,8 +1196,8 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
     impacts: {
       "anak-krakatau": {
         risk: "sedang",
-        label: "Abu Halus–Sedang (CGK Tutup)",
-        detail: "Bandara Soekarno-Hatta (CGK), BTO, dan PCB terdampak abu T+06j.",
+        label: "Abu Halus–Sedang (T+06j)",
+        detail: "Wilayah Tangerang dan sekitarnya terdampak sebaran abu halus–sedang pada T+06j.",
       },
       "eq-selat-sunda-2026": {
         risk: "waspada",
@@ -1239,8 +1222,8 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
     impacts: {
       "anak-krakatau": {
         risk: "waspada",
-        label: "Abu Halus (HLP Terdampak)",
-        detail: "Bandara Halim (HLP) ditutup sementara akibat partikel abu atmosfer.",
+        label: "Abu Halus (DKI & Depok)",
+        detail: "Partikel abu atmosfer tipis terpantau di ruang udara Jabodetabek.",
       },
       "eq-selat-sunda-2026": {
         risk: "waspada",
@@ -1296,8 +1279,8 @@ export const INARISK_REGION_ZONES: InaRiskRegionZone[] = [
     impacts: {
       "anak-krakatau": {
         risk: "sedang",
-        label: "Abu Halus (T+12j) & BDO Tutup",
-        detail: "Abu kiriman tiba T+12j; Bandara Husein (BDO) & Kertajati tutup.",
+        label: "Abu Halus (T+12j)",
+        detail: "Abu kiriman tiba pada simulasi T+12j di wilayah Bandung Raya.",
       },
       "tangkuban-parahu": {
         risk: "aman",
@@ -1467,7 +1450,7 @@ export const DISASTER_FEED_ITEMS: DisasterFeedItem[] = [
     timeWindow: "Sedang Berlangsung • 14:15 WIB",
     region: "Selat Sunda, Lampung Selatan & Banten",
     summary:
-      "Kolom abu 14.500 m tertiup angin ke timur-tenggara. 15 kecamatan & 8 bandara terdampak dengan sekitar 2.300 penerbangan terganggu.",
+      "Kolom abu 14.500 m tertiup angin ke timur-tenggara menuju Banten dan Bandung Raya pada skenario simulasi.",
     targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
   },
   {
@@ -1503,7 +1486,7 @@ export const DISASTER_FEED_ITEMS: DisasterFeedItem[] = [
     timeWindow: "Akan Terjadi • +6 s.d +12 Jam",
     region: "Jabodetabek, Purwakarta & Bandung Raya",
     summary:
-      "Model Open-Meteo memprakirakan sebaran abu halus memasuki Bandung Raya dan menutup sektor udara Bandara Husein (BDO) & Kertajati (KJT).",
+      "Model Open-Meteo simulasi memprakirakan sebaran abu halus memasuki wilayah Jabodetabek hingga Bandung Raya.",
     targetSimulation: { kind: "eruption", volcanoId: "anak-krakatau" },
   },
   {

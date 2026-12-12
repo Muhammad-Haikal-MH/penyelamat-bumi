@@ -94,7 +94,7 @@ export default function AccessibilityWidget() {
     }
     if (!activeScenario) {
       speakText(
-        "Pemantauan SuaraBumi aktif secara nasional. Erupsi Gunung Anak Krakatau Level 4 Awas berdampak pada 15 kecamatan dan 8 bandara. Aktifkan tombol GPS atau cari alamat untuk mengecek keamanan lokasi Anda."
+        "Pemantauan kebencanaan SuaraBumi aktif menggunakan data resmi MAGMA Indonesia PVMBG. Aktifkan tombol GPS atau cari alamat untuk mengecek kerawanan geologi di lokasi Anda."
       );
       return;
     }

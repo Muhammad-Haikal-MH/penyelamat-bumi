@@ -27,7 +27,7 @@ export default function MapLegendWidget() {
     {
       key: "ashPlume",
       label: "Sebaran Abu Demo",
-      desc: "Awan asap abu-abu gelap + bandara",
+      desc: "Awan asap abu-abu gelap + titik kecamatan demo",
     },
     {
       key: "volcanoes",
