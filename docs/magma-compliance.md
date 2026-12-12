@@ -30,6 +30,7 @@ Versi berikut berasal dari instalasi/lockfile lokal pada 12 Desember 2026. Kompo
 | HTTPX | 0.28.1 | [httpx](https://github.com/encode/httpx) | BSD-3-Clause |
 | cryptography | 50.0.2 | [pyca](https://github.com/pyca/cryptography) | Apache-2.0 OR BSD-3-Clause |
 | python-dotenv | 1.2.3 | [python-dotenv](https://github.com/theskumar/python-dotenv) | BSD-3-Clause |
+| Shapely | 2.2.0 | [shapely](https://github.com/shapely/shapely) | BSD-3-Clause |
 | SQLite | Python stdlib | [sqlite.org](https://www.sqlite.org/) | Public domain |
 | Next.js | 15.5.29 | [next.js](https://github.com/vercel/next.js) | MIT |
 | React / React DOM | 19.3.1 | [react](https://github.com/facebook/react) | MIT |
@@ -46,7 +47,7 @@ Basis peta menggunakan [OpenFreeMap](https://openfreemap.org/) dengan kode sumbe
 
 ## Hasil pemindaian dependensi
 
-Pada 12 Desember 2026, `npm audit` terhadap lockfile frontend menghasilkan **0 temuan** setelah PostCSS transitive dinaikkan ke 8.5.34 melalui override. Next.js tetap 15.x. `python -m pip_audit -r backend/requirements.txt` memeriksa 21 paket yang di-resolve dan menghasilkan **0 temuan** setelah `cryptography` dinaikkan ke 50.0.2. Jalankan ulang kedua perintah dan lampirkan hasilnya saat pengumpulan karena basis advisory dapat berubah.
+Pada 12 Desember 2026, `npm audit` terhadap lockfile frontend menghasilkan **0 temuan** setelah PostCSS transitive dinaikkan ke 8.5.34 melalui override. Next.js tetap 15.x. Audit ulang requirements backend setelah Shapely ditambahkan, dengan `python -m pip_audit -r requirements.txt --progress-spinner off` dari direktori `backend/`, selesai dengan exit 0 dan keluaran **`No known vulnerabilities found`**. `pip-audit` 2.10.1 dijalankan dari alat audit lokal di `backend/.local/audit-deps`; direktori itu diabaikan Git. Jalankan ulang kedua audit dan lampirkan hasilnya saat pengumpulan karena basis advisory dapat berubah.
 
 ## Sebelum pengumpulan
 

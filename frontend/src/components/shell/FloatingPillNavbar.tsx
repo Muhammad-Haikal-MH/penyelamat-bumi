@@ -228,23 +228,11 @@ export default function FloatingPillNavbar() {
           onClick={() => selectNavTab("map")}
           className="flex items-center gap-2.5 shrink-0 cursor-pointer text-left"
         >
-          <div
-            className="w-9 h-9 rounded-full bg-[#c2410c] flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 19L10 6l4 7 3-4 4 10H3z" />
-            </svg>
-          </div>
+          <img
+            src="/logo-aplikasi.png"
+            alt="Logo SuaraBumi"
+            className="w-9 h-9 rounded-full object-cover shrink-0"
+          />
           <span className="font-extrabold text-base sm:text-lg tracking-tight text-[#141920]">
             SuaraBumi
           </span>

@@ -67,6 +67,7 @@ export default function SuaraBumiMap() {
   const forecastHourIndex = useSuaraBumiStore((s) => s.forecastHourIndex);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
+  const liveExitRoute = useSuaraBumiStore((s) => s.liveExitRoute);
   const selectedQuakeId = useSuaraBumiStore((s) => s.selectedQuakeId);
   const focusedMapTarget = useSuaraBumiStore((s) => s.focusedMapTarget);
   const mapPitchMode = useSuaraBumiStore((s) => s.mapPitchMode);
@@ -417,6 +418,8 @@ export default function SuaraBumiMap() {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
+      map.addSource("live-exit-route-source", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "live-exit-route-line", type: "line", source: "live-exit-route-source", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#2563eb", "line-width": 6, "line-opacity": 0.95 } });
 
       map.addSource("shakemap-label-source", {
         type: "geojson",
@@ -800,6 +803,11 @@ export default function SuaraBumiMap() {
     const routesSource = map.getSource("routes-source") as
       | maplibregl.GeoJSONSource
       | undefined;
+    const liveRouteSource = map.getSource("live-exit-route-source") as maplibregl.GeoJSONSource | undefined;
+    if (liveRouteSource) {
+      const geometry = liveExitRoute?.status === "route" ? liveExitRoute.geometry : null;
+      liveRouteSource.setData(geometry ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry }] } : { type: "FeatureCollection", features: [] });
+    }
 
     const simId =
       activeSimulation?.kind === "eruption"
@@ -1102,6 +1110,13 @@ export default function SuaraBumiMap() {
       }
     }
 
+    if (liveExitRoute?.status === "route" && liveExitRoute.exit_point) {
+      const exitEl = document.createElement("div");
+      exitEl.style.cssText = "padding:4px 8px;border-radius:9999px;background:#1d4ed8;color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap;";
+      exitEl.textContent = "TITIK KELUAR ZONA TERPETAKAN";
+      routeMarkersRef.current.push(new maplibregl.Marker({ element: exitEl, anchor: "bottom" }).setLngLat(liveExitRoute.exit_point).addTo(map));
+    }
+
     const showKrakatauExtras =
       activeSimulation?.kind === "eruption" &&
       activeSimulation.volcanoId === "anak-krakatau" &&
@@ -1123,6 +1138,7 @@ export default function SuaraBumiMap() {
     showEvacuationRoute,
     forecastHourIndex,
     activeScenario,
+    liveExitRoute,
     selectedQuakeId,
     openPanelFor,
     hasOfficialVolcanoes,

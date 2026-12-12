@@ -16,6 +16,7 @@ from magma_public import get_my_location
 from magma_service import ENDPOINTS, get_transport
 from magma_state import LoginTooSoon
 from magma_transport import MagmaUnavailable
+from routing.service import router as routing_router
 
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -26,9 +27,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+app.include_router(routing_router)
 
 
 @app.get("/api/health")

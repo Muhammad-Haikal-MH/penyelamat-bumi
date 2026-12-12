@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { EARTHQUAKES, VOLCANOES } from "@/data/mockGeohazard";
 import type { MagmaEnvelope, MagmaMyLocationData } from "@/services/magma";
+import type { ExitResult } from "@/services/exitRoute";
 import {
   AccessibilitySettings,
   ActiveSimulation,
@@ -32,6 +33,8 @@ interface SuaraBumiState {
   locationSource: LocationSource | null;
   customGpsScenario: UserLocationScenario | null;
   officialLocationAwareness: MagmaEnvelope<MagmaMyLocationData> | null;
+  liveExitRoute: ExitResult | null;
+  setLiveExitRoute: (route: ExitResult | null) => void;
   selectedOfficialVolcanoCode: string | null;
   selectedOfficialQuakeId: string | null;
   selectedVolcanoId: string;
@@ -95,6 +98,8 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   locationSource: null,
   customGpsScenario: null,
   officialLocationAwareness: null,
+  liveExitRoute: null,
+  setLiveExitRoute: (liveExitRoute) => set({ liveExitRoute }),
   selectedOfficialVolcanoCode: null,
   selectedOfficialQuakeId: null,
   selectedVolcanoId: "anak-krakatau",

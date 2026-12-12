@@ -29,6 +29,14 @@ class MagmaStateTests(unittest.TestCase):
         self.state.save_token("expired-token", yesterday)
         self.assertIsNone(self.state.get_token())
 
+    def test_token_accepts_datetime_expiry_string_from_magma(self):
+        future = (date.today() + timedelta(days=2)).isoformat() + " 00:00:00"
+        self.state.save_token("magma-datetime-token", future)
+        self.assertEqual(self.state.get_token(), "magma-datetime-token")
+        past = (date.today() - timedelta(days=2)).isoformat() + " 00:00:00"
+        self.state.save_token("magma-expired-dt-token", past)
+        self.assertIsNone(self.state.get_token())
+
     def test_quota_is_shared_and_atomic_across_instances(self):
         self.state.reserve_request(per_minute=1, per_day=2, now=1000)
         reopened = MagmaState(Path(self.temp.name), "test-app", "test-secret")

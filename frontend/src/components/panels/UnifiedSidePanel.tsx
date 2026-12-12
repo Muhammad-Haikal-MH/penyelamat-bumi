@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import LstmForecastChart from "@/components/charts/LstmForecastChart";
+import LiveExitRoutePanel from "@/components/panels/LiveExitRoutePanel";
 import { VolcanoAnimatedSvg } from "@/components/icons/VolcanoAnimatedIcon";
 import VirtualPresenter3D from "@/components/presenter/VirtualPresenter3D";
 import {
@@ -928,6 +929,7 @@ export default function UnifiedSidePanel() {
         )}
 
         {/* 2D. CONDITIONAL EVACUATION ROUTE */}
+        {panelContext === "route" && <LiveExitRoutePanel />}
         {panelContext === "route" && activeScenario && threatened && (
           <div className="space-y-3">
             <p className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
