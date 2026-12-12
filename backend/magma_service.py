@@ -18,9 +18,20 @@ ENDPOINTS = {
     "volcanoes": EndpointSpec("/api/v2/volcano/list", frozenset(), 1800, 3600),
     "status_levels": EndpointSpec("/api/v2/volcano/list/status-date", frozenset(), 900, 3600),
     "reports": EndpointSpec("/api/v2/volcano/var", frozenset(), 600, 3600),
+    "volcano_var_by_code": EndpointSpec("/api/v2/volcano/var", frozenset(), 600, 3600),
     "eruptions": EndpointSpec("/api/v2/volcano/ven", frozenset({"page"}), 300, 3600),
     "aviation": EndpointSpec("/api/v2/volcano/vona", frozenset({"page"}), 300, 3600),
     "earthquakes": EndpointSpec("/api/v2/earthquake-tsunami", frozenset({"page"}), 300, 3600),
+    "press_releases": EndpointSpec(
+        "/api/v2/press-release",
+        frozenset({"page", "limit", "volcode", "search", "start_date", "end_date"}),
+        600,
+        3600,
+    ),
+    "press_release_detail": EndpointSpec("/api/v2/press-release", frozenset(), 3600, 86400),
+    "visuals": EndpointSpec("/api/v2/volcano/visual", frozenset(), 600, 3600),
+    "helicorders": EndpointSpec("/api/v2/volcano/helicorder", frozenset(), 600, 3600),
+    "statistics": EndpointSpec("/api/v2/geohazard-dashboard/statistics", frozenset({"period"}), 600, 3600),
 }
 
 
