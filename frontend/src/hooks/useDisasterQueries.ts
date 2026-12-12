@@ -5,12 +5,17 @@ import {
   getMagmaCapFeed,
   getMagmaEarthquakes,
   getMagmaEruptions,
+  getMagmaHelicorders,
+  getMagmaPressReleaseDetail,
+  getMagmaPressReleases,
   getMagmaReports,
+  getMagmaStatistics,
   getMagmaStatusLevels,
+  getMagmaVisuals,
+  getMagmaVolcanoReportsByCode,
   getMagmaVolcanoes,
 } from "@/services/magma";
 import {
-  AFFECTED_AIRPORTS,
   AFFECTED_DISTRICTS,
   ASH_TRAJECTORY_FRAMES,
   ATMOSPHERIC_WINDS,
@@ -23,7 +28,7 @@ import {
 
 /**
  * TanStack Query hooks untuk data kebencanaan SuaraBumi.
- * Query MAGMA resmi memakai API internal FastAPI. Query lain masih data demo.
+ * Query MAGMA resmi memakai API internal FastAPI. Query lain adalah skenario demo frontend.
  */
 export function useVolcanoesQuery() {
   return useQuery({
@@ -62,14 +67,12 @@ export function useAshTrajectoryQuery() {
       frames: ASH_TRAJECTORY_FRAMES,
       winds: ATMOSPHERIC_WINDS,
       districts: AFFECTED_DISTRICTS,
-      airports: AFFECTED_AIRPORTS,
       inaRiskZones: INARISK_REGION_ZONES,
     }),
     initialData: {
       frames: ASH_TRAJECTORY_FRAMES,
       winds: ATMOSPHERIC_WINDS,
       districts: AFFECTED_DISTRICTS,
-      airports: AFFECTED_AIRPORTS,
       inaRiskZones: INARISK_REGION_ZONES,
     },
   });
@@ -100,25 +103,99 @@ function officialQueryOptions(enabled: boolean) {
 }
 
 export function useMagmaVolcanoesQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "volcanoes"], queryFn: getMagmaVolcanoes, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "volcanoes"],
+    queryFn: getMagmaVolcanoes,
+    ...officialQueryOptions(enabled),
+  });
 }
 
 export function useMagmaStatusLevelsQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "status-levels"], queryFn: getMagmaStatusLevels, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "status-levels"],
+    queryFn: getMagmaStatusLevels,
+    ...officialQueryOptions(enabled),
+  });
 }
 
 export function useMagmaReportsQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "reports"], queryFn: getMagmaReports, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "reports"],
+    queryFn: getMagmaReports,
+    ...officialQueryOptions(enabled),
+  });
+}
+
+export function useMagmaVolcanoReportQuery(code: string | null) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "volcano-report", code],
+    queryFn: () => getMagmaVolcanoReportsByCode(code!),
+    ...officialQueryOptions(Boolean(code)),
+  });
 }
 
 export function useMagmaEruptionsQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "eruptions"], queryFn: getMagmaEruptions, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "eruptions"],
+    queryFn: getMagmaEruptions,
+    ...officialQueryOptions(enabled),
+  });
 }
 
 export function useMagmaAviationQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "aviation"], queryFn: getMagmaAviation, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "aviation"],
+    queryFn: getMagmaAviation,
+    ...officialQueryOptions(enabled),
+  });
 }
 
 export function useMagmaEarthquakesQuery(enabled: boolean) {
-  return useQuery({ queryKey: ["suarabumi", "magma", "earthquakes"], queryFn: getMagmaEarthquakes, ...officialQueryOptions(enabled) });
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "earthquakes"],
+    queryFn: getMagmaEarthquakes,
+    ...officialQueryOptions(enabled),
+  });
+}
+
+export function useMagmaPressReleasesQuery(enabled: boolean, volcode?: string) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "press-releases", volcode ?? "all"],
+    queryFn: () => getMagmaPressReleases({ page: 1, limit: 10, volcode }),
+    ...officialQueryOptions(enabled),
+  });
+}
+
+export function useMagmaPressReleaseDetailQuery(route: string | null) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "press-release-detail", route],
+    queryFn: () => getMagmaPressReleaseDetail(route!),
+    enabled: Boolean(route),
+    staleTime: 3_600_000,
+    retry: false,
+  });
+}
+
+export function useMagmaVisualsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "visuals"],
+    queryFn: getMagmaVisuals,
+    ...officialQueryOptions(enabled),
+  });
+}
+
+export function useMagmaHelicordersQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "helicorders"],
+    queryFn: getMagmaHelicorders,
+    ...officialQueryOptions(enabled),
+  });
+}
+
+export function useMagmaStatisticsQuery(enabled: boolean, period = 7) {
+  return useQuery({
+    queryKey: ["suarabumi", "magma", "statistics", period],
+    queryFn: () => getMagmaStatistics(period),
+    ...officialQueryOptions(enabled),
+  });
 }
