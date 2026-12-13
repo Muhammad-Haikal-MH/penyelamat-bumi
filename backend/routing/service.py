@@ -1,4 +1,3 @@
-"""Fail-closed HTTP contract for live mapped-zone exit routing."""
 from datetime import datetime, timezone
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -15,15 +14,12 @@ class ExitRequest(BaseModel):
 
 @router.get("/zones")
 def list_zones():
-    # No official polygon/event association is approved in the current catalog.
     return {"zones": [], "source": "MAGMA Indonesia, PVMBG", "official_information_at": None, "stale": False, "disclaimer": DISCLAIMER}
 
 @router.post("/exit")
 def exit_route(request: ExitRequest):
     zone = load_hazard_zone(request.zone_id, datetime.now(timezone.utc))
     network = load_network(request.zone_id)
-    # Active MAGMA recommendation to polygon mapping is not verified. Until it
-    # is, do not generate or return a live route even if local files exist.
     return {"status": "data_unavailable", "geometry": None, "instructions": [],
             "source": zone.source if zone else "MAGMA Indonesia, PVMBG",
             "official_information_at": zone.official_information_at.isoformat() if zone else None,

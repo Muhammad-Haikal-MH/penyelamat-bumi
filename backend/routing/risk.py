@@ -1,11 +1,3 @@
-"""Risk-aware Dijkstra for a SIMULATED post-earthquake scenario.
-
-Edge cost = length * road-class factor * (1 + beta * hazard), where hazard is a
-0..1 level derived from USGS ShakeMap MMI. The shortest-path baseline uses
-length only. Nothing here is an official route; callers must label it as a
-simulation.
-"""
-
 from __future__ import annotations
 
 import heapq
@@ -26,8 +18,7 @@ ROAD_FACTOR = {
     "living_street": 1.3, "service": 1.4, "track": 1.8,
     "footway": 1.3, "path": 1.6, "pedestrian": 1.2, "steps": 2.5, "cycleway": 1.3,
 }
-STRUCTURE_FACTOR = 1.3  # bridges and tunnels are structurally sensitive in strong shaking
-# MMI VI is where slight structural damage starts; below it a road segment is treated as hazard-free.
+STRUCTURE_FACTOR = 1.3
 MMI_FLOOR, MMI_CEIL = 6.0, 9.0
 EARTH_RADIUS_M = 6371008.8
 
@@ -59,7 +50,7 @@ class RiskEdge:
     highway: str
     bridge: bool
     tunnel: bool
-    oneway: int  # 0 both ways, 1 source->target, -1 target->source
+    oneway: int
     mmi: float | None
 
 
@@ -79,7 +70,7 @@ class RiskRoute:
     nodes: list[int]
     edges: list[RiskEdge]
     cost: float
-    stats: RouteStats = field(default=None)  # type: ignore[assignment]
+    stats: RouteStats = field(default=None)
 
 
 def summarize(edges: list[RiskEdge]) -> RouteStats:
@@ -145,7 +136,6 @@ class RiskGraph:
                 group.update((edge.source, target, edge.target))
         if origin not in high:
             return None
-        # Do not accept a boundary node that still touches high or unclassified roads.
         exits = low - high - unknown
         return self._route(origin, exits.__contains__, True, beta, require_mmi=True)
 

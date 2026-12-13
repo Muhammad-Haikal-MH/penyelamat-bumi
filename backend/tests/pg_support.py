@@ -13,7 +13,6 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 class TempState:
-    """An isolated PostgreSQL schema that is dropped on cleanup."""
 
     def __init__(self):
         self.dsn = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL", "")

@@ -1,11 +1,3 @@
-"""PostGIS storage for the simulated risk-aware routing demo.
-
-CLI (run from backend/):
-    python -m routing.risk_store import-area  --area cianjur --osm <file.osm> --version "<source/date>"
-    python -m routing.risk_store import-event --event us7000ir9t --grid <grid.xml> --source-url <url>
-    python -m routing.risk_store hazard       --area cianjur --event us7000ir9t
-"""
-
 from __future__ import annotations
 
 import argparse

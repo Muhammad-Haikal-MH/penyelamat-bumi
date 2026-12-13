@@ -1,4 +1,3 @@
-"""Validated, directed pedestrian road graph artifacts."""
 from __future__ import annotations
 
 import json
@@ -120,8 +119,6 @@ def snap_origin(network: RoadNetwork, lng: float, lat: float) -> int | None:
             nearest = (node_id, d)
     if nearest and nearest[1] <= SNAP_LIMIT_M:
         return nearest[0]
-    # Split a nearby directed edge at the GPS projection so the route starts
-    # on the actual road without inventing a long straight connector.
     scale_x, scale_y = 6371008.8 * math.cos(math.radians(lat)) * math.pi / 180, 6371008.8 * math.pi / 180
     best = None
     for edges in network.adjacency.values():

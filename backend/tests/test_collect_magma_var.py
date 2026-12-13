@@ -88,4 +88,3 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(seen.count("1"), 1)
         self.assertEqual(seen.count("3"), 1)
         self.assertEqual([(x["page"], x["only_page"]) for x in json.loads(self.queue.read_text())], [(2, True)])
-

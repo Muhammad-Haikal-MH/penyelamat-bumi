@@ -1,5 +1,3 @@
-"""Numpy-only inference for the Poisson LSTM exported by ai/train_lstm.py."""
-
 from __future__ import annotations
 
 import math
@@ -17,7 +15,6 @@ class LstmModel:
         self.hidden = int(config["hidden"])
 
     def log_rate(self, window: np.ndarray, static: float) -> float:
-        """window: [W, F] raw (non-log) counts, channel 0 is the daily total."""
         x = np.log1p(window.astype(np.float64))
         h = np.zeros(self.hidden)
         c = np.zeros(self.hidden)
@@ -36,10 +33,6 @@ class LstmModel:
 
 
 def count_interval(mean: float, dispersion: float = 1.0, level: float = 0.8) -> tuple[int, int]:
-    """Central interval for a count with variance = dispersion * mean.
-
-    dispersion <= 1 gives a Poisson interval; larger values use a negative binomial.
-    """
     tail = (1 - level) / 2
     mean = max(float(mean), 1e-9)
     if dispersion <= 1.01:

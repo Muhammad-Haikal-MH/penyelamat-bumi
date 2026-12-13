@@ -56,13 +56,13 @@ class RoadNetworkTests(unittest.TestCase):
         self.assertEqual(graph.updated_at, NOW)
         self.assertEqual(graph.version, "osm-fixture-v1")
         self.assertTrue(any(edge.target == 2 and edge.name == "Jalan Uji" for edge in graph.adjacency[1]))
-        self.assertTrue(any(edge.target == 1 for edge in graph.adjacency[2]))  # vehicle oneway is not pedestrian oneway
-        self.assertFalse(any(edge.target == 4 for edge in graph.adjacency[3]))  # foot=no
+        self.assertTrue(any(edge.target == 1 for edge in graph.adjacency[2]))
+        self.assertFalse(any(edge.target == 4 for edge in graph.adjacency[3]))
         self.assertTrue(any(edge.target == 7 for edge in graph.adjacency[3]))
         self.assertFalse(any(edge.target == 3 for edge in graph.adjacency[7]))
-        self.assertTrue(any(edge.target == 7 for edge in graph.adjacency[8]))  # reverse pedestrian oneway
+        self.assertTrue(any(edge.target == 7 for edge in graph.adjacency[8]))
         self.assertFalse(any(edge.target == 8 for edge in graph.adjacency[7]))
-        self.assertTrue(any(edge.target == 9 for edge in graph.adjacency[8]))  # foot=yes overrides access=private
+        self.assertTrue(any(edge.target == 9 for edge in graph.adjacency[8]))
         self.assertNotIn(4, graph.nodes)
         self.assertAlmostEqual(graph.adjacency[1][0].length_m, 44, delta=3)
         self.assertEqual(graph.adjacency[1][0].geometry[0], graph.nodes[1])

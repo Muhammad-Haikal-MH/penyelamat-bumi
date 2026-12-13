@@ -1,4 +1,3 @@
-"""Build a bounded pedestrian graph from a locally reviewed OSM XML extract."""
 from __future__ import annotations
 
 import math
@@ -57,7 +56,6 @@ def build_network(osm_path: str | Path, *, area_id: str, bbox: tuple[float,float
         refs=[int(n.attrib["ref"]) for n in way.findall("nd")]
         direction=tags.get("oneway:foot","").lower()
         if direction not in {"yes","1","true","-1","no"}: direction=tags.get("oneway","no").lower()
-        # OSM vehicle one-way generally does not restrict pedestrians.
         if "oneway:foot" not in tags: direction="no"
         for a,b in zip(refs,refs[1:]):
             if a not in raw_nodes or b not in raw_nodes: continue

@@ -1,5 +1,3 @@
-"""Cached, single-event USGS ShakeMap metadata for the Cianjur demo candidate."""
-
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -139,7 +137,6 @@ async def get_cianjur_shakemap() -> dict:
 
 
 async def get_event_contours(event_id: str) -> dict:
-    """Return only documented ShakeMap intensity GeoJSON for a selected USGS event."""
     if not re.fullmatch(r"[a-z0-9]{4,24}", event_id):
         raise ValueError("Invalid USGS event ID")
     state = get_transport().state
@@ -203,7 +200,6 @@ async def get_event_contours(event_id: str) -> dict:
 
 async def get_matched_event_contours(lat: float, lon: float, magnitude: float,
                                       event_time: datetime) -> dict:
-    """Match a BMKG/MAGMA event to a USGS event conservatively before using its contours."""
     if (not all(math.isfinite(x) for x in (lat, lon, magnitude)) or not (-90 <= lat <= 90)
             or not (-180 <= lon <= 180) or not (0 <= magnitude <= 10)
             or event_time.tzinfo is None or event_time > datetime.now(timezone.utc)):

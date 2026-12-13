@@ -1,5 +1,3 @@
-"""Offline checks for official felt-region matching and wind trajectory math."""
-
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone

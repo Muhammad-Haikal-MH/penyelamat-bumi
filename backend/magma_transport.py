@@ -1,5 +1,3 @@
-"""Safe upstream transport. Register endpoint specs only from official docs."""
-
 from __future__ import annotations
 
 import hashlib
@@ -82,7 +80,6 @@ class MagmaTransport:
         cache_seconds: int | None = None,
         stale_seconds: int | None = None,
     ) -> MagmaResult:
-        """Fetch an allowlisted detail endpoint with a validated single path segment."""
         if endpoint_key not in self.endpoints:
             raise ValueError("Endpoint is not in the verified MAGMA allowlist")
         if not re.fullmatch(r"[A-Za-z0-9-]+", path_suffix):
@@ -126,7 +123,6 @@ class MagmaTransport:
                     timeout=self.timeout_seconds, follow_redirects=False,
                 )
             if response.status_code in (401, 403):
-                # A revoked or expired bearer must not be reused on later requests.
                 self.state.clear_token()
             response.raise_for_status()
             data = response.json()
@@ -135,7 +131,6 @@ class MagmaTransport:
             return MagmaResult(saved.data, saved.fetched_at, False)
         except (httpx.HTTPError, ValueError, RuntimeError) as exc:
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
-            # Do not log URL, headers, or exception text: login URLs may contain credentials.
             logger.warning("MAGMA fetch failed: type=%s upstream_status=%s", type(exc).__name__, status)
             cached = self.state.get_cache(cache_key, include_archive=True)
             if cached:

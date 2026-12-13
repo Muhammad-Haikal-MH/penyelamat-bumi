@@ -1,9 +1,3 @@
-"""Collect daily MAGMA VAR seismic counts into PostgreSQL via the local backend.
-
-Runs with the backend virtualenv. All MAGMA traffic goes through the SuaraBumi
-backend, so its allowlist, cache and request budget apply.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -22,7 +16,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
-from seismic import parse_counts, volcanic_total  # noqa: E402
+from seismic import parse_counts, volcanic_total
 
 load_dotenv(ROOT / "backend" / ".env")
 
@@ -85,7 +79,6 @@ def get(client: httpx.Client, path: str, params: dict | None = None, retries: in
             payload = response.json()
             if not payload.get("stale"):
                 return payload
-            # The backend falls back to its archive after any upstream hiccup, so retry before giving up.
             print(f"  {path} mengembalikan arsip (MAGMA belum menjawab); percobaan {attempt + 1}/{retries}", flush=True)
             if attempt + 1 == retries:
                 raise PageFailed(path)

@@ -1,5 +1,3 @@
-"""Cached access to BMKG's documented public earthquake feeds."""
-
 from __future__ import annotations
 
 import re
@@ -41,7 +39,6 @@ def _normalize(row: dict) -> dict | None:
     if len(coordinates) != 2:
         return None
     try:
-        # BMKG documents coordinate order as latitude, longitude.
         latitude, longitude = (float(value.strip()) for value in coordinates)
         magnitude = float(row["Magnitude"])
         depth_km = float(str(row["Kedalaman"]).split()[0])
@@ -109,5 +106,4 @@ async def get_earthquake_feed(feed: FeedName) -> dict:
 
 
 async def get_felt_earthquakes() -> dict:
-    """Backwards-compatible name used by the current frontend."""
     return await get_earthquake_feed("felt")

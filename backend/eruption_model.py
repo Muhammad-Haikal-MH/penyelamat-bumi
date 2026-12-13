@@ -1,18 +1,8 @@
-"""Feature builder and numpy-only inference for the experimental weekly outlook models.
-
-Trained offline by ai/train_eruption.py: logistic regressions for event chances and a gradient-boosted
-Poisson model for the 7-day volcanic earthquake rate, all on MAGMA VAR daily counts.
-Shared by training and serving so both compute identical features. It estimates the
-statistical chance that MAGMA will record an eruption / pyroclastic-flow event within the
-next N days. It never changes or reinterprets the official volcano status.
-"""
-
 from __future__ import annotations
 
 import numpy as np
 
 CHANNELS = ("total", "erupsi", "awan_panas", "guguran", "hembusan", "vulkanik", "lp_hybrid", "tremor", "banjir")
-# Event type -> channel index. "banjir" is the flood (lahar) vibration count in MAGMA reports.
 EVENT_TARGETS = {"erupsi": 1, "awan_panas": 2, "guguran": 3, "hembusan": 4, "tremor": 7, "banjir": 8}
 SEISMIC_HORIZON = 7
 HORIZONS = (1, 3, 7, 14, 30)
@@ -48,7 +38,6 @@ def _mean(column: np.ndarray, lo: int, hi: int) -> float:
 
 
 def features(matrix: np.ndarray, t: int) -> np.ndarray:
-    """Features at day index t using only days <= t. matrix: [T, len(CHANNELS)] raw counts, NaN = missing."""
     out: list[float] = []
     for c in range(len(CHANNELS)):
         col = matrix[:, c]
@@ -65,7 +54,6 @@ def features(matrix: np.ndarray, t: int) -> np.ndarray:
 
 
 def horizon_label(matrix: np.ndarray, t: int, horizon: int, col_index: int) -> float | None:
-    """1.0 if the event is recorded on any of days t+1..t+horizon; None if the window is not fully observed."""
     future = matrix[t + 1:t + 1 + horizon, col_index]
     if len(future) < horizon:
         return None
@@ -107,7 +95,6 @@ class EruptionModel:
 
 
 def crossing_window(horizons: tuple[int, ...], probs: list[float], level: float = 0.5) -> tuple[int, int] | None:
-    """Bracket (days_low, days_high) in which the cumulative probability first reaches `level`."""
     previous_day = 0
     for day, p in zip(horizons, probs):
         if p >= level:
@@ -117,7 +104,6 @@ def crossing_window(horizons: tuple[int, ...], probs: list[float], level: float 
 
 
 class TreeEnsemble:
-    """Numpy replay of a scikit-learn HistGradientBoostingRegressor(loss="poisson") exported by ai/train_eruption.py."""
 
     def __init__(self, spec: dict):
         self.baseline = float(spec["baseline"])

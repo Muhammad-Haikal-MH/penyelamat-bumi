@@ -1,11 +1,3 @@
-"""Server-side adapter for a LOCAL VoiceStudio text-to-speech API.
-
-The exact VoiceStudio contract is configured through environment variables so
-it can be matched without code changes (see .env.example). The adapter only
-talks to loopback/private-LAN hosts, never follows redirects, bounds input and
-output sizes, and the frontend falls back to browser TTS when it is unavailable.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -44,8 +36,8 @@ class Config:
         self.path = "/" + os.getenv("VOICESTUDIO_PATH", "/tts").strip().lstrip("/")
         self.method = os.getenv("VOICESTUDIO_METHOD", "POST").strip().upper()
         self.text_field = os.getenv("VOICESTUDIO_TEXT_FIELD", "text").strip()
-        self.send_as = os.getenv("VOICESTUDIO_SEND_AS", "json").strip().lower()  # json | form | query
-        self.response_mode = os.getenv("VOICESTUDIO_RESPONSE", "audio").strip().lower()  # audio | json_base64 | json_url
+        self.send_as = os.getenv("VOICESTUDIO_SEND_AS", "json").strip().lower()
+        self.response_mode = os.getenv("VOICESTUDIO_RESPONSE", "audio").strip().lower()
         self.audio_field = os.getenv("VOICESTUDIO_AUDIO_FIELD", "audio").strip()
         self.api_key = os.getenv("VOICESTUDIO_API_KEY", "").strip()
         self.api_key_header = os.getenv("VOICESTUDIO_API_KEY_HEADER", "Authorization").strip()

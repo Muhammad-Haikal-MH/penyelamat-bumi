@@ -1,8 +1,3 @@
-"""Compare risk-aware routes against shortest-path on random origin/destination pairs.
-
-Run from backend/:  python -m routing.evaluate_risk --area cianjur --event us7000ir9t
-"""
-
 from __future__ import annotations
 
 import argparse

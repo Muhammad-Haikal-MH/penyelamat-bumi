@@ -1,5 +1,3 @@
-"""Run before packaging the repository for MAGMA Hackathon submission."""
-
 from __future__ import annotations
 
 import argparse

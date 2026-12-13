@@ -1,11 +1,9 @@
-"""Audio clean-up that makes per-sentence neural TTS sound like one continuous take."""
-
 from __future__ import annotations
 
 import numpy as np
 
 TARGET_RMS_DBFS = -17.0
-PEAK_LIMIT = 0.89  # about -1 dBFS
+PEAK_LIMIT = 0.89
 
 
 def to_float(pcm16: bytes) -> np.ndarray:
@@ -17,7 +15,6 @@ def to_pcm16(samples: np.ndarray) -> bytes:
 
 
 def trim_silence(samples: np.ndarray, rate: int, threshold_db: float = -46.0, keep_ms: float = 45.0) -> np.ndarray:
-    """Cut leading/trailing near-silence but keep a short natural margin."""
     if samples.size == 0:
         return samples
     window = max(1, int(rate * 0.01))
@@ -46,7 +43,6 @@ def fade(samples: np.ndarray, rate: int, in_ms: float = 12.0, out_ms: float = 40
 
 
 def high_pass(samples: np.ndarray, rate: int, cutoff_hz: float = 70.0) -> np.ndarray:
-    """Remove DC and rumble with a smooth FFT ramp (fast, no phase-distorting recursion)."""
     if samples.size < 16:
         return samples
     spectrum = np.fft.rfft(samples)
@@ -57,7 +53,6 @@ def high_pass(samples: np.ndarray, rate: int, cutoff_hz: float = 70.0) -> np.nda
 
 
 def room_tone(rate: int, seconds: float, level_db: float = -64.0, seed: int = 7) -> np.ndarray:
-    """Very quiet, slightly low-passed noise so pauses are not dead digital silence."""
     count = int(rate * seconds)
     if count <= 0:
         return np.zeros(0, dtype=np.float32)
@@ -93,7 +88,6 @@ def normalize_loudness(samples: np.ndarray, target_dbfs: float = TARGET_RMS_DBFS
         return samples
     gain = 10 ** (target_dbfs / 20) / rms
     scaled = samples * min(gain, 8.0)
-    # Soft limiter: transparent below the knee, rounds peaks instead of clipping.
     knee = 0.7
     over = np.abs(scaled) > knee
     scaled[over] = np.sign(scaled[over]) * (knee + (PEAK_LIMIT - knee) * np.tanh((np.abs(scaled[over]) - knee) / (PEAK_LIMIT - knee)))
@@ -101,7 +95,6 @@ def normalize_loudness(samples: np.ndarray, target_dbfs: float = TARGET_RMS_DBFS
 
 
 def assemble(sentences: list[np.ndarray], pauses_s: list[float], rate: int) -> np.ndarray:
-    """Join polished sentences with room-tone pauses between them."""
     pieces: list[np.ndarray] = []
     for index, sentence in enumerate(sentences):
         pieces.append(fade(trim_silence(sentence, rate), rate))

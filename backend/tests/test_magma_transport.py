@@ -116,7 +116,7 @@ class MagmaTransportTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue((await transport.get_json("sample")).stale)
         with self.assertRaises(MagmaUnavailable):
             await transport.get_json("sample", {"page": "2"})
-        state.reserve_request(10, 100)  # tokenless public endpoints keep working, within the budget
+        state.reserve_request(10, 100)
 
     async def test_auth_reuses_persisted_token_without_login(self):
         calls = 0

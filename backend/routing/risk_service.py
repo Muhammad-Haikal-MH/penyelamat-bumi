@@ -1,5 +1,3 @@
-"""HTTP contract for the labelled SIMULATION of risk-aware post-earthquake routing."""
-
 from __future__ import annotations
 
 import asyncio

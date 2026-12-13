@@ -1,5 +1,3 @@
-"""Typed, audit-friendly hazard zone loaded from a reviewed local data package."""
-
 from dataclasses import dataclass
 from datetime import datetime
 

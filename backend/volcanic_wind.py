@@ -1,5 +1,3 @@
-"""Cached atmospheric wind profile for a selected volcano using Open-Meteo."""
-
 from __future__ import annotations
 
 import hashlib
@@ -85,7 +83,6 @@ async def get_volcanic_wind(lat: float, lng: float) -> dict:
 def _wind_vector(speed_kmh: float, direction_from_deg: float) -> tuple[float, float]:
     speed_ms = speed_kmh / 3.6
     direction = math.radians(direction_from_deg)
-    # Meteorological direction points to where the wind comes from.
     return -speed_ms * math.sin(direction), -speed_ms * math.cos(direction)
 
 
@@ -167,9 +164,8 @@ def _interpolate_wind_at_height(levels: list[dict], target_height_m: float) -> d
 
 
 async def get_semeru_historical_wind() -> dict:
-    """Fetch archived pressure-level winds at the user-specified Semeru event time."""
     lat, lng = -8.108, 112.92
-    event_time = datetime(2026, 7, 14, 13, 15, tzinfo=timezone.utc)  # 20:15 WIB
+    event_time = datetime(2026, 7, 14, 13, 15, tzinfo=timezone.utc)
     cache_key = "open-meteo-historical-semeru-20260714-2015-v1"
     state = get_transport().state
     cached = state.get_cache(cache_key)
@@ -262,7 +258,6 @@ PRESSURE_LEVELS = ((850, 1500), (700, 3000), (600, 4200), (500, 5600),
 
 
 async def _historical_hourly_at(lat: float, lng: float, event_time: datetime) -> tuple[dict, bool, str, float]:
-    """Fetch one cached model grid at the current trajectory position."""
     state = get_transport().state
     start_date = event_time.date().isoformat()
     end_date = (event_time + timedelta(days=1)).date().isoformat()
@@ -307,7 +302,6 @@ async def _historical_hourly_at(lat: float, lng: float, event_time: datetime) ->
 
 async def get_eruption_trajectory(lat: float, lng: float, elevation_m: float,
                                   plume_height_m: float, event_time: datetime) -> dict:
-    """Four-hour model-wind advection of a parcel at the reported plume top."""
     if (not all(math.isfinite(value) for value in (lat, lng, elevation_m, plume_height_m))
             or not (-90 <= lat <= 90 and -180 <= lng <= 180)
             or not (0 <= elevation_m <= 9000 and 0 < plume_height_m <= 20000)
@@ -331,7 +325,6 @@ async def get_eruption_trajectory(lat: float, lng: float, elevation_m: float,
             raise MagmaUnavailable("Pressure-level wind does not bracket the observed plume altitude")
         if grid_stale:
             stale = True
-        # One-hour explicit Euler advection. Re-sample the model at each new position.
         lat += wind["v_north_ms"] * 3600 / 111320
         lng += wind["u_east_ms"] * 3600 / (111320 * max(0.05, math.cos(math.radians(lat))))
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):

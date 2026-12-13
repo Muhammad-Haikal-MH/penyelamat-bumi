@@ -1,10 +1,3 @@
-"""Fail-closed loader for manually verified official hazard-zone packages.
-
-This catalog only checks packaged geometry, provenance metadata, and validity
-dates. A caller must separately verify that the matching official threat report
-is active before using a zone for live routing.
-"""
-
 import json
 import math
 import re
@@ -87,7 +80,6 @@ def _geometry(payload: object) -> Polygon | MultiPolygon:
 
 
 def hazard_status(zone: HazardZone, now: datetime) -> str:
-    """Return the temporal package status; this does not establish threat activity."""
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("now must have a timezone")
     if now < zone.valid_from:
@@ -98,7 +90,6 @@ def hazard_status(zone: HazardZone, now: datetime) -> str:
 
 
 def load_hazard_zone(zone_id: str, now: datetime) -> HazardZone | None:
-    """Load one reviewed zone or return None for any absent/invalid/stale package."""
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("now must have a timezone")
     if not isinstance(zone_id, str) or not _ZONE_ID.fullmatch(zone_id):

@@ -1,9 +1,3 @@
-"""Manual Chrome DevTools smoke check for the local SuaraBumi map.
-
-Requires websocket-client and Chrome started with --remote-debugging-port=9224.
-Runs only against localhost; does not call MAGMA directly.
-"""
-
 import base64
 import json
 import tempfile

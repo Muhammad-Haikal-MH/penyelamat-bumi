@@ -1,4 +1,3 @@
-"""Lexicographic pedestrian route search to the first mapped zone exit."""
 from __future__ import annotations
 
 import heapq
@@ -35,7 +34,6 @@ def find_exit_route(network: RoadNetwork, zone: HazardZone, origin_node: int) ->
     origin_m=Point((origin[0]-cx)*sx,(origin[1]-cy)*sy)
     if not target_zone.covers(origin_m):
         return ExitRouteResult("outside_zone")
-    # State tracks whether any portion of the route has already left the hazard.
     start=(origin_node,False)
     best={start:(0.0,0.0)}; previous={}; queue=[(0.0,0.0,0,origin_node,False)]
     counter=itertools.count(1); end=None; visited=0
@@ -55,7 +53,6 @@ def find_exit_route(network: RoadNetwork, zone: HazardZone, origin_node: int) ->
             edge_line=LineString([((x-cx)*sx,(y-cy)*sy) for x,y in edge.geometry])
             edge_outside=not target_zone.covers(edge_line.interpolate(0.5,normalized=True))
             next_left=left or edge_outside
-            # If a route has left, only traverse fully outside edges; no re-entry.
             if left and edge_exposure > 0: continue
             target_point=network.nodes[edge.target]
             target_outside=not target_zone.covers(Point((target_point[0]-cx)*sx,(target_point[1]-cy)*sy))

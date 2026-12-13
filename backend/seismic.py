@@ -1,5 +1,3 @@
-"""Parse MAGMA VAR earthquake descriptions into daily event counts per type."""
-
 from __future__ import annotations
 
 import re
@@ -38,7 +36,6 @@ def classify(label: str) -> str:
 
 
 def parse_counts(descriptions: Iterable[str] | str | None) -> dict[str, int]:
-    """Return {event_type: count} from MAGMA `gempa.deskripsi` lines."""
     if descriptions is None:
         return {}
     lines = [descriptions] if isinstance(descriptions, str) else list(descriptions)

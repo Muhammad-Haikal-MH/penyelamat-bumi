@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tts"))
-from audio_polish import assemble, crossfade_join, fade, high_pass, normalize_loudness, room_tone, trim_silence  # noqa: E402
+from audio_polish import assemble, crossfade_join, fade, high_pass, normalize_loudness, room_tone, trim_silence
 
 RATE = 22050
 

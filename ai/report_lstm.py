@@ -1,5 +1,3 @@
-"""Render docs/evaluasi-lstm.md from ai/artifacts/metrics.json so the numbers always match the model."""
-
 from __future__ import annotations
 
 import json

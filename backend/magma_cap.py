@@ -1,5 +1,3 @@
-"""Backend-only reader for the documented public MAGMA CAP Atom feed."""
-
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -105,7 +103,6 @@ def parse_cap_ven(content: bytes) -> dict:
 
 
 async def get_cap_ven(identifier: str) -> dict:
-    # Fixed documented route; the caller may only supply a UUID path segment.
     normalized_id = str(UUID(identifier))
     transport = get_transport()
     state = transport.state

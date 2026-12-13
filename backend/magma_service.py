@@ -1,5 +1,3 @@
-"""Verified MAGMA endpoint registry and backend-only access."""
-
 from __future__ import annotations
 
 import os
@@ -14,7 +12,6 @@ from magma_transport import EndpointSpec, MagmaTransport, MagmaUnavailable
 
 MAGMA_BASE_URL = "https://vsi.esdm.go.id/data"
 
-# Paths and query parameters verified against the supplied public Postman collection.
 ENDPOINTS = {
     "volcanoes": EndpointSpec("/api/v2/volcano/list", frozenset(), 1800, 3600),
     "status_levels": EndpointSpec("/api/v2/volcano/list/status-date", frozenset(), 900, 3600),

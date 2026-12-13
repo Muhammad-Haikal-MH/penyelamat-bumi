@@ -1,10 +1,3 @@
-"""Shared, persistent MAGMA token, cache, and quota state.
-
-No upstream URL or response shape is assumed here. State lives in PostgreSQL
-(`DATABASE_URL`), so every worker or host sharing that database shares the
-token, cache, and quota counters.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -107,7 +100,6 @@ class MagmaState:
             raise RuntimeError("Stored MAGMA token cannot be decrypted") from exc
 
     def reserve_login(self, now: float | None = None) -> None:
-        """Atomically enforce at most one login attempt in a rolling hour."""
         now = time.time() if now is None else now
         with self._connect() as db, db.transaction():
             row = db.execute("SELECT last_login_at FROM auth WHERE id=1 FOR UPDATE").fetchone()
@@ -119,7 +111,6 @@ class MagmaState:
         if self.cipher is None or not token:
             raise ValueError("MAGMA credentials and a nonempty token are required")
         if expires_at is not None:
-            # MAGMA may serialize expired_at as "YYYY-MM-DD 00:00:00"; store the calendar day only.
             expires_at = date.fromisoformat(expires_at[:10]).isoformat()
         encrypted = self.cipher.encrypt(token.encode("utf-8"))
         with self._connect() as db:
@@ -130,7 +121,6 @@ class MagmaState:
             db.execute("UPDATE auth SET token=NULL, expires_at=NULL WHERE id=1")
 
     def reserve_request(self, per_minute: int, per_day: int, now: float | None = None) -> None:
-        """Reserve one request in a rolling minute and the current UTC day."""
         if per_minute < 1 or per_day < 1:
             raise ValueError("Verified positive MAGMA quotas are required")
         now = time.time() if now is None else now

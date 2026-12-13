@@ -1,5 +1,3 @@
-"""MAGMA stakeholder login and persistent bearer-token reuse."""
-
 from __future__ import annotations
 
 import asyncio
@@ -67,7 +65,6 @@ class MagmaAuth:
                 logger.warning("MAGMA login timed out; retry blocked for one hour")
                 raise MagmaAuthError("MAGMA login timed out; retry blocked for one hour") from None
             except httpx.HTTPError:
-                # httpx errors can contain the login URL, including secret_key.
                 logger.warning("MAGMA login network error; retry blocked for one hour")
                 raise MagmaAuthError("MAGMA login network error; retry blocked for one hour") from None
             except ValueError as exc:

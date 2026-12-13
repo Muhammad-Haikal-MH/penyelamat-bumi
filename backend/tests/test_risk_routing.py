@@ -7,7 +7,6 @@ def edge(eid, a, b, length, mmi, highway="secondary", bridge=False, oneway=0):
     return RiskEdge(eid, a, b, length, highway, bridge, False, oneway, mmi)
 
 
-# 1 --- 2 --- 4 is short but crosses MMI 8; 1 --- 3 --- 4 is longer with MMI 6.
 NODES = {1: (107.00, -6.80), 2: (107.01, -6.80), 3: (107.01, -6.82), 4: (107.02, -6.80)}
 EDGES = [
     edge(1, 1, 2, 1000, 8.0), edge(2, 2, 4, 1000, 8.0),

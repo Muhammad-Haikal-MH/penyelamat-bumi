@@ -1,5 +1,3 @@
-"""Experimental eruption / pyroclastic-flow probability outlook served from the trained logistic models."""
-
 from __future__ import annotations
 
 import asyncio

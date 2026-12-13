@@ -1,10 +1,3 @@
-"""Train a Poisson LSTM that forecasts next-day volcanic earthquake counts.
-
-Data: `seismic_daily` in PostgreSQL (MAGMA VAR daily reports). Split is strictly
-chronological. Weights are exported as .npz so the backend can run inference
-with numpy only.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -23,7 +16,7 @@ from torch import nn
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-from lstm_numpy import LstmModel, count_interval  # noqa: E402
+from lstm_numpy import LstmModel, count_interval
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"

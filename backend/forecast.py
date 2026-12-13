@@ -1,10 +1,3 @@
-"""Experimental next-day volcanic earthquake count forecast (Poisson LSTM, numpy inference).
-
-The model is trained offline by ai/train_lstm.py. This module never changes or
-reinterprets any official MAGMA status; it only exposes a clearly labelled
-model forecast next to the official daily counts.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -39,7 +32,6 @@ _refreshed: dict[str, float] = {}
 
 
 def load_model() -> tuple[LstmModel, dict] | None:
-    """Load the trained model; reload automatically when the artifact files change."""
     try:
         stamp = max((ARTIFACT_DIR / name).stat().st_mtime for name in ("lstm_poisson.npz", "lstm_config.json", "metrics.json"))
     except OSError:
@@ -78,7 +70,6 @@ WHERE EXCLUDED.notice_number >= seismic_daily.notice_number
 
 
 async def refresh_recent(code: str, days: int) -> None:
-    """Pull the latest daily reports through the backend transport (cache and quota apply)."""
     now = time.time()
     with _lock:
         if now - _refreshed.get(code, 0) < REFRESH_EVERY_S:

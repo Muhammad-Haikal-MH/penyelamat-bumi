@@ -1,5 +1,3 @@
-"""Backend-only reader for verified public MAGMA geospatial endpoints."""
-
 from __future__ import annotations
 
 import hashlib
@@ -26,7 +24,6 @@ async def get_my_location(
     timeout_seconds: float | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> dict:
-    """Query PVMBG Geohazard Location Awareness for validated coordinates with PostgreSQL caching."""
     if not (math.isfinite(lat) and math.isfinite(lng)) or not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
         raise ValueError("Koordinat tidak valid")
 
@@ -47,7 +44,6 @@ async def get_my_location(
         try:
             url = MAGMA_BASE_URL + "/api/public/geohazard/my-location"
             params = {"lat": lat_q, "lng": lng_q}
-            # The upstream occasionally stalls; several short attempts beat one long wait. Each attempt counts toward the budget.
             attempt_timeout = min(timeout_seconds, ATTEMPT_TIMEOUT_SECONDS)
             for attempt in range(ATTEMPTS):
                 state.reserve_request(per_minute, per_day)

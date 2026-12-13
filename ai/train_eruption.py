@@ -1,11 +1,3 @@
-"""Train experimental weekly-outlook models from MAGMA VAR daily counts.
-
-For every event type (erupsi, awan_panas, guguran, hembusan, tremor, banjir) and horizon N in {1,3,7,14,30} it fits a logistic
-regression: P(event recorded within the next N days). Evaluation is strictly chronological
-and compared with climatology and a gradient-boosting comparator. Weights are exported as
-JSON so the backend can run inference with numpy only.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,7 +19,7 @@ from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
-from eruption_model import (CHANNELS, EVENT_TARGETS, FEATURE_NAMES, HORIZONS, MIN_HISTORY, SEISMIC_HORIZON,  # noqa: E402
+from eruption_model import (CHANNELS, EVENT_TARGETS, FEATURE_NAMES, HORIZONS, MIN_HISTORY, SEISMIC_HORIZON,
                             TreeEnsemble, day_vector, features, horizon_label)
 
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -71,7 +63,6 @@ def cached_features(code: str, matrix: np.ndarray, t: int) -> np.ndarray:
 
 
 def build(series, target: str, horizon: int, lo: date, hi: date):
-    """Samples with t in [lo, hi] whose whole label window is observed."""
     col = EVENT_TARGETS[target]
     X, y, meta = [], [], []
     for code, (dates, matrix) in series.items():
@@ -120,7 +111,6 @@ def reliability(y, p, bins=(0, 0.05, 0.2, 0.4, 0.6, 0.8, 1.0001)):
 
 
 def export_trees(model: HistGradientBoostingRegressor) -> dict:
-    """Plain-array copy of the fitted trees so the backend can predict with numpy only."""
     trees = []
     for stage in model._predictors:
         nodes = stage[0].nodes
@@ -144,7 +134,6 @@ def poisson_deviance(y, mu) -> float:
 
 
 def build_seismic(series, lo: date, hi: date):
-    """Samples whose next SEISMIC_HORIZON days of total volcanic quakes are all observed."""
     X, y, base7, codes = [], [], [], []
     for code, (dates, matrix) in series.items():
         for t in range(MIN_HISTORY, len(dates) - SEISMIC_HORIZON):
@@ -162,7 +151,6 @@ def build_seismic(series, lo: date, hi: date):
 
 
 def train_seismic_week(series, test_start: date) -> tuple[dict, dict]:
-    """Gradient-boosted Poisson model for the mean daily volcanic quake count over the next 7 days."""
     far_past = date(2000, 1, 1)
     cutoff = test_start - timedelta(days=SEISMIC_HORIZON + 1)
     Xtr, ytr, _, _ = build_seismic(series, far_past, cutoff)
@@ -187,7 +175,6 @@ def train_seismic_week(series, test_start: date) -> tuple[dict, dict]:
         evaluation["model"]["poisson_deviance"] < evaluation["mean7"]["poisson_deviance"]
         and evaluation["model"]["mae"] <= evaluation["mean7"]["mae"]
         and total > 0 and wins / total >= 0.6)
-    # Final model: refit on every labelled day, then prove the numpy replay matches scikit-learn.
     Xall, yall, _, _ = build_seismic(series, far_past, date(2100, 1, 1))
     final = HistGradientBoostingRegressor(**params).fit(Xall, yall)
     exported = export_trees(final)
@@ -285,7 +272,6 @@ def main() -> None:
                 f"AUC logit={res['logistic']['auc'] if res['logistic']['auc'] is None else round(res['logistic']['auc'], 3)}  "
                 f"uji n={res['logistic']['n']} positif={res['logistic']['positives']}  ({time.time() - t0:.0f} dtk)")
 
-            # Final model: refit on every labelled day.
             Xall, yall, mall = build(sub, target, horizon, far_past, date(2100, 1, 1))
             sc, lr = fit(Xall, yall, best_c)
             spec["targets"][target]["models"][str(horizon)] = {

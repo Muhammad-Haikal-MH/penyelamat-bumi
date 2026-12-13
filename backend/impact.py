@@ -1,5 +1,3 @@
-"""Resolve official BMKG felt intensities to licensed administrative point data."""
-
 from __future__ import annotations
 
 import json
@@ -29,7 +27,6 @@ def _match_place(name: str) -> dict | None:
         return exact[0]
     if exact:
         return None
-    # BMKG frequently omits the Kabupaten/Kota prefix. Accept only unique names.
     bare = [place for place in _PLACES if re.sub(r"^(kabupaten|kota) ", "", _normalize(place["name"])) == needle]
     return bare[0] if len(bare) == 1 else None
 

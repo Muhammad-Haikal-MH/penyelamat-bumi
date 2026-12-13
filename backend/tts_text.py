@@ -1,5 +1,3 @@
-"""Indonesian text normalisation for speech: numbers, units, dates, times and acronyms."""
-
 from __future__ import annotations
 
 import re
@@ -63,7 +61,6 @@ def _decimal_words(whole: str, frac: str) -> str:
 
 
 def _number(token: str) -> str:
-    """Handle 1.320 (thousands, Indonesian) and 5,6 (decimal comma)."""
     if "," in token:
         whole, frac = token.split(",", 1)
         return _decimal_words(whole.replace(".", ""), frac)

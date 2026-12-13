@@ -1,5 +1,3 @@
-"""Internal API entry point. MAGMA data routes require verified documentation."""
-
 from __future__ import annotations
 
 import asyncio
@@ -485,5 +483,4 @@ async def cap_eruptions(identifier: str) -> dict:
 
 _static_dir = os.getenv("STATIC_DIR", "").strip()
 if _static_dir and Path(_static_dir).is_dir():
-    # Mounted last so every /api route above takes precedence.
     app.mount("/", StaticFiles(directory=_static_dir, html=True), name="site")

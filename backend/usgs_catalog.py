@@ -1,5 +1,3 @@
-"""Bounded, cached USGS FDSN earthquake catalog around a selected map point."""
-
 from __future__ import annotations
 
 import hashlib

@@ -1,10 +1,3 @@
-"""Local text-to-speech service for SuaraBumi using the Piper Indonesian voice.
-
-Runs on loopback only. POST /tts {"text": "..."} returns audio/wav.
-Voice model: rhasspy/piper-voices id_ID-news_tts-medium. Its training data is
-CC BY-NC-SA 4.0 (non-commercial); see docs/panduan-voicestudio.md before reuse.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -20,10 +13,10 @@ from pathlib import Path
 import warnings
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
-import numpy as np  # noqa: E402
-from piper import PiperVoice, SynthesisConfig  # noqa: E402
+import numpy as np
+from piper import PiperVoice, SynthesisConfig
 
-from audio_polish import assemble, to_float, to_pcm16  # noqa: E402
+from audio_polish import assemble, to_float, to_pcm16
 
 MAX_BODY = 8 * 1024
 MAX_CHARS = 1600
