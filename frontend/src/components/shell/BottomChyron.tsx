@@ -53,7 +53,7 @@ export default function BottomChyron() {
         </p>
       </div>
 
-      <span className="hidden sm:inline text-[10px] text-slate-400">Data resmi • bukan kanal peringatan resmi</span>
+      <span className="hidden sm:inline text-[10px] text-slate-400">Data rekomendasi saja • bukan kanal peringatan resmi</span>
     </footer>
   );
 }

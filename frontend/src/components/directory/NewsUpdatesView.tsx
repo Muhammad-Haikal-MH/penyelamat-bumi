@@ -268,7 +268,11 @@ export default function NewsUpdatesView({
           const rawTime = r.laporan_terakhir?.tanggal ?? null;
           const timeMeta = extractReportDateAndWibPeriod(rawTime);
           const volcano = volcanoByCode.get(code);
+          const localSeismicArchive = canUseVolcanoBackendFilter && reportsFilterEnv?.archive_kind === "seismic_daily";
+          const varEnvelope = canUseVolcanoBackendFilter ? reportsFilterEnv : reportsEnv;
           const statusLevel = r.gunung_api?.status ?? volcano?.ga_status ?? 1;
+          const statusLabel = localSeismicArchive ? "Arsip kegempaan 24 jam" : `Level ${statusLevel} (${getLevelLabel(statusLevel)})`;
+          const archiveLabel = varEnvelope?.stale ? `Arsip MAGMA Indonesia, PVMBG · diambil ${formatWibDateTime(varEnvelope.fetched_at)} · bukan data terkini atau kanal peringatan resmi.` : null;
           const visualDesc = stripHtmlToText(r.laporan_terakhir?.visual?.deskripsi ?? "");
           const klimatologi = stripHtmlToText(r.laporan_terakhir?.klimatologi?.deskripsi ?? "");
           const rekomendasi = stripHtmlToText(r.laporan_terakhir?.rekomendasi ?? "");
@@ -279,7 +283,9 @@ export default function NewsUpdatesView({
             quakeLines[0] ||
             "Laporan aktivitas gunung api resmi dari MAGMA Indonesia.";
 
-          const broadcastSentences = volcano
+          const broadcastSentences = archiveLabel
+            ? [archiveLabel, summary]
+            : volcano
             ? buildOfficialVolcanoBroadcast(volcano, r)
             : [
                 `Laporan aktivitas Gunung ${r.gunung_api?.nama ?? code}, Level ${statusLevel} ${getLevelLabel(statusLevel)}.`,
@@ -299,17 +305,18 @@ export default function NewsUpdatesView({
               : `Pos Pengamatan Gunung ${r.gunung_api?.nama ?? code} (VAR)`,
             timestampLabel: `Diperbarui pada ${timeMeta.timeLabel}`,
             title: `Gunung Api ${r.gunung_api?.nama ?? code}`,
-            badgeText: `Level ${statusLevel} (${getLevelLabel(statusLevel)})`,
-            badgeClass: levelBadgeClass(statusLevel),
+            badgeText: varEnvelope?.stale ? `Arsip · ${statusLabel}` : statusLabel,
+            badgeClass: varEnvelope?.stale ? "bg-amber-100 text-amber-950" : levelBadgeClass(statusLevel),
             summary,
             detailLines: [
+              archiveLabel ?? "",
               visualDesc ? `Visual: ${visualDesc}` : "",
               klimatologi ? `Klimatologi: ${klimatologi}` : "",
               ...quakeLines.slice(0, 3).map((q) => `Kegempaan: ${q}`),
               rekomendasi ? `Rekomendasi PVMBG: ${rekomendasi}` : "",
             ].filter(Boolean),
             broadcastHeading: `Gunung Api ${r.gunung_api?.nama ?? code}`,
-            broadcastSub: `Level ${statusLevel} (${getLevelLabel(statusLevel)}) • VAR MAGMA`,
+            broadcastSub: `${statusLabel} • VAR MAGMA`,
             broadcastSentences,
             mapAction: volcano
               ? {
@@ -671,9 +678,9 @@ export default function NewsUpdatesView({
   };
 
   return (
-    <div className="space-y-4 lg:h-full lg:flex lg:flex-col lg:min-h-0 lg:space-y-3">
-      {/* 1. Segmented Tabs + Single Attribution Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5 shrink-0">
+    <div className="space-y-4">
+      {/* 1. Segmented Tabs + Single Official Attribution Banner */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -726,23 +733,23 @@ export default function NewsUpdatesView({
           <p>
             Sumber: <strong className="text-slate-900">MAGMA Indonesia, PVMBG</strong> •{" "}
             {anyStale
-              ? "Data lama (arsip cache)"
+              ? "Status: Data lama (arsip cache)"
               : latestFetchedAt
                 ? `Diperbarui ${formatWibDateTime(latestFetchedAt)}`
-                : "Menyinkronkan data..."}
+                : "Menunggu sinkronisasi backend"}
           </p>
           <p className="text-slate-600">
-            Bukan kanal peringatan resmi PVMBG.
+            SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG.
           </p>
         </div>
       </div>
 
-      {/* 2. 2-Column Layout: Sticky Left Filter + Scrollable Middle Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-4 items-start lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* 2. MAGMA-style 2-Column Layout: Sticky Left Filter + Right Chronological Timeline */}
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-5 items-start">
         {/* Left Sticky Filter Card */}
         <aside
           aria-label="Filter Data Laporan"
-          className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3.5 lg:max-h-full lg:overflow-y-auto"
+          className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:sticky lg:top-4"
         >
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
             <Filter className="w-4 h-4 text-[#c2410c]" />
@@ -991,14 +998,11 @@ export default function NewsUpdatesView({
           </div>
         </aside>
 
-        {/* Right Chronological Timeline (Scrollable Area Only on Desktop) */}
-        <section
-          aria-label="Linimasa Laporan"
-          className="space-y-5 lg:h-full lg:overflow-y-auto lg:pr-1.5 lg:pb-4"
-        >
+        {/* Right Chronological Timeline */}
+        <section aria-label="Linimasa Laporan Resmi" className="space-y-5">
           {isFetchingActive && timelineItems.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">
-              Memuat data laporan...
+              Memuat data laporan resmi MAGMA Indonesia...
             </div>
           ) : groupedTimeline.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
@@ -1075,11 +1079,26 @@ export default function NewsUpdatesView({
                         {/* Action Row */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                           <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onSelectPresenterScript(
+                                  item.broadcastHeading,
+                                  item.broadcastSub,
+                                  item.broadcastSentences
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
+                            >
+                              <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
+                              <span>Bacakan</span>
+                            </button>
+
                             {item.mapAction && (
                               <button
                                 type="button"
                                 onClick={item.mapAction.onClick}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141920] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141920] hover:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer"
                               >
                                 <MapPin className="w-3.5 h-3.5" />
                                 <span>{item.mapAction.label}</span>

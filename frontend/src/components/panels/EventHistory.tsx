@@ -141,12 +141,14 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
   const reports = useQuery({
     queryKey: ["magma", "var-history", code, startDate, endDate, reportPage],
     queryFn: () => getMagmaVolcanoHistory<MagmaVarReport>("reports", code!, startDate, endDate, reportPage),
-    enabled: kind === "volcano" && Boolean(code) && validRange, staleTime: 900_000, retry: false,
+    enabled: kind === "volcano" && Boolean(code) && validRange,
+    networkMode: "always", staleTime: 900_000, refetchInterval: 900_000, refetchOnReconnect: "always", retry: false,
   });
   const eruptions = useQuery({
     queryKey: ["magma", "ven-history", code, startDate, endDate, eruptionPage],
     queryFn: () => getMagmaVolcanoHistory<MagmaVen>("eruptions", code!, startDate, endDate, eruptionPage),
-    enabled: kind === "volcano" && Boolean(code) && validRange, staleTime: 900_000, retry: false,
+    enabled: kind === "volcano" && Boolean(code) && validRange,
+    networkMode: "always", staleTime: 900_000, refetchInterval: 900_000, refetchOnReconnect: "always", retry: false,
   });
   const usgs = useQuery({
     queryKey: ["usgs", "earthquake-history", latitude, longitude, year, shakemapOnly, usgsPage],
@@ -195,9 +197,9 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
       </div>
       {!validRange && <p className="text-xs text-amber-900">Rentang tanggal harus berurutan, sebelum hari ini UTC, dan paling lama 366 hari.</p>}
       <p className="text-[11px] text-slate-600">Filter riwayat MAGMA menerima tanggal sebelum hari ini UTC. Kejadian baru tersedia melalui feed terkini.</p>
-      <p className="text-xs text-slate-600">MAGMA Indonesia, PVMBG · {startDate} sampai {endDate}. SuaraBumi bukan kanal peringatan resmi PVMBG. Riwayat tersedia sesuai cakupan API.</p>
+      <p className="text-xs text-slate-600">MAGMA Indonesia, PVMBG · {startDate} sampai {endDate}. SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG. Riwayat tersedia sesuai cakupan API.</p>
       <div className="space-y-2"><h3 className="text-xs font-extrabold">Kegempaan vulkanik (laporan VAR)</h3>
-        {reports.data && <p className="text-[11px] text-slate-600">Diambil {formatDate(reports.data.fetched_at)} · {reports.data.stale ? "Data lama/arsip" : "Cache aktif"}</p>}
+        {reports.data && <p className="text-[11px] text-slate-600">Diambil {formatDate(reports.data.fetched_at)} · {reports.data.archive_kind === "seismic_daily" ? "Arsip lokal kegempaan 24 jam. Cakupan bisa tidak lengkap." : reports.data.stale ? "Data lama/arsip" : "Cache aktif"}</p>}
         {reports.isPending ? <p className="text-xs">Memuat riwayat…</p> : reports.isError ? <p className="text-xs text-amber-900">Riwayat VAR sedang tidak tersedia dari backend.</p> : reportRows.length === 0 ? <p className="text-xs text-slate-600">Tidak ada laporan dalam rentang ini.</p> :
           reportRows.slice(0, reportLimit).map((report, index) => <article key={`${report.laporan_terakhir.noticenumber ?? index}`} className="rounded-lg bg-slate-50 p-3 text-xs space-y-1">
             <p className="font-bold">{formatDate(report.laporan_terakhir.tanggal)}</p>
@@ -266,7 +268,7 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
         {usgs.data.data.count_returned >= usgs.data.data.limit && <p className="text-xs text-amber-900">Batas {usgs.data.data.limit} kejadian tercapai; hasil tahun ini mungkin belum lengkap.</p>}
       </> : <p className="text-xs text-amber-900">Katalog USGS tidak dapat dihubungi dari backend. Feed BMKG terbatas ditampilkan di bawah sebagai cadangan.</p>}
       <p className="text-xs text-slate-600">BMKG · masing-masing 15 entri terbaru/dirasakan dalam {NEARBY_KM} km. Gambar ShakeMap hanya untuk entri yang menyediakannya.</p>
-      {(recent.data || felt.data) && <p className="text-[11px] text-slate-600">Diambil {formatDate(recent.data?.fetched_at ?? felt.data?.fetched_at)} · {recent.data?.stale || felt.data?.stale ? "Data lama/arsip" : "Cache aktif"} · SuaraBumi bukan kanal peringatan resmi BMKG atau PVMBG.</p>}
+      {(recent.data || felt.data) && <p className="text-[11px] text-slate-600">Diambil {formatDate(recent.data?.fetched_at ?? felt.data?.fetched_at)} · {recent.data?.stale || felt.data?.stale ? "Data lama/arsip" : "Cache aktif"} · SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi BMKG atau PVMBG.</p>}
       {recent.isPending || felt.isPending ? <p className="text-xs">Memuat riwayat…</p> : recent.isError && felt.isError ? <p className="text-xs text-amber-900">Feed BMKG sedang tidak tersedia.</p> : nearby.length === 0 ? <p className="text-xs text-slate-600">Tidak ada kejadian sekitar titik ini dalam feed yang tersedia.</p> : nearby.slice(0, 10).map((q) => <QuakeRow key={q.id} quake={q} />)}
     </>}
   </section>;

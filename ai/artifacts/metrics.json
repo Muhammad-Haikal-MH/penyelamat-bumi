@@ -1,0 +1,1284 @@
+{
+ "trained_at": "2026-12-13T13:13:08.157158+00:00",
+ "window_days": 14,
+ "evaluation_history_days": 14,
+ "hidden": 32,
+ "channels": [
+  "total",
+  "eruptive",
+  "hembusan",
+  "vulkanik",
+  "lp_hybrid",
+  "tremor"
+ ],
+ "split": {
+  "val_start": "2026-08-01",
+  "test_start": "2026-10-01"
+ },
+ "volcanoes": [
+  "AGU",
+  "AMB",
+  "AWU",
+  "BAN",
+  "BAT",
+  "BOL",
+  "BRO",
+  "CER",
+  "COL",
+  "DEM",
+  "DIE",
+  "DUK",
+  "EBU",
+  "EGO",
+  "GAL",
+  "GED",
+  "GMK",
+  "GML",
+  "GUN",
+  "HOB",
+  "IBU",
+  "IJE",
+  "IYA",
+  "KAB",
+  "KAR",
+  "KER",
+  "KIE",
+  "KLD",
+  "KLM",
+  "KRA",
+  "LAM",
+  "LER",
+  "LEW",
+  "LIK",
+  "LOK",
+  "LWK",
+  "LWP",
+  "MAH",
+  "MAR",
+  "MER",
+  "PAP",
+  "PEU",
+  "RAN",
+  "RAU",
+  "RIE",
+  "RIN",
+  "ROK",
+  "RUA",
+  "SAL",
+  "SAN",
+  "SBG",
+  "SEU",
+  "SIN",
+  "SIR",
+  "SLA",
+  "SMR",
+  "SOP",
+  "SOR",
+  "SUN",
+  "TAL",
+  "TAM",
+  "TAN",
+  "TEL",
+  "TGK",
+  "TPR",
+  "WEL",
+  "WER",
+  "WUR"
+ ],
+ "sizes": {
+  "train": 41131,
+  "val": 3805,
+  "test": 4578
+ },
+ "test": {
+  "lstm": {
+   "mae": 4.985867023468018,
+   "poisson_deviance": 3.617096185684204,
+   "n": 4578
+  },
+  "persistence": {
+   "mae": 5.570991516113281,
+   "poisson_deviance": 4.373841285705566,
+   "n": 4578
+  },
+  "mean7": {
+   "mae": 5.442379951477051,
+   "poisson_deviance": 4.357242584228516,
+   "n": 4578
+  },
+  "interval80_coverage": 0.916775884665793,
+  "interval80_coverage_poisson": 0.7907383136740935,
+  "dispersion": 8.757821083068848
+ },
+ "seeds": [
+  {
+   "seed": 0,
+   "val_deviance": 4.660485744476318,
+   "test": {
+    "mae": 4.985867023468018,
+    "poisson_deviance": 3.617096185684204,
+    "n": 4578
+   }
+  },
+  {
+   "seed": 1,
+   "val_deviance": 4.723617076873779,
+   "test": {
+    "mae": 5.1255083084106445,
+    "poisson_deviance": 3.6791739463806152,
+    "n": 4578
+   }
+  },
+  {
+   "seed": 2,
+   "val_deviance": 4.673097610473633,
+   "test": {
+    "mae": 5.039041042327881,
+    "poisson_deviance": 3.6413168907165527,
+    "n": 4578
+   }
+  }
+ ],
+ "per_volcano": {
+  "AGU": {
+   "lstm": {
+    "mae": 0.43964439630508423,
+    "poisson_deviance": 0.8658962845802307,
+    "n": 72
+   },
+   "persistence": {
+    "mae": 0.6458333134651184,
+    "poisson_deviance": 1.176748514175415,
+    "n": 72
+   },
+   "mean7": {
+    "mae": 0.5307539701461792,
+    "poisson_deviance": 0.94032222032547,
+    "n": 72
+   }
+  },
+  "AMB": {
+   "lstm": {
+    "mae": 0.682379961013794,
+    "poisson_deviance": 1.1949540376663208,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.7054794430732727,
+    "poisson_deviance": 1.1730867624282837,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.6888453960418701,
+    "poisson_deviance": 1.174774408340454,
+    "n": 73
+   }
+  },
+  "AWU": {
+   "lstm": {
+    "mae": 15.780399322509766,
+    "poisson_deviance": 25.18259048461914,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 19.6849308013916,
+    "poisson_deviance": 22.63349723815918,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 21.71820068359375,
+    "poisson_deviance": 38.96448516845703,
+    "n": 73
+   }
+  },
+  "BAN": {
+   "lstm": {
+    "mae": 4.248530387878418,
+    "poisson_deviance": 7.837427139282227,
+    "n": 67
+   },
+   "persistence": {
+    "mae": 4.656716346740723,
+    "poisson_deviance": 6.981614589691162,
+    "n": 67
+   },
+   "mean7": {
+    "mae": 5.486141204833984,
+    "poisson_deviance": 10.696788787841797,
+    "n": 67
+   }
+  },
+  "BAT": {
+   "lstm": {
+    "mae": 0.30786290764808655,
+    "poisson_deviance": 0.7365838885307312,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5821917653083801,
+    "poisson_deviance": 1.1014811992645264,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5273972749710083,
+    "poisson_deviance": 0.9834851622581482,
+    "n": 73
+   }
+  },
+  "BOL": {
+   "lstm": {
+    "mae": 0.608794093132019,
+    "poisson_deviance": 1.1213042736053467,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.698630154132843,
+    "poisson_deviance": 1.2247660160064697,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.6272015571594238,
+    "poisson_deviance": 1.0610355138778687,
+    "n": 73
+   }
+  },
+  "BRO": {
+   "lstm": {
+    "mae": 4.16779088973999,
+    "poisson_deviance": 3.2536087036132812,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 4.949999809265137,
+    "poisson_deviance": 4.5773701667785645,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 4.614285945892334,
+    "poisson_deviance": 3.2903671264648438,
+    "n": 60
+   }
+  },
+  "CER": {
+   "lstm": {
+    "mae": 0.910158634185791,
+    "poisson_deviance": 1.045969009399414,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.0068492889404297,
+    "poisson_deviance": 1.2986596822738647,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.9579256772994995,
+    "poisson_deviance": 1.1218876838684082,
+    "n": 73
+   }
+  },
+  "COL": {
+   "lstm": {
+    "mae": 0.8519269227981567,
+    "poisson_deviance": 1.4913372993469238,
+    "n": 45
+   },
+   "persistence": {
+    "mae": 1.0333333015441895,
+    "poisson_deviance": 1.754792332649231,
+    "n": 45
+   },
+   "mean7": {
+    "mae": 0.952380895614624,
+    "poisson_deviance": 1.5582133531570435,
+    "n": 45
+   }
+  },
+  "DEM": {
+   "lstm": {
+    "mae": 0.36905544996261597,
+    "poisson_deviance": 0.21413418650627136,
+    "n": 72
+   },
+   "persistence": {
+    "mae": 0.25,
+    "poisson_deviance": 0.2750968933105469,
+    "n": 72
+   },
+   "mean7": {
+    "mae": 0.2757936716079712,
+    "poisson_deviance": 0.20689290761947632,
+    "n": 72
+   }
+  },
+  "DIE": {
+   "lstm": {
+    "mae": 0.9209502339363098,
+    "poisson_deviance": 1.4181925058364868,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 1.100000023841858,
+    "poisson_deviance": 1.8391894102096558,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 0.8952381014823914,
+    "poisson_deviance": 1.3905549049377441,
+    "n": 60
+   }
+  },
+  "DUK": {
+   "lstm": {
+    "mae": 7.161187171936035,
+    "poisson_deviance": 7.03799295425415,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 5.061643600463867,
+    "poisson_deviance": 7.215136528015137,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 11.825830459594727,
+    "poisson_deviance": 14.870043754577637,
+    "n": 73
+   }
+  },
+  "EBU": {
+   "lstm": {
+    "mae": 2.7095980644226074,
+    "poisson_deviance": 4.464502811431885,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 2.8561644554138184,
+    "poisson_deviance": 4.647880554199219,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 2.9765164852142334,
+    "poisson_deviance": 4.748274326324463,
+    "n": 73
+   }
+  },
+  "EGO": {
+   "lstm": {
+    "mae": 1.1965264081954956,
+    "poisson_deviance": 1.4629963636398315,
+    "n": 57
+   },
+   "persistence": {
+    "mae": 1.3684210777282715,
+    "poisson_deviance": 2.137162685394287,
+    "n": 57
+   },
+   "mean7": {
+    "mae": 1.1616541147232056,
+    "poisson_deviance": 1.5383516550064087,
+    "n": 57
+   }
+  },
+  "GAL": {
+   "lstm": {
+    "mae": 0.1764407455921173,
+    "poisson_deviance": 0.375442773103714,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5136986374855042,
+    "poisson_deviance": 1.0105834007263184,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 0.9747793078422546,
+    "n": 73
+   }
+  },
+  "GED": {
+   "lstm": {
+    "mae": 1.3601484298706055,
+    "poisson_deviance": 2.2154531478881836,
+    "n": 58
+   },
+   "persistence": {
+    "mae": 1.482758641242981,
+    "poisson_deviance": 2.2158286571502686,
+    "n": 58
+   },
+   "mean7": {
+    "mae": 1.527093529701233,
+    "poisson_deviance": 2.786424398422241,
+    "n": 58
+   }
+  },
+  "GMK": {
+   "lstm": {
+    "mae": 4.6615753173828125,
+    "poisson_deviance": 6.0873565673828125,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 5.5821919441223145,
+    "poisson_deviance": 9.171182632446289,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 4.714285850524902,
+    "poisson_deviance": 6.565314292907715,
+    "n": 73
+   }
+  },
+  "GML": {
+   "lstm": {
+    "mae": 0.6224464178085327,
+    "poisson_deviance": 1.155961275100708,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.7054794430732727,
+    "poisson_deviance": 1.2468714714050293,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.572407066822052,
+    "poisson_deviance": 0.970309853553772,
+    "n": 73
+   }
+  },
+  "GUN": {
+   "lstm": {
+    "mae": 0.8616715669631958,
+    "poisson_deviance": 1.5794671773910522,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 0.9166666865348816,
+    "poisson_deviance": 1.572407603263855,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 0.8345237970352173,
+    "poisson_deviance": 1.597825288772583,
+    "n": 60
+   }
+  },
+  "IBU": {
+   "lstm": {
+    "mae": 39.513572692871094,
+    "poisson_deviance": 6.432076454162598,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 48.96666717529297,
+    "poisson_deviance": 9.239483833312988,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 37.740478515625,
+    "poisson_deviance": 5.954342842102051,
+    "n": 60
+   }
+  },
+  "IJE": {
+   "lstm": {
+    "mae": 5.679723739624023,
+    "poisson_deviance": 4.783507823944092,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 5.9452056884765625,
+    "poisson_deviance": 6.881200313568115,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 5.099804401397705,
+    "poisson_deviance": 4.789641857147217,
+    "n": 73
+   }
+  },
+  "IYA": {
+   "lstm": {
+    "mae": 1.2527961730957031,
+    "poisson_deviance": 1.5354021787643433,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.3424657583236694,
+    "poisson_deviance": 1.8502652645111084,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 1.1771037578582764,
+    "poisson_deviance": 1.4435709714889526,
+    "n": 73
+   }
+  },
+  "KAB": {
+   "lstm": {
+    "mae": 0.6114181876182556,
+    "poisson_deviance": 1.298287272453308,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.801369845867157,
+    "poisson_deviance": 1.4708712100982666,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.6966731548309326,
+    "poisson_deviance": 1.3379460573196411,
+    "n": 73
+   }
+  },
+  "KAR": {
+   "lstm": {
+    "mae": 58.64397430419922,
+    "poisson_deviance": 25.03911781311035,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 64.34246826171875,
+    "poisson_deviance": 28.82469940185547,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 63.84932327270508,
+    "poisson_deviance": 25.401147842407227,
+    "n": 73
+   }
+  },
+  "KER": {
+   "lstm": {
+    "mae": 18.290300369262695,
+    "poisson_deviance": 3.3843319416046143,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 19.164382934570312,
+    "poisson_deviance": 4.063485145568848,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 17.747554779052734,
+    "poisson_deviance": 3.0112106800079346,
+    "n": 73
+   }
+  },
+  "KIE": {
+   "lstm": {
+    "mae": 0.4897678792476654,
+    "poisson_deviance": 1.0656964778900146,
+    "n": 55
+   },
+   "persistence": {
+    "mae": 0.6545454263687134,
+    "poisson_deviance": 1.228490948677063,
+    "n": 55
+   },
+   "mean7": {
+    "mae": 0.6298701763153076,
+    "poisson_deviance": 1.155199408531189,
+    "n": 55
+   }
+  },
+  "KLD": {
+   "lstm": {
+    "mae": 0.14273732900619507,
+    "poisson_deviance": 0.3208508789539337,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5205479264259338,
+    "poisson_deviance": 1.015875220298767,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 0.9747793078422546,
+    "n": 73
+   }
+  },
+  "KLM": {
+   "lstm": {
+    "mae": 0.49018874764442444,
+    "poisson_deviance": 0.8626121878623962,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5890411138534546,
+    "poisson_deviance": 1.0183507204055786,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5068492889404297,
+    "poisson_deviance": 0.8257551193237305,
+    "n": 73
+   }
+  },
+  "KRA": {
+   "lstm": {
+    "mae": 16.27182960510254,
+    "poisson_deviance": 21.37906837463379,
+    "n": 68
+   },
+   "persistence": {
+    "mae": 16.014705657958984,
+    "poisson_deviance": 21.626850128173828,
+    "n": 68
+   },
+   "mean7": {
+    "mae": 21.52730941772461,
+    "poisson_deviance": 30.846601486206055,
+    "n": 68
+   }
+  },
+  "LAM": {
+   "lstm": {
+    "mae": 0.0937793180346489,
+    "poisson_deviance": 0.1875586360692978,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   }
+  },
+  "LER": {
+   "lstm": {
+    "mae": 0.09379654377698898,
+    "poisson_deviance": 0.18759308755397797,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   }
+  },
+  "LEW": {
+   "lstm": {
+    "mae": 48.22515869140625,
+    "poisson_deviance": 21.362361907958984,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 52.095890045166016,
+    "poisson_deviance": 27.62596893310547,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 53.608604431152344,
+    "poisson_deviance": 23.03789520263672,
+    "n": 73
+   }
+  },
+  "LIK": {
+   "lstm": {
+    "mae": 0.9870952367782593,
+    "poisson_deviance": 1.2975292205810547,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.2808219194412231,
+    "poisson_deviance": 1.9146778583526611,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.9980430006980896,
+    "poisson_deviance": 1.3171217441558838,
+    "n": 73
+   }
+  },
+  "LOK": {
+   "lstm": {
+    "mae": 4.855262756347656,
+    "poisson_deviance": 2.403888702392578,
+    "n": 72
+   },
+   "persistence": {
+    "mae": 5.902777671813965,
+    "poisson_deviance": 3.3217086791992188,
+    "n": 72
+   },
+   "mean7": {
+    "mae": 5.089285850524902,
+    "poisson_deviance": 2.5868215560913086,
+    "n": 72
+   }
+  },
+  "LWK": {
+   "lstm": {
+    "mae": 8.885268211364746,
+    "poisson_deviance": 3.7325615882873535,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 9.123287200927734,
+    "poisson_deviance": 4.4828057289123535,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 7.17808198928833,
+    "poisson_deviance": 2.6384236812591553,
+    "n": 73
+   }
+  },
+  "LWP": {
+   "lstm": {
+    "mae": 0.10950905829668045,
+    "poisson_deviance": 0.23414792120456696,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5068492889404297,
+    "poisson_deviance": 1.0052917003631592,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 0.991593062877655,
+    "n": 73
+   }
+  },
+  "MAH": {
+   "lstm": {
+    "mae": 0.27719542384147644,
+    "poisson_deviance": 0.6545510292053223,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5616438388824463,
+    "poisson_deviance": 1.0476254224777222,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5136986374855042,
+    "poisson_deviance": 0.9539113640785217,
+    "n": 73
+   }
+  },
+  "MAR": {
+   "lstm": {
+    "mae": 8.652875900268555,
+    "poisson_deviance": 9.982122421264648,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 9.15068531036377,
+    "poisson_deviance": 14.174038887023926,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 8.55577278137207,
+    "poisson_deviance": 11.34766674041748,
+    "n": 73
+   }
+  },
+  "MER": {
+   "lstm": {
+    "mae": 18.47285270690918,
+    "poisson_deviance": 3.2163870334625244,
+    "n": 11
+   },
+   "persistence": {
+    "mae": 23.636363983154297,
+    "poisson_deviance": 5.249799728393555,
+    "n": 11
+   },
+   "mean7": {
+    "mae": 16.558441162109375,
+    "poisson_deviance": 2.9164979457855225,
+    "n": 11
+   }
+  },
+  "PAP": {
+   "lstm": {
+    "mae": 3.3922441005706787,
+    "poisson_deviance": 3.5855603218078613,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 4.0547943115234375,
+    "poisson_deviance": 5.04268741607666,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 3.6966731548309326,
+    "poisson_deviance": 4.22813606262207,
+    "n": 73
+   }
+  },
+  "PEU": {
+   "lstm": {
+    "mae": 0.1273958832025528,
+    "poisson_deviance": 0.27696681022644043,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5136986374855042,
+    "poisson_deviance": 1.0105834007263184,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 0.9831861853599548,
+    "n": 73
+   }
+  },
+  "RAN": {
+   "lstm": {
+    "mae": 2.8548660278320312,
+    "poisson_deviance": 2.6473872661590576,
+    "n": 58
+   },
+   "persistence": {
+    "mae": 3.2672414779663086,
+    "poisson_deviance": 3.79044508934021,
+    "n": 58
+   },
+   "mean7": {
+    "mae": 3.1576356887817383,
+    "poisson_deviance": 2.865891456604004,
+    "n": 58
+   }
+  },
+  "RAU": {
+   "lstm": {
+    "mae": 2.1055243015289307,
+    "poisson_deviance": 2.499635934829712,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.965753436088562,
+    "poisson_deviance": 3.0902140140533447,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 1.900195598602295,
+    "poisson_deviance": 2.4489598274230957,
+    "n": 73
+   }
+  },
+  "RIE": {
+   "lstm": {
+    "mae": 0.6498662829399109,
+    "poisson_deviance": 1.4939289093017578,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.9109588861465454,
+    "poisson_deviance": 1.7251020669937134,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.7152642011642456,
+    "poisson_deviance": 1.3569916486740112,
+    "n": 73
+   }
+  },
+  "RIN": {
+   "lstm": {
+    "mae": 2.6300013065338135,
+    "poisson_deviance": 2.3290042877197266,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 2.890410900115967,
+    "poisson_deviance": 3.0779716968536377,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 2.563600778579712,
+    "poisson_deviance": 2.4138903617858887,
+    "n": 73
+   }
+  },
+  "ROK": {
+   "lstm": {
+    "mae": 2.1185007095336914,
+    "poisson_deviance": 1.3750089406967163,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 2.6712329387664795,
+    "poisson_deviance": 2.419947862625122,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 2.1956946849823,
+    "poisson_deviance": 1.3948969841003418,
+    "n": 73
+   }
+  },
+  "RUA": {
+   "lstm": {
+    "mae": 1.0252999067306519,
+    "poisson_deviance": 1.6553641557693481,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 1.2583333253860474,
+    "poisson_deviance": 2.2194883823394775,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 0.9452381134033203,
+    "poisson_deviance": 1.565877914428711,
+    "n": 60
+   }
+  },
+  "SAL": {
+   "lstm": {
+    "mae": 0.9687772989273071,
+    "poisson_deviance": 1.4590548276901245,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.9589040875434875,
+    "poisson_deviance": 1.6242332458496094,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.9041095972061157,
+    "poisson_deviance": 1.4313099384307861,
+    "n": 73
+   }
+  },
+  "SAN": {
+   "lstm": {
+    "mae": 3.318995475769043,
+    "poisson_deviance": 2.685474157333374,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 4.4452056884765625,
+    "poisson_deviance": 4.539368152618408,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 3.2857143878936768,
+    "poisson_deviance": 2.745206356048584,
+    "n": 73
+   }
+  },
+  "SBG": {
+   "lstm": {
+    "mae": 0.14057835936546326,
+    "poisson_deviance": 0.3174707293510437,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5205479264259338,
+    "poisson_deviance": 1.015875220298767,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 0.9747793078422546,
+    "n": 73
+   }
+  },
+  "SEU": {
+   "lstm": {
+    "mae": 0.3778332769870758,
+    "poisson_deviance": 1.0390703678131104,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.698630154132843,
+    "poisson_deviance": 1.3421611785888672,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5870841145515442,
+    "poisson_deviance": 1.1402360200881958,
+    "n": 73
+   }
+  },
+  "SIN": {
+   "lstm": {
+    "mae": 6.21771240234375,
+    "poisson_deviance": 9.183942794799805,
+    "n": 45
+   },
+   "persistence": {
+    "mae": 6.422222137451172,
+    "poisson_deviance": 8.967231750488281,
+    "n": 45
+   },
+   "mean7": {
+    "mae": 7.88253927230835,
+    "poisson_deviance": 10.020895004272461,
+    "n": 45
+   }
+  },
+  "SIR": {
+   "lstm": {
+    "mae": 0.7951536774635315,
+    "poisson_deviance": 1.3152079582214355,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.9794520735740662,
+    "poisson_deviance": 1.889086365699768,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.9236791133880615,
+    "poisson_deviance": 1.5350977182388306,
+    "n": 73
+   }
+  },
+  "SLA": {
+   "lstm": {
+    "mae": 0.8167845606803894,
+    "poisson_deviance": 0.4672982692718506,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.19178082048892975,
+    "poisson_deviance": 0.13293233513832092,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.1702544093132019,
+    "poisson_deviance": 0.07094894349575043,
+    "n": 73
+   }
+  },
+  "SMR": {
+   "lstm": {
+    "mae": 13.688238143920898,
+    "poisson_deviance": 2.767472267150879,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 15.01369857788086,
+    "poisson_deviance": 3.781597375869751,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 13.710371017456055,
+    "poisson_deviance": 2.960927724838257,
+    "n": 73
+   }
+  },
+  "SOP": {
+   "lstm": {
+    "mae": 1.2524672746658325,
+    "poisson_deviance": 1.5258684158325195,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.5068492889404297,
+    "poisson_deviance": 2.1137046813964844,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 1.2025439739227295,
+    "poisson_deviance": 1.538448691368103,
+    "n": 73
+   }
+  },
+  "SOR": {
+   "lstm": {
+    "mae": 4.299775123596191,
+    "poisson_deviance": 7.754187107086182,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 4.979452133178711,
+    "poisson_deviance": 10.147135734558105,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 4.457925319671631,
+    "poisson_deviance": 8.854571342468262,
+    "n": 73
+   }
+  },
+  "SUN": {
+   "lstm": {
+    "mae": 0.9981905817985535,
+    "poisson_deviance": 1.5814176797866821,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.2328766584396362,
+    "poisson_deviance": 2.1480348110198975,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.9178082346916199,
+    "poisson_deviance": 1.4515652656555176,
+    "n": 73
+   }
+  },
+  "TAL": {
+   "lstm": {
+    "mae": 1.2023587226867676,
+    "poisson_deviance": 1.5908249616622925,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 1.2465753555297852,
+    "poisson_deviance": 1.9658178091049194,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 1.0313111543655396,
+    "poisson_deviance": 1.5766503810882568,
+    "n": 73
+   }
+  },
+  "TAM": {
+   "lstm": {
+    "mae": 4.975130558013916,
+    "poisson_deviance": 2.3556108474731445,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 5.657534122467041,
+    "poisson_deviance": 3.181473731994629,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 5.40900182723999,
+    "poisson_deviance": 2.784440040588379,
+    "n": 73
+   }
+  },
+  "TAN": {
+   "lstm": {
+    "mae": 0.34807923436164856,
+    "poisson_deviance": 0.7169893980026245,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 0.5916666388511658,
+    "poisson_deviance": 1.1041539907455444,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 0.5178571343421936,
+    "poisson_deviance": 0.9463064670562744,
+    "n": 60
+   }
+  },
+  "TEL": {
+   "lstm": {
+    "mae": 2.054691791534424,
+    "poisson_deviance": 3.0650830268859863,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 2.253424644470215,
+    "poisson_deviance": 3.2494826316833496,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 1.9823874235153198,
+    "poisson_deviance": 3.5725109577178955,
+    "n": 73
+   }
+  },
+  "TGK": {
+   "lstm": {
+    "mae": 0.7240647077560425,
+    "poisson_deviance": 1.4213783740997314,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 0.7416666746139526,
+    "poisson_deviance": 1.2483513355255127,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 0.7559524178504944,
+    "poisson_deviance": 1.2839752435684204,
+    "n": 60
+   }
+  },
+  "TPR": {
+   "lstm": {
+    "mae": 3.0678954124450684,
+    "poisson_deviance": 3.0912511348724365,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 2.5410959720611572,
+    "poisson_deviance": 3.123568296432495,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 3.0567514896392822,
+    "poisson_deviance": 3.726043701171875,
+    "n": 73
+   }
+  },
+  "WEL": {
+   "lstm": {
+    "mae": 1.2128289937973022,
+    "poisson_deviance": 1.8132537603378296,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 1.3583333492279053,
+    "poisson_deviance": 2.28491473197937,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 1.1642857789993286,
+    "poisson_deviance": 1.8430341482162476,
+    "n": 60
+   }
+  },
+  "WER": {
+   "lstm": {
+    "mae": 1.2401673793792725,
+    "poisson_deviance": 2.867579221725464,
+    "n": 60
+   },
+   "persistence": {
+    "mae": 1.4666666984558105,
+    "poisson_deviance": 3.3456544876098633,
+    "n": 60
+   },
+   "mean7": {
+    "mae": 1.3273810148239136,
+    "poisson_deviance": 3.036065101623535,
+    "n": 60
+   }
+  },
+  "WUR": {
+   "lstm": {
+    "mae": 0.09373610466718674,
+    "poisson_deviance": 0.18747220933437347,
+    "n": 73
+   },
+   "persistence": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   },
+   "mean7": {
+    "mae": 0.5,
+    "poisson_deviance": 1.0,
+    "n": 73
+   }
+  }
+ },
+ "numpy_parity_max_rel_diff": 2.0282753881342018e-07
+}

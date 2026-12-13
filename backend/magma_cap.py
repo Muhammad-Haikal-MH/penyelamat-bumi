@@ -56,7 +56,7 @@ async def get_cap_feed() -> dict:
             fetched_at = saved.fetched_at
             stale = False
         except (httpx.HTTPError, ElementTree.ParseError, ValueError, RuntimeError):
-            cached = state.get_cache(CACHE_KEY)
+            cached = state.get_cache(CACHE_KEY, include_archive=True)
             if not cached:
                 raise MagmaUnavailable("MAGMA CAP feed is currently unavailable") from None
             data = cached.data
@@ -66,7 +66,7 @@ async def get_cap_feed() -> dict:
         "source": "MAGMA Indonesia, PVMBG",
         "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
         "stale": stale,
-        "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+        "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
         "data": data,
     }
 
@@ -126,7 +126,7 @@ async def get_cap_ven(identifier: str) -> dict:
             saved = state.get_cache(cache_key)
             fetched_at, stale = saved.fetched_at, False
         except (httpx.HTTPError, ElementTree.ParseError, ValueError, RuntimeError):
-            cached = state.get_cache(cache_key)
+            cached = state.get_cache(cache_key, include_archive=True)
             if not cached:
                 raise MagmaUnavailable("MAGMA CAP alert is currently unavailable") from None
             data, fetched_at, stale = cached.data, cached.fetched_at, True
@@ -139,7 +139,7 @@ async def get_cap_ven(identifier: str) -> dict:
         "source": "MAGMA Indonesia, PVMBG",
         "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
         "stale": stale,
-        "active": active,
-        "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+        "active": not stale and active,
+        "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
         "data": data,
     }

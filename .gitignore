@@ -28,3 +28,16 @@ dist/
 build/
 coverage/
 .superpowers/
+
+# Downloaded datasets (only the manifest is tracked)
+data/datasets/*
+!data/datasets/MANIFEST.md
+
+# Local TTS voice models and virtualenvs
+data/models/*
+!data/models/**/MODEL_CARD.txt
+tts/.venv/
+ai/.venv/
+
+# kandidat model hasil latihan lokal
+ai/artifacts-kandidat/

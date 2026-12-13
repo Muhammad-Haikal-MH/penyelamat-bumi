@@ -5,13 +5,41 @@ Sumber spesifikasi: Postman Collection **MAGMA - OPEN API v2 (Public)** yang dis
 ## Menjalankan
 
 1. Pasang `pip install -r requirements.txt` dari direktori `backend`.
-2. Simpan satu pasang kredensial tim sebagai `MAGMA_APP_ID` dan `MAGMA_SECRET_KEY` di `backend/.env` (lihat `.env.example`). Jangan gunakan `NEXT_PUBLIC_` untuk keduanya.
-3. Jalankan `uvicorn main:app --reload` dari direktori `backend`. Jalankan frontend Next.js dengan `NEXT_PUBLIC_SUARABUMI_API_BASE_URL=http://localhost:8000`.
-4. Cek `GET /api/health` dan `GET /api/magma/status`.
+2. Bangun dan jalankan PostgreSQL dengan PostGIS dan pgvector (Dockerfile di `docker/postgres/`):
+   ```bash
+   docker build -t suarabumi-postgis-pgvector:pg17 docker/postgres
+   docker run -d --name suarabumi-pg --restart unless-stopped -e POSTGRES_USER=suarabumi -e POSTGRES_PASSWORD=<sandi> -e POSTGRES_DB=suarabumi -p 127.0.0.1:5432:5432 -v suarabumi_pgdata:/var/lib/postgresql/data suarabumi-postgis-pgvector:pg17
+   docker exec suarabumi-pg psql -U suarabumi -d suarabumi -c "CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS vector;"
+   ```
+   Isi `DATABASE_URL` di `backend/.env`.
+3. Simpan satu pasang kredensial tim sebagai `MAGMA_APP_ID` dan `MAGMA_SECRET_KEY` di `backend/.env` (lihat `.env.example`). Jangan gunakan `NEXT_PUBLIC_` untuk keduanya.
+4. Jalankan `uvicorn main:app --reload` dari direktori `backend`. Jalankan frontend Next.js dengan `NEXT_PUBLIC_SUARABUMI_API_BASE_URL=http://localhost:8000`.
+5. Cek `GET /api/health` dan `GET /api/magma/status`.
 
-Token disimpan terenkripsi di `backend/.state/magma.sqlite3` dan dipakai ulang lintas request/restart. **Satu jam adalah batas frekuensi login, bukan masa berlaku token.** Collection menyatakan token berlaku selama langganan App ID; `expired_at` menandai hari terakhir berlaku dan penonaktifan kredensial dapat mengakhirinya lebih cepat. Percobaan login, termasuk yang gagal, dibatasi satu kali per 3600 detik oleh backend. Jangan menghapus state token saat restart.
+Token disimpan terenkripsi di PostgreSQL (tabel `auth`, `DATABASE_URL`) dan dipakai ulang lintas request/restart. **Satu jam adalah batas frekuensi login, bukan masa berlaku token.** Collection menyatakan token berlaku selama langganan App ID; `expired_at` menandai hari terakhir berlaku dan penonaktifan kredensial dapat mengakhirinya lebih cepat. Percobaan login, termasuk yang gagal, dibatasi satu kali per 3600 detik oleh backend. Jangan menghapus state token saat restart.
 
-Cache dan penghitung kuota juga disimpan dalam SQLite yang sama sehingga dibagi oleh proses pada satu host. Batas resmi `/api/v2` adalah 60 request/menit dan 5.000/hari (reset 00.00 UTC); anggaran default aplikasi 50/menit dan 4.000/hari memberi ruang bagi penggunaan lain dengan kredensial tim. Request mendapat timeout 25 detik. Kegagalan upstream memakai cache hanya selama jendela fallback dan selalu mengembalikan `stale: true`; data yang melewati jendela itu menghasilkan 503. Frontend memeriksa feed tiap 5 menit dan data lain tiap 10 menit, jauh di atas batas polling minimum 3 detik. Untuk beberapa host, SQLite lokal tidak cukup: gunakan store bersama transaksional sebelum menambah replika.
+Cache dan penghitung kuota juga disimpan dalam database PostgreSQL yang sama sehingga dibagi oleh proses pada satu host. Batas resmi `/api/v2` adalah 60 request/menit dan 5.000/hari (reset 00.00 UTC); anggaran default aplikasi 50/menit dan 4.000/hari memberi ruang bagi penggunaan lain dengan kredensial tim. Request mendapat timeout 25 detik. Kegagalan upstream memakai cache hanya selama jendela fallback dan selalu mengembalikan `stale: true`; data yang melewati jendela itu menghasilkan 503. Frontend memeriksa feed tiap 5 menit dan data lain tiap 10 menit, jauh di atas batas polling minimum 3 detik. Untuk beberapa host, SQLite lokal tidak cukup: gunakan store bersama transaksional sebelum menambah replika.
+
+## Fitur simulasi dan model (berlabel, bukan data resmi)
+
+| Endpoint | Fungsi | Dokumen |
+| --- | --- | --- |
+| `GET /api/forecast/volcanic-seismicity?code=KRA` | Prakiraan jumlah kejadian gempa vulkanik 24 jam berikutnya (LSTM Poisson, inferensi numpy) beserta rentang 80%, pembanding, dan hasil uji | [docs/evaluasi-lstm.md](../docs/evaluasi-lstm.md) |
+| `GET /api/forecast/model-info` | Metadata dan metrik model | sama |
+| `GET /api/routing/risk-demo/scenarios`, `POST /api/routing/risk-demo` | Rute pascagempa berbasis risiko (Dijkstra) dibanding Shortest Path, dari ShakeMap USGS dan jalan OSM di PostGIS | [docs/evaluasi-routing.md](../docs/evaluasi-routing.md) |
+
+| `GET /api/tts/status`, `POST /api/tts/narrate` | Narasi presenter lewat Voice Studio lokal (opsional; cadangan suara browser) | [docs/panduan-voicestudio.md](../docs/panduan-voicestudio.md) |
+
+Semua respons membawa `simulation: true` dan label yang tidak boleh dihapus di antarmuka. Prakiraan tidak mengubah atau menafsirkan ulang status resmi MAGMA.
+
+Pipeline model (folder `ai/`, lingkungan Python terpisah `ai/.venv` dengan PyTorch CPU):
+
+```bash
+backend/.venv/Scripts/python ai/collect_magma_var.py --start 2025-01-01 --resume   # laporan VAR harian MAGMA ke tabel seismic_daily (lewat backend, kuota berlaku)
+ai/.venv/Scripts/python ai/train_lstm.py                                          # latih, evaluasi, ekspor bobot ke ai/artifacts/
+```
+
+Sumber data dan referensi: [docs/sumber-data-dan-referensi.md](../docs/sumber-data-dan-referensi.md).
 
 ## Inventaris endpoint relevan
 

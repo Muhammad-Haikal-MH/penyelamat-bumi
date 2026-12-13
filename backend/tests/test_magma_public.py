@@ -1,22 +1,19 @@
 import hashlib
-import tempfile
 import time
 import unittest
-from pathlib import Path
 
 import httpx
 
 from magma_public import get_my_location
-from magma_state import MagmaState
+from magma_transport import MagmaUnavailable
+from pg_support import TempState
 
 
 class MagmaPublicTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.state = MagmaState(Path(self.temp.name), "test-app", "test-secret")
-
-    async def asyncTearDown(self):
-        self.temp.cleanup()
+        self.temp = TempState()
+        self.addCleanup(self.temp.cleanup)
+        self.state = self.temp.open()
 
     async def test_my_location_validates_coords_and_uses_rounded_cache_key(self):
         calls = []
@@ -73,6 +70,38 @@ class MagmaPublicTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(fallback["stale"])
             self.assertEqual(fallback["data"]["volcano"]["namobj"], "MERAPI")
             self.assertEqual(len(calls), 2)
+
+
+    async def test_my_location_retries_a_stalled_upstream_and_counts_each_attempt(self):
+        outcomes = iter([httpx.ReadTimeout("stalled"), httpx.ReadTimeout("stalled"),
+                         httpx.Response(200, json={"success": True, "data": {"kab_kota": "KOTA BANDUNG"}})])
+
+        def handler(request):
+            outcome = next(outcomes)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            result = await get_my_location(-6.9, 107.6, state=self.state, per_minute=10, per_day=100,
+                                           timeout_seconds=25, client=client)
+        self.assertFalse(result["stale"])
+        self.assertEqual(result["data"]["kab_kota"], "KOTA BANDUNG")
+        with self.state._connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM quota_events").fetchone()[0], 3)
+
+    async def test_my_location_gives_up_after_three_attempts_without_archive(self):
+        attempts = []
+
+        def handler(request):
+            attempts.append(request)
+            raise httpx.ReadTimeout("stalled")
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            with self.assertRaises(MagmaUnavailable):
+                await get_my_location(-6.9, 107.6, state=self.state, per_minute=10, per_day=100,
+                                      timeout_seconds=25, client=client)
+        self.assertEqual(len(attempts), 3)
 
 
 if __name__ == "__main__":

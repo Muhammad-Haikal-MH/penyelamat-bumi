@@ -287,7 +287,7 @@ export function buildOfficialVolcanoBroadcast(
   if (rec) {
     lines.push(`Rekomendasi resmi: ${rec.split("\n")[0]}`);
   } else {
-    lines.push("Ikuti arahan resmi PVMBG dan BPBD setempat. SuaraBumi bukan kanal peringatan resmi.");
+    lines.push("SuaraBumi menyajikan informasi peringatan sebagai rujukan. Ikuti arahan resmi PVMBG dan BPBD setempat.");
   }
 
   return lines;

@@ -6,7 +6,7 @@ from .hazards import load_hazard_zone
 from .network import load_network
 
 router = APIRouter(prefix="/api/routing", tags=["routing"])
-DISCLAIMER = "SuaraBumi bukan kanal peringatan resmi PVMBG. Titik keluar bukan tempat berlindung dan kondisi jalan tidak dipantau."
+DISCLAIMER = "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG. Titik keluar bukan tempat berlindung dan kondisi jalan tidak dipantau."
 
 class ExitRequest(BaseModel):
     lat: float = Field(ge=-90, le=90, allow_inf_nan=False)

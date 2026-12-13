@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { EARTHQUAKES } from "@/data/mockGeohazard";
 import type { BmkgFeltEarthquake, MagmaEnvelope, MagmaMyLocationData } from "@/services/magma";
 import type { ExitResult } from "@/services/exitRoute";
+import type { RiskRouteView } from "@/services/simulations";
+import type { VolcanoZones } from "@/lib/hazardZones";
 import {
   AccessibilitySettings,
   ActiveSimulation,
@@ -38,6 +40,10 @@ interface SuaraBumiState {
   officialLocationAwareness: MagmaEnvelope<MagmaMyLocationData> | null;
   liveExitRoute: ExitResult | null;
   setLiveExitRoute: (route: ExitResult | null) => void;
+  riskRoute: RiskRouteView | null;
+  setRiskRoute: (route: RiskRouteView | null) => void;
+  volcanoZones: (VolcanoZones & { center: [number, number] }) | null;
+  setVolcanoZones: (zones: (VolcanoZones & { center: [number, number] }) | null) => void;
   selectedOfficialVolcanoCode: string | null;
   selectedOfficialQuakeId: string | null;
   selectedBmkgQuake: BmkgFeltEarthquake | null;
@@ -103,6 +109,10 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
   officialLocationAwareness: null,
   liveExitRoute: null,
   setLiveExitRoute: (liveExitRoute) => set({ liveExitRoute }),
+  riskRoute: null,
+  setRiskRoute: (riskRoute) => set({ riskRoute }),
+  volcanoZones: null,
+  setVolcanoZones: (volcanoZones) => set({ volcanoZones }),
   selectedOfficialVolcanoCode: null,
   selectedOfficialQuakeId: null,
   selectedBmkgQuake: null,

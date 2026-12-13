@@ -89,6 +89,6 @@ async def get_nearby_history(latitude: float, longitude: float, year: int,
         "source": "USGS Earthquake Catalog (ComCat)",
         "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
         "stale": stale,
-        "disclaimer": "Katalog gempa historis; kedekatan lokasi tidak membuktikan sumber gempa yang sama. SuaraBumi bukan kanal peringatan resmi.",
+        "disclaimer": "Katalog gempa historis; kedekatan lokasi tidak membuktikan sumber gempa yang sama. SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
         "data": data,
     }

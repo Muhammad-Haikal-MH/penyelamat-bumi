@@ -58,6 +58,8 @@ const ROUTE_NAV_ITEM: {
   icon: <Navigation className="w-4 h-4" />,
 };
 
+const SIMULATION_ROUTE_NAV_ITEM = { ...ROUTE_NAV_ITEM, label: "Rute Simulasi" };
+
 export default function FloatingPillNavbar() {
   const [searchText, setSearchText] = useState("");
   const [locating, setLocating] = useState(false);
@@ -84,7 +86,7 @@ export default function FloatingPillNavbar() {
   const showRouteTab = isScenarioThreatened(activeScenario);
 
   const navItems = useMemo(
-    () => (showRouteTab ? [...BASE_NAV_ITEMS, ROUTE_NAV_ITEM] : BASE_NAV_ITEMS),
+    () => [...BASE_NAV_ITEMS, showRouteTab ? ROUTE_NAV_ITEM : SIMULATION_ROUTE_NAV_ITEM],
     [showRouteTab]
   );
 
@@ -142,6 +144,14 @@ export default function FloatingPillNavbar() {
     return () => window.removeEventListener("resize", measureIndicators);
   }, [measureIndicators]);
 
+  const loadLocationAwareness = async (scenario: ReturnType<typeof buildScenarioFromCoords>) => {
+    const [lng, lat] = scenario.coordinates;
+    const report = await getMagmaMyLocation(lat, lng).catch(() => null);
+    if (useSuaraBumiStore.getState().customGpsScenario === scenario) {
+      setOfficialLocationAwareness(report);
+    }
+  };
+
   const handleUseGps = () => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setGpsFeedback("GPS tidak didukung browser ini.");
@@ -161,9 +171,7 @@ export default function FloatingPillNavbar() {
         );
         setCustomGpsScenario(scenario, "gps");
         setOfficialLocationAwareness(null);
-        void getMagmaMyLocation(coords[1], coords[0])
-          .then((res) => setOfficialLocationAwareness(res))
-          .catch(() => setOfficialLocationAwareness(null));
+        void loadLocationAwareness(scenario);
         setLocating(false);
         setGpsFeedback("GPS terdeteksi â€” memeriksa status kerawanan resmi PVMBG.");
         setTimeout(() => setGpsFeedback(null), 4000);
@@ -195,9 +203,7 @@ export default function FloatingPillNavbar() {
     );
     setCustomGpsScenario(scenario, "search");
     setOfficialLocationAwareness(null);
-    void getMagmaMyLocation(result.coords[1], result.coords[0])
-      .then((res) => setOfficialLocationAwareness(res))
-      .catch(() => setOfficialLocationAwareness(null));
+    void loadLocationAwareness(scenario);
     setSearchText("");
   };
 

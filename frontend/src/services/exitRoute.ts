@@ -13,7 +13,9 @@ export interface ExitResult {
   stale: boolean;
   disclaimer: string;
 }
-const base = process.env.NEXT_PUBLIC_SUARABUMI_API_BASE_URL ?? "http://127.0.0.1:8000";
+import { getApiBase } from "@/lib/apiBase";
+
+const base = getApiBase();
 export async function getExitZones(): Promise<ExitZone[]> {
   const response = await fetch(`${base}/api/routing/zones`, { cache: "no-store" });
   if (!response.ok) throw new Error("Daftar zona belum tersedia");

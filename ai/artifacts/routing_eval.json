@@ -1,0 +1,50 @@
+{
+ "evaluated_at": "2026-12-12T23:03:18.060287+00:00",
+ "area": "cianjur",
+ "event": "us7000ir9t",
+ "seed": 2026,
+ "pairs_requested": 120,
+ "pairs_connected": 116,
+ "distance_km_range": [
+  5.0,
+  25.0
+ ],
+ "summary": {
+  "5.0": {
+   "pairs": 116,
+   "median_exposure_reduction_pct": 4.7936646329028605,
+   "mean_exposure_reduction_pct": 30.87867505356837,
+   "share_pairs_improved": 0.5775862068965517,
+   "median_length_increase_pct": 2.8130514773687265,
+   "mean_km_mmi_ge_7_reduction": 3.585454632403589,
+   "mean_structures_reduction": -0.7672413793103449
+  },
+  "15.0": {
+   "pairs": 116,
+   "median_exposure_reduction_pct": 58.89232288556403,
+   "mean_exposure_reduction_pct": 44.1024539166878,
+   "share_pairs_improved": 0.6896551724137931,
+   "median_length_increase_pct": 14.287447227122708,
+   "mean_km_mmi_ge_7_reduction": 5.4035961304804685,
+   "mean_structures_reduction": -1.3189655172413792
+  },
+  "30.0": {
+   "pairs": 116,
+   "median_exposure_reduction_pct": 68.94999174086105,
+   "mean_exposure_reduction_pct": 51.035819299439034,
+   "share_pairs_improved": 0.7586206896551724,
+   "median_length_increase_pct": 39.28386038847097,
+   "mean_km_mmi_ge_7_reduction": 5.831223829021319,
+   "mean_structures_reduction": -3.4655172413793105
+  },
+  "60.0": {
+   "pairs": 116,
+   "median_exposure_reduction_pct": 71.23210279588884,
+   "mean_exposure_reduction_pct": 54.9886531266525,
+   "share_pairs_improved": 0.8103448275862069,
+   "median_length_increase_pct": 52.463237346924785,
+   "mean_km_mmi_ge_7_reduction": 6.048344134975025,
+   "mean_structures_reduction": -4.077586206896552
+  }
+ }
+}

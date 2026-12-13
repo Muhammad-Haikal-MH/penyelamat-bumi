@@ -1,6 +1,13 @@
+export interface AudioFrame {
+  level: number;
+  centroidHz: number;
+  highRatio: number;
+}
+
 export interface TtsPlaybackCallbacks {
   onSentenceChange: (index: number) => void;
   onPulseWord: (intensity: number) => void;
+  onAudioFrame?: (frame: AudioFrame) => void;
   onComplete: () => void;
   onModeDetected?: (
     mode: "html5-media" | "browser-tts" | "caption-timer"
@@ -17,9 +24,79 @@ export class IndonesianBroadcastTts {
   private fallbackTimer: ReturnType<typeof setInterval> | null = null;
   private pulseTimer: ReturnType<typeof setInterval> | null = null;
   private audioEl: HTMLAudioElement | null = null;
+  private audioCtx: AudioContext | null = null;
+  private meterTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** Call synchronously from a click so the AudioContext may start in the running state. */
+  prepare() {
+    if (typeof window === "undefined" || this.audioCtx) return;
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    try {
+      this.audioCtx = new Ctor();
+      void this.audioCtx.resume();
+    } catch {
+      this.audioCtx = null;
+    }
+  }
+
+  private startMeter(audio: HTMLAudioElement, callbacks: TtsPlaybackCallbacks): boolean {
+    const ctx = this.audioCtx;
+    if (!ctx || ctx.state !== "running") return false;
+    try {
+      const source = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.25;
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      const wave = new Uint8Array(analyser.fftSize);
+      const spectrum = new Uint8Array(analyser.frequencyBinCount);
+      const hzPerBin = ctx.sampleRate / analyser.fftSize;
+      let envelope = 0;
+      this.meterTimer = setInterval(() => {
+        if (this.cancelled) return;
+        analyser.getByteTimeDomainData(wave);
+        let sum = 0;
+        for (let i = 0; i < wave.length; i++) {
+          const v = (wave[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / wave.length);
+        const raw = Math.min(1, Math.max(0, (rms - 0.015) / 0.2));
+        envelope = raw > envelope ? envelope + (raw - envelope) * 0.7 : envelope + (raw - envelope) * 0.35;
+        analyser.getByteFrequencyData(spectrum);
+        let total = 0;
+        let weighted = 0;
+        let high = 0;
+        const lo = Math.floor(120 / hzPerBin);
+        const hi = Math.min(spectrum.length - 1, Math.floor(7000 / hzPerBin));
+        const split = Math.floor(2800 / hzPerBin);
+        for (let i = lo; i <= hi; i++) {
+          const energy = (spectrum[i] / 255) ** 2;
+          total += energy;
+          weighted += energy * i * hzPerBin;
+          if (i >= split) high += energy;
+        }
+        callbacks.onAudioFrame?.({
+          level: envelope,
+          centroidHz: total > 1e-4 ? weighted / total : 0,
+          highRatio: total > 1e-4 ? high / total : 0,
+        });
+        callbacks.onPulseWord(envelope);
+      }, 33);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   stop() {
     this.cancelled = true;
+    if (this.meterTimer) {
+      clearInterval(this.meterTimer);
+      this.meterTimer = null;
+    }
     if (this.audioEl) {
       this.audioEl.pause();
       this.audioEl.src = "";
@@ -95,16 +172,31 @@ export class IndonesianBroadcastTts {
     audio.playbackRate = rate;
     this.audioEl = audio;
     callbacks.onModeDetected?.("html5-media");
+    const metered = this.startMeter(audio, callbacks);
 
     audio.ontimeupdate = () => {
       if (this.cancelled || !audio.duration || sentences.length === 0) return;
       const ratio = Math.min(0.999, audio.currentTime / audio.duration);
-      const idx = Math.floor(ratio * sentences.length);
+      const total = sentences.reduce((sum, s) => sum + s.length, 0) || 1;
+      let spoken = 0;
+      let idx = sentences.length - 1;
+      for (let i = 0; i < sentences.length; i++) {
+        spoken += sentences[i].length / total;
+        if (ratio < spoken) {
+          idx = i;
+          break;
+        }
+      }
       callbacks.onSentenceChange(idx);
-      callbacks.onPulseWord(0.4 + Math.abs(Math.sin(audio.currentTime * 11)) * 0.6);
+      if (!metered) callbacks.onPulseWord(0.4 + Math.abs(Math.sin(audio.currentTime * 11)) * 0.6);
     };
 
     audio.onended = () => {
+      if (this.meterTimer) {
+        clearInterval(this.meterTimer);
+        this.meterTimer = null;
+      }
+      callbacks.onAudioFrame?.({ level: 0, centroidHz: 0, highRatio: 0 });
       callbacks.onPulseWord(0);
       if (!this.cancelled) callbacks.onComplete();
     };

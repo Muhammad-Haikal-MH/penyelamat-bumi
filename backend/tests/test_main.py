@@ -2,10 +2,13 @@ from datetime import datetime, timedelta, timezone
 import unittest
 from unittest.mock import patch
 
+import psycopg
 from fastapi.testclient import TestClient
+from psycopg.conninfo import make_conninfo
 
 from magma_transport import MagmaResult, MagmaUnavailable
 from main import app
+from pg_support import TempState
 
 
 class FakeTransport:
@@ -37,6 +40,29 @@ class MainApiTests(unittest.TestCase):
             self.assertTrue(response.json()["stale"])
             self.assertEqual(response.json()["source"], "MAGMA Indonesia, PVMBG")
             self.assertEqual(client.get("/api/magma/earthquakes").status_code, 503)
+
+    def test_report_history_uses_daily_archive_for_uncached_dates(self):
+        temp = TempState()
+        self.addCleanup(temp.cleanup)
+        temp.open()
+        dsn = make_conninfo(temp.dsn, options=f"-c search_path={temp.schema}")
+        with psycopg.connect(dsn) as db:
+            db.execute("""CREATE TABLE seismic_daily (
+                volcano_code text, day date, notice_number text,
+                raw_description jsonb, collected_at timestamptz DEFAULT now()
+            )""")
+            db.execute("""INSERT INTO seismic_daily (volcano_code, day, notice_number, raw_description) VALUES
+                ('SMR', '2024-01-01', 'a2400', '[\"3 kali gempa vulkanik\"]'),
+                ('SMR', '2024-01-02', 'b1800', '[]'),
+                ('MER', '2024-01-03', 'c2400', '[]')""")
+        with patch.dict("os.environ", {"DATABASE_URL": dsn}), patch("main.get_transport", side_effect=MagmaUnavailable):
+            response = TestClient(app).get("/api/magma/reports/filter?code=SMR&start_date=2024-01-01&end_date=2024-01-03")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertTrue(body["stale"])
+        self.assertEqual(body["archive_kind"], "seismic_daily")
+        self.assertEqual(body["data"]["total"], 1)
+        self.assertEqual(body["data"]["data"][0]["laporan_terakhir"]["tanggal"], "2024-01-01")
 
     def test_rejects_invalid_route_volcano_code_and_coords(self):
         transport = FakeTransport()
@@ -78,7 +104,7 @@ class MainApiTests(unittest.TestCase):
                 "source": "MAGMA Indonesia, PVMBG",
                 "fetched_at": "2026-12-12T00:00:00+00:00",
                 "stale": False,
-                "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+                "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
                 "data": {"provinsi": "JAWA TENGAH", "kab_kota": "MAGELANG"},
             }
 

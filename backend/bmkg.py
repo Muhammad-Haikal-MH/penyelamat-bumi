@@ -103,7 +103,7 @@ async def get_earthquake_feed(feed: FeedName) -> dict:
         "source": "BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)",
         "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
         "stale": stale,
-        "disclaimer": "Data kejadian BMKG; SuaraBumi bukan kanal peringatan resmi PVMBG atau BMKG.",
+        "disclaimer": "Data kejadian BMKG; SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG atau BMKG.",
         "data": data,
     }
 

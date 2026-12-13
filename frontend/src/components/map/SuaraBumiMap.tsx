@@ -16,6 +16,8 @@ import {
   isScenarioThreatened,
   resolveActiveScenario,
 } from "@/lib/geoUtils";
+import { quakeZonesFromContours, zoneBounds, type ZoneCollection } from "@/lib/hazardZones";
+import { formatWibDateTime } from "@/lib/magmaHelpers";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
 export default function SuaraBumiMap() {
@@ -34,6 +36,7 @@ export default function SuaraBumiMap() {
   const [mapReady, setMapReady] = useState(false);
   const [sourcesReadyTick, setSourcesReadyTick] = useState(0);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [basemapUnavailable, setBasemapUnavailable] = useState(false);
   const [impactStep, setImpactStep] = useState(0);
   const { data: officialVolcanoes, isError: volcanoesError } = useMagmaVolcanoesQuery(true);
   const { data: officialEarthquakes, isError: earthquakesError } = useMagmaEarthquakesQuery(true);
@@ -44,13 +47,14 @@ export default function SuaraBumiMap() {
     refetchInterval: 300_000,
     retry: false,
   });
-  const hasOfficialVolcanoes = !officialVolcanoes?.stale && Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.some((v) => [1, 2, 3, 4].includes(v.ga_status) && Number.isFinite(v.ga_lon_gapi) && Number.isFinite(v.ga_lat_gapi));
-  const hasOfficialEarthquakes = !officialEarthquakes?.stale && Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.some((q) => Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && Number.isFinite(q.magnitude));
+  const hasOfficialVolcanoes = Array.isArray(officialVolcanoes?.data) && officialVolcanoes.data.some((v) => [1, 2, 3, 4].includes(v.ga_status) && Number.isFinite(v.ga_lon_gapi) && Number.isFinite(v.ga_lat_gapi));
+  const hasOfficialEarthquakes = Array.isArray(officialEarthquakes?.data?.data) && officialEarthquakes.data.data.some((q) => Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && Number.isFinite(q.magnitude));
 
   const layers = useSuaraBumiStore((s) => s.layers);
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
   const liveExitRoute = useSuaraBumiStore((s) => s.liveExitRoute);
+  const riskRoute = useSuaraBumiStore((s) => s.riskRoute);
   const selectedQuakeId = useSuaraBumiStore((s) => s.selectedQuakeId);
   const focusedMapTarget = useSuaraBumiStore((s) => s.focusedMapTarget);
   const mapPitchMode = useSuaraBumiStore((s) => s.mapPitchMode);
@@ -76,16 +80,40 @@ export default function SuaraBumiMap() {
     queryFn: () => getBmkgFeltRegions(impactEvent!.id),
     enabled: impactEvent?.kind === "earthquake" && impactEvent.source === "BMKG", staleTime: 300_000, retry: false,
   });
+  const selectedBmkgQuake = useSuaraBumiStore((s) => s.selectedBmkgQuake);
+  const selectedOfficialQuakeId = useSuaraBumiStore((s) => s.selectedOfficialQuakeId);
+  const volcanoZones = useSuaraBumiStore((s) => s.volcanoZones);
+  const zoneQuake = useMemo(() => {
+    if (impactEvent?.kind === "earthquake") return impactEvent;
+    if (selectedBmkgQuake) {
+      return { kind: "earthquake" as const, id: selectedBmkgQuake.id, latitude: selectedBmkgQuake.latitude, longitude: selectedBmkgQuake.longitude, time: selectedBmkgQuake.datetime, source: "BMKG", magnitude: selectedBmkgQuake.magnitude };
+    }
+    const official = Array.isArray(officialEarthquakes?.data?.data) ? officialEarthquakes.data.data.find((q) => q.id === selectedOfficialQuakeId) : null;
+    if (official && Number.isFinite(official.latitude) && Number.isFinite(official.longitude) && Number.isFinite(official.magnitude) && official.local_datetime) {
+      const offset = { WIB: "+07:00", WITA: "+08:00", WIT: "+09:00" }[official.time_zone ?? "WIB"] ?? "+07:00";
+      const time = new Date(`${official.local_datetime.replace(" ", "T")}${offset}`);
+      if (!Number.isNaN(time.getTime())) {
+        return { kind: "earthquake" as const, id: official.id, latitude: official.latitude as number, longitude: official.longitude as number, time: time.toISOString(), source: "MAGMA", magnitude: official.magnitude as number };
+      }
+    }
+    return null;
+  }, [impactEvent, selectedBmkgQuake, selectedOfficialQuakeId, officialEarthquakes]);
   const usgsContours = useQuery({
-    queryKey: ["impact", "usgs-contours", impactEvent?.kind === "earthquake" ? impactEvent : null],
+    queryKey: ["impact", "usgs-contours", zoneQuake],
     queryFn: () => {
-      if (!impactEvent || impactEvent.kind !== "earthquake") throw new Error("Tidak ada gempa terpilih");
-      if (impactEvent.source === "USGS Earthquake Catalog") return getUsgsContours(impactEvent.id);
-      if (impactEvent.time && impactEvent.magnitude !== null) return getMatchedUsgsContours({ latitude: impactEvent.latitude, longitude: impactEvent.longitude, magnitude: impactEvent.magnitude, time: impactEvent.time });
+      if (!zoneQuake) throw new Error("Tidak ada gempa terpilih");
+      if (zoneQuake.source === "USGS Earthquake Catalog") return getUsgsContours(zoneQuake.id);
+      if (zoneQuake.time && zoneQuake.magnitude !== null) return getMatchedUsgsContours({ latitude: zoneQuake.latitude, longitude: zoneQuake.longitude, magnitude: zoneQuake.magnitude, time: zoneQuake.time });
       throw new Error("Parameter gempa tidak lengkap");
     },
-    enabled: impactEvent?.kind === "earthquake" && (impactEvent.source === "USGS Earthquake Catalog" || (Boolean(impactEvent.time) && impactEvent.magnitude !== null)), staleTime: 86400_000, retry: false,
+    enabled: Boolean(zoneQuake) && (zoneQuake?.source === "USGS Earthquake Catalog" || (Boolean(zoneQuake?.time) && zoneQuake?.magnitude !== null)), staleTime: 86400_000, retry: false,
   });
+  const quakeZones = useMemo<ZoneCollection | null>(() => {
+    const features = usgsContours.data?.data.geojson.features;
+    if (!zoneQuake || !features?.length) return null;
+    const zones = quakeZonesFromContours(features as Parameters<typeof quakeZonesFromContours>[0]);
+    return zones.features.length ? zones : null;
+  }, [usgsContours.data, zoneQuake]);
   const openPanelFor = useSuaraBumiStore((s) => s.openPanelFor);
 
   const activeScenario = useMemo(
@@ -137,11 +165,30 @@ export default function SuaraBumiMap() {
     }
 
     mapRef.current = map;
-    let rasterFallbackApplied = false;
+    let baseMode: "vector" | "raster" | "local" = "vector";
+    const useLocalStyle = () => {
+      if (baseMode === "local") return;
+      baseMode = "local";
+      setBasemapUnavailable(true);
+      map.setStyle({ version: 8, sources: {}, layers: [
+        { id: "local-background", type: "background", paint: { "background-color": "#e2e8f0" } },
+      ] });
+    };
+    const restoreBasemap = () => {
+      if (baseMode !== "local") return;
+      baseMode = "vector";
+      setBasemapUnavailable(false);
+      map.setStyle("https://tiles.openfreemap.org/styles/liberty");
+    };
+    window.addEventListener("online", restoreBasemap);
     map.on("error", (event) => {
-      const message = event.error?.message ?? "";
-      if (rasterFallbackApplied || !message.includes("tiles.openfreemap.org/planet/")) return;
-      rasterFallbackApplied = true;
+      const url = (event.error as Error & { url?: string })?.url ?? event.error?.message ?? "";
+      if (!navigator.onLine || (baseMode === "raster" && url.includes("tile.openstreetmap.org"))) {
+        useLocalStyle();
+        return;
+      }
+      if (baseMode !== "vector" || !url.includes("tiles.openfreemap.org")) return;
+      baseMode = "raster";
       map.setStyle({
         version: 8,
         sources: {
@@ -155,6 +202,7 @@ export default function SuaraBumiMap() {
         layers: [{ id: "osm", type: "raster", source: "osm" }],
       });
     });
+    if (!navigator.onLine) useLocalStyle();
     map.addControl(
       new maplibregl.AttributionControl({ compact: true }),
       "bottom-right"
@@ -185,6 +233,30 @@ export default function SuaraBumiMap() {
       });
       map.addSource("live-exit-route-source", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "live-exit-route-line", type: "line", source: "live-exit-route-source", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#2563eb", "line-width": 6, "line-opacity": 0.95 } });
+      map.addSource("risk-route-source", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "risk-route-shortest-casing", type: "line", source: "risk-route-source", filter: ["==", ["get", "kind"], "shortest"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.85 } });
+      map.addLayer({ id: "risk-route-shortest", type: "line", source: "risk-route-source", filter: ["==", ["get", "kind"], "shortest"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#dc2626", "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 } });
+      map.addLayer({ id: "risk-route-aware-casing", type: "line", source: "risk-route-source", filter: ["==", ["get", "kind"], "risk_aware"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#064e3b", "line-width": 9, "line-opacity": 0.9 } });
+      map.addLayer({ id: "risk-route-aware", type: "line", source: "risk-route-source", filter: ["==", ["get", "kind"], "risk_aware"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#22c55e", "line-width": 5.5, "line-opacity": 1 } });
+      if (map.getStyle().glyphs) map.addLayer({
+        id: "risk-route-aware-arrows",
+        type: "symbol",
+        source: "risk-route-source",
+        filter: ["==", ["get", "kind"], "risk_aware"],
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 45,
+          "text-field": "▶",
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 12,
+          "text-keep-upright": false,
+        },
+        paint: {
+          "text-color": "#ffffff",
+          "text-halo-color": "#064e3b",
+          "text-halo-width": 1,
+        },
+      });
 
 
       // Google Maps-style Evacuation Route Layers
@@ -238,7 +310,7 @@ export default function SuaraBumiMap() {
         },
       });
       // Directional Chevrons along Dijkstra route (Google Maps style)
-      map.addLayer({
+      if (map.getStyle().glyphs) map.addLayer({
         id: "route-dijkstra-arrows",
         type: "symbol",
         source: "routes-source",
@@ -274,6 +346,7 @@ export default function SuaraBumiMap() {
 
     return () => {
       clearTimeout(readyTimer);
+      window.removeEventListener("online", restoreBasemap);
       officialMarkersRef.current.forEach((m) => m.remove());
       officialMarkersRef.current = [];
       bmkgMarkerRef.current?.remove();
@@ -304,6 +377,27 @@ export default function SuaraBumiMap() {
     if (liveRouteSource) {
       const geometry = liveExitRoute?.status === "route" ? liveExitRoute.geometry : null;
       liveRouteSource.setData(geometry ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry }] } : { type: "FeatureCollection", features: [] });
+    }
+
+    const riskSource = map.getSource("risk-route-source") as maplibregl.GeoJSONSource | undefined;
+    if (riskSource) {
+      const riskLines = !riskRoute
+        ? []
+        : "routes" in riskRoute
+          ? [
+              { kind: "shortest", geometry: riskRoute.routes.shortest.geometry },
+              { kind: "risk_aware", geometry: riskRoute.routes.risk_aware.geometry },
+            ]
+          : [{ kind: "risk_aware", geometry: riskRoute.route.geometry }];
+      riskSource.setData({
+        type: "FeatureCollection",
+        features: riskLines.map((line) => ({ type: "Feature", properties: { kind: line.kind }, geometry: line.geometry })),
+      });
+      if (riskLines.length) {
+        const all = riskLines.flatMap((line) => line.geometry.coordinates);
+        const bounds = all.reduce((b, c) => b.extend(c as [number, number]), new maplibregl.LngLatBounds(all[0] as [number, number], all[0] as [number, number]));
+        map.fitBounds(bounds, { padding: 80, duration: 900, maxZoom: 13 });
+      }
     }
 
     if (routesSource) {
@@ -354,6 +448,73 @@ export default function SuaraBumiMap() {
     // Rebuild Google Maps-style Shelter & Floating ETA Badges ONLY when active location is threatened
     routeMarkersRef.current.forEach((m) => m.remove());
     routeMarkersRef.current = [];
+    if (riskRoute) {
+      const safeCoords = "routes" in riskRoute
+        ? riskRoute.routes.risk_aware.geometry.coordinates
+        : riskRoute.route.geometry.coordinates;
+      const safeLengthKm = ("routes" in riskRoute
+        ? riskRoute.routes.risk_aware.length_m
+        : riskRoute.route.length_m) / 1000;
+      const startCoord = safeCoords[0] as [number, number] | undefined;
+      const endCoord = safeCoords[safeCoords.length - 1] as [number, number] | undefined;
+      const safeMid = safeCoords[Math.floor(safeCoords.length / 2)] as [number, number] | undefined;
+
+      if (startCoord) {
+        const startEl = document.createElement("div");
+        startEl.style.cssText =
+          "padding:3px 8px;border-radius:9999px;background:#1e293b;color:#ffffff;font-size:11px;font-weight:800;border:2px solid #ffffff;box-shadow:0 4px 10px rgba(0,0,0,0.35);white-space:nowrap;";
+        startEl.textContent = "TITIK AWAL";
+        routeMarkersRef.current.push(
+          new maplibregl.Marker({ element: startEl, anchor: "bottom", offset: [0, -10] })
+            .setLngLat(startCoord)
+            .addTo(map)
+        );
+      }
+
+      if (endCoord) {
+        const endEl = document.createElement("div");
+        endEl.style.cssText =
+          "padding:3px 8px;border-radius:9999px;background:#15803d;color:#ffffff;font-size:11px;font-weight:800;border:2px solid #ffffff;box-shadow:0 4px 10px rgba(0,0,0,0.35);white-space:nowrap;";
+        endEl.textContent = "routes" in riskRoute ? "TUJUAN (SIMULASI)" : "BATAS AMAN (SIMULASI)";
+        routeMarkersRef.current.push(
+          new maplibregl.Marker({ element: endEl, anchor: "bottom", offset: [0, -10] })
+            .setLngLat(endCoord)
+            .addTo(map)
+        );
+      }
+
+      if (safeMid) {
+        const safeBadge = document.createElement("div");
+        safeBadge.style.cssText =
+          "padding:4px 9px;border-radius:8px;background:#ffffff;color:#14532d;border:2px solid #16a34a;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.25);white-space:nowrap;";
+        safeBadge.textContent = `Diperbolehkan • ${safeLengthKm.toFixed(1)} km`;
+        routeMarkersRef.current.push(
+          new maplibregl.Marker({ element: safeBadge, anchor: "left", offset: [12, 0] })
+            .setLngLat(safeMid)
+            .addTo(map)
+        );
+      }
+
+      if ("routes" in riskRoute) {
+        const blockedCoords = riskRoute.routes.shortest.geometry.coordinates;
+        const blockedLengthKm = riskRoute.routes.shortest.length_m / 1000;
+        const blockedMid = blockedCoords[Math.floor(blockedCoords.length / 2)] as [number, number] | undefined;
+        const routesDiffer =
+          blockedCoords.length !== safeCoords.length ||
+          blockedCoords.some((c, idx) => c[0] !== safeCoords[idx]?.[0] || c[1] !== safeCoords[idx]?.[1]);
+        if (blockedMid && routesDiffer) {
+          const blockedBadge = document.createElement("div");
+          blockedBadge.style.cssText =
+            "padding:4px 9px;border-radius:8px;background:#fef2f2;color:#991b1b;border:2px solid #dc2626;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.25);white-space:nowrap;";
+          blockedBadge.textContent = `Terkendala (Dilarang) • ${blockedLengthKm.toFixed(1)} km`;
+          routeMarkersRef.current.push(
+            new maplibregl.Marker({ element: blockedBadge, anchor: "right", offset: [-12, 0] })
+              .setLngLat(blockedMid)
+              .addTo(map)
+          );
+        }
+      }
+    }
     if (showEvacuationRoute && activeScenario) {
       const shelterEl = document.createElement("div");
       shelterEl.style.cssText =
@@ -395,6 +556,19 @@ export default function SuaraBumiMap() {
       }
     }
 
+    if (riskRoute) {
+      const isExit = !("routes" in riskRoute);
+      const coords = isExit ? riskRoute.route.geometry.coordinates : riskRoute.routes.risk_aware.geometry.coordinates;
+      const tag = (text: string, color: string) => {
+        const el = document.createElement("div");
+        el.style.cssText = `padding:3px 8px;border-radius:9999px;background:${color};color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap;`;
+        el.textContent = text;
+        return el;
+      };
+      routeMarkersRef.current.push(new maplibregl.Marker({ element: tag("ASAL (SIMULASI)", "#0f172a"), anchor: "bottom" }).setLngLat(coords[0] as [number, number]).addTo(map));
+      routeMarkersRef.current.push(new maplibregl.Marker({ element: tag(isExit ? "BATAS ZONA (SIMULASI)" : "TUJUAN (SIMULASI)", "#0d9488"), anchor: "bottom" }).setLngLat(coords[coords.length - 1] as [number, number]).addTo(map));
+    }
+
     if (liveExitRoute?.status === "route" && liveExitRoute.exit_point) {
       const exitEl = document.createElement("div");
       exitEl.style.cssText = "padding:4px 8px;border-radius:9999px;background:#1d4ed8;color:#fff;font-size:10px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.3);white-space:nowrap;";
@@ -410,6 +584,7 @@ export default function SuaraBumiMap() {
     showEvacuationRoute,
     activeScenario,
     liveExitRoute,
+    riskRoute,
     selectedQuakeId,
     openPanelFor,
     hasOfficialVolcanoes,
@@ -430,6 +605,12 @@ export default function SuaraBumiMap() {
         const level = volcano.ga_status as 1 | 2 | 3 | 4;
         const element = createVolcanoMarkerNode(level, volcano.ga_nama_gapi, VOLCANO_LEVEL_META[level].label);
         element.dataset.markerKind = "official-volcano";
+        if (officialVolcanoes.stale) {
+          const label = `${volcano.ga_nama_gapi} · Arsip MAGMA Indonesia, PVMBG · ${formatWibDateTime(officialVolcanoes.fetched_at)} · bukan peringatan resmi`;
+          element.title = label;
+          element.setAttribute("aria-label", label);
+          element.dataset.stale = "true";
+        }
         element.addEventListener("click", (event) => {
           event.stopPropagation();
           popupRef.current?.remove();
@@ -455,6 +636,12 @@ export default function SuaraBumiMap() {
           source: "magma",
           reducedMotion: latestStateRef.current.reducedMotion,
         });
+        if (officialEarthquakes.stale) {
+          const label = `${quake.judul} · Arsip MAGMA Indonesia, PVMBG · ${formatWibDateTime(officialEarthquakes.fetched_at)} · bukan peringatan resmi`;
+          element.title = label;
+          element.setAttribute("aria-label", label);
+          element.dataset.stale = "true";
+        }
         element.addEventListener("click", (event) => {
           event.stopPropagation();
           popupRef.current?.remove();
@@ -986,6 +1173,30 @@ export default function SuaraBumiMap() {
     };
   }, [impactEvent, trajectory.data, feltRegions.data, usgsContours.data, impactStep, mapReady, sourcesReadyTick, reducedMotion]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const remove = () => {
+      for (const id of ["hazard-zone-outline", "hazard-zone-fill"]) if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource("hazard-zone")) map.removeSource("hazard-zone");
+    };
+    try {
+      remove();
+      const zones: ZoneCollection | null = quakeZones ?? (volcanoZones ? volcanoZones.collection : null);
+      if (!zones) return;
+      const colorMatch = ["match", ["get", "zone"], "red", "#dc2626", "#facc15"] as unknown as maplibregl.ExpressionSpecification;
+      map.addSource("hazard-zone", { type: "geojson", data: zones as unknown as GeoJSON.FeatureCollection });
+      map.addLayer({ id: "hazard-zone-fill", source: "hazard-zone", type: "fill", paint: { "fill-color": colorMatch, "fill-opacity": 0.42 } });
+      map.addLayer({ id: "hazard-zone-outline", source: "hazard-zone", type: "line", paint: { "line-color": colorMatch, "line-width": 2, "line-opacity": 0.9 } });
+      const bounds = zoneBounds(zones);
+      if (bounds && !impactEvent) map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 80, bottom: 100 } : 55, maxZoom: 11, duration: reducedMotion ? 0 : 600 });
+    } catch {
+      const retry = window.setTimeout(() => setSourcesReadyTick((t) => t + 1), 750);
+      return () => window.clearTimeout(retry);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quakeZones, volcanoZones, mapReady, sourcesReadyTick]);
+
   // Fly to focused location
   useEffect(() => {
     const map = mapRef.current;
@@ -1058,6 +1269,33 @@ export default function SuaraBumiMap() {
         aria-label="Peta 3D Geospasial SuaraBumi 360 derajat"
       />
 
+      {mapReady && (quakeZones || volcanoZones) && (
+        <div role="status" className="absolute left-3 bottom-24 z-10 max-w-[260px] rounded-xl bg-white/95 border border-slate-200 px-3 py-2 text-[11px] text-slate-700 shadow-lg space-y-1">
+          <p className="font-extrabold text-[#141920]">{quakeZones ? "Zona guncangan (ShakeMap USGS)" : "Zona dari rekomendasi PVMBG"}</p>
+          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-red-600" />{quakeZones ? "Terdampak paling kuat (MMI 7+)" : "Paling berbahaya (radius larangan)"}</p>
+          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-yellow-400" />{quakeZones ? "Terdampak (MMI 5–6)" : "Terdampak (sektor perluasan)"}</p>
+          <p className="text-slate-500">Dari data resmi, bukan prakiraan SuaraBumi. Bukan kanal peringatan resmi.</p>
+        </div>
+      )}
+
+      {mapReady && zoneQuake && !impactEvent && !quakeZones && (usgsContours.isError || (usgsContours.isSuccess && !quakeZones)) && (
+        <div role="status" className="absolute left-3 bottom-24 z-10 max-w-[260px] rounded-xl bg-white/95 border border-slate-200 px-3 py-2 text-[11px] text-slate-700 shadow-lg">
+          Zona guncangan belum bisa digambar: ShakeMap USGS yang cocok untuk gempa ini belum tersedia. SuaraBumi tidak memperkirakan sendiri area terdampak.
+        </div>
+      )}
+
+      {mapReady && !impactEvent && (basemapUnavailable || officialVolcanoes?.stale || officialEarthquakes?.stale) && (
+        <div role="status" className="absolute top-20 left-3 z-10 max-w-[min(23rem,calc(100vw-1.5rem))] rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow">
+          {(officialVolcanoes?.stale || officialEarthquakes?.stale) && <>
+            <p className="font-bold">Arsip lokal · MAGMA Indonesia, PVMBG</p>
+            {officialVolcanoes?.stale && <p>Data gunung diambil {formatWibDateTime(officialVolcanoes.fetched_at)}</p>}
+            {officialEarthquakes?.stale && <p>Data gempa diambil {formatWibDateTime(officialEarthquakes.fetched_at)}</p>}
+            <p>Bukan data terkini atau kanal peringatan resmi.</p>
+          </>}
+          {basemapUnavailable && <p>Peta dasar tidak tersedia; titik dan lapisan lokal tetap dapat ditampilkan.</p>}
+        </div>
+      )}
+
       {mapReady && (volcanoesError || earthquakesError) && (
         <div
           role="status"
@@ -1097,7 +1335,7 @@ export default function SuaraBumiMap() {
             : <p>Titik episentrum kejadian. {feltRegions.isFetching ? "Memuat wilayah dirasakan…" : "Sebaran intensitas spasial tidak tersedia untuk kejadian ini."}</p>}
           {(feltRegions.data?.regions.length || usgsContours.data?.data.geojson.features.length) ? <p>Legenda MMI: <span className="text-green-700">I–II</span> · <span className="text-yellow-700">III–IV</span> · <span className="text-orange-700">V–VI</span> · <span className="text-red-700">VII–VIII</span> · <span className="text-red-950">IX+</span></p> : null}
         </>}
-        <p>SuaraBumi bukan kanal peringatan resmi PVMBG/BMKG.</p>
+        <p>SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG/BMKG.</p>
       </div>}
 
       {/* Unified Bottom-Right Vertical Camera Stack (equal gap, aligned upward) */}

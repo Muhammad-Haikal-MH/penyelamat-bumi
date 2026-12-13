@@ -65,9 +65,9 @@ export function useMagmaCapFeedQuery() {
   return useQuery({
     queryKey: ["suarabumi", "magma", "cap-feed"],
     queryFn: getMagmaCapFeed,
+    ...officialQueryOptions(true),
     staleTime: 300_000,
     refetchInterval: 300_000,
-    retry: false,
   });
 }
 
@@ -82,7 +82,14 @@ export function useMagmaLatestEruptionQuery(identifier: string | null) {
 }
 
 function officialQueryOptions(enabled: boolean) {
-  return { enabled, staleTime: 600_000, refetchInterval: 600_000, retry: false };
+  return {
+    enabled,
+    networkMode: "always" as const,
+    staleTime: 600_000,
+    refetchInterval: 600_000,
+    refetchOnReconnect: "always" as const,
+    retry: false,
+  };
 }
 
 export function useMagmaVolcanoesQuery(enabled: boolean) {

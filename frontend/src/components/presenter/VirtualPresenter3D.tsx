@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   ChevronDown,
   ChevronUp,
@@ -12,283 +10,118 @@ import {
   Volume2,
 } from "lucide-react";
 import { IndonesianBroadcastTts } from "@/lib/ttsService";
+import { fetchNarrationAudio, getTtsStatus } from "@/services/simulations";
+import { type NewsScene } from "@/lib/presenterScene";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
+
+const PRESENTER_VIDEO_URL =
+  process.env.NEXT_PUBLIC_PRESENTER_VIDEO_URL || "/presenter.mp4";
 
 interface VirtualPresenter3DProps {
   sentences: string[];
   contextLabel: string;
+  scene?: NewsScene | null;
 }
 
 export default function VirtualPresenter3D({
   sentences,
   contextLabel,
 }: VirtualPresenter3DProps) {
-  const canvasHostRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const ttsRef = useRef<IndonesianBroadcastTts | null>(null);
-  const mouthTargetRef = useRef<number>(0);
-  const isSpeakingRef = useRef<boolean>(false);
+  const voiceStudioRef = useRef<boolean | null>(null);
+  const narrationUrlRef = useRef<string | null>(null);
+  const narrationAbortRef = useRef<AbortController | null>(null);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [modelLoaded, setModelLoaded] = useState(false);
-  const [modelError, setModelError] = useState(false);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [ttsMode, setTtsMode] = useState<
     "html5-media" | "browser-tts" | "caption-timer"
   >("browser-tts");
 
   const presenter = useSuaraBumiStore((s) => s.presenter);
   const setPresenterState = useSuaraBumiStore((s) => s.setPresenterState);
-  const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
   const autoReadAlerts = useSuaraBumiStore(
     (s) => s.accessibility.autoReadAlerts
   );
 
+  // Sinkronkan pemutaran video presenter (tanpa suara video) dengan status audio TTS.
   useEffect(() => {
-    isSpeakingRef.current = presenter.isSpeaking;
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("sb-presenter-wake"));
-    }
-  }, [presenter.isSpeaking]);
-
-  // Optimized Three.js 3D Studio: capped DPR (1.25), throttled idle rendering (saves GPU for 3D map)
-  useEffect(() => {
-    if (collapsed) return;
-    const host = canvasHostRef.current;
-    if (!host) return;
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      setModelError(true);
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    if (collapsed || !presenter.isSpeaking) {
+      video.pause();
       return;
     }
-
-    const width = host.clientWidth || 350;
-    const height = host.clientHeight || 168;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
-    renderer.setSize(width, height);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    host.innerHTML = "";
-    host.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 25);
-    camera.position.set(0, 1.48, 1.28);
-    camera.lookAt(0, 1.4, 0);
-
-    scene.add(new THREE.AmbientLight(0xe2e8f0, 1.15));
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.55);
-    keyLight.position.set(1.2, 2.2, 2.0);
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0xea580c, 0.8);
-    rimLight.position.set(-1.5, 1.8, -1.2);
-    scene.add(rimLight);
-
-    const desk = new THREE.Mesh(
-      new THREE.BoxGeometry(1.4, 0.06, 0.42),
-      new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.45,
-        metalness: 0.2,
-      })
-    );
-    desk.position.set(0, 1.05, 0.28);
-    scene.add(desk);
-
-    const morphMeshes: {
-      mesh: THREE.Mesh;
-      jawIdx: number | undefined;
-      mouthOpenIdx: number | undefined;
-      visemeAaIdx: number | undefined;
-      visemeOIdx: number | undefined;
-      blinkLIdx: number | undefined;
-      blinkRIdx: number | undefined;
-      smileIdx: number | undefined;
-    }[] = [];
-
-    let avatarRoot: THREE.Object3D | null = null;
-    let headBone: THREE.Object3D | null = null;
-    let disposed = false;
-
-    const loader = new GLTFLoader();
-    loader.load(
-      "/models/presenter.glb",
-      (gltf) => {
-        if (disposed) return;
-        avatarRoot = gltf.scene;
-        const box = new THREE.Box3().setFromObject(avatarRoot);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const scale = size.y > 0 ? 1.72 / size.y : 1;
-        avatarRoot.scale.setScalar(scale);
-
-        const scaledBox = new THREE.Box3().setFromObject(avatarRoot);
-        const center = new THREE.Vector3();
-        scaledBox.getCenter(center);
-        avatarRoot.position.x -= center.x;
-        avatarRoot.position.z -= center.z;
-        avatarRoot.position.y -= scaledBox.min.y;
-
-        avatarRoot.traverse((obj) => {
-          const name = obj.name.toLowerCase();
-          if (!headBone && (name === "head" || name.includes("head"))) {
-            headBone = obj;
-          }
-          if ((obj as THREE.Mesh).isMesh) {
-            const mesh = obj as THREE.Mesh;
-            const dict = mesh.morphTargetDictionary;
-            if (dict && mesh.morphTargetInfluences) {
-              morphMeshes.push({
-                mesh,
-                jawIdx: dict["jawOpen"] ?? dict["JawOpen"],
-                mouthOpenIdx: dict["mouthOpen"] ?? dict["MouthOpen"],
-                visemeAaIdx: dict["viseme_aa"] ?? dict["aa"],
-                visemeOIdx: dict["viseme_O"] ?? dict["oh"],
-                blinkLIdx: dict["eyeBlinkLeft"] ?? dict["blink_L"],
-                blinkRIdx: dict["eyeBlinkRight"] ?? dict["blink_R"],
-                smileIdx: dict["mouthSmile"] ?? dict["mouthSmileLeft"],
-              });
-            }
-          }
-        });
-
-        const headWorldY = Math.max(1.25, scaledBox.max.y - 0.24);
-        camera.position.set(0, headWorldY + 0.01, 1.24);
-        camera.lookAt(0, headWorldY - 0.06, 0);
-        desk.position.y = headWorldY - 0.44;
-
-        scene.add(avatarRoot);
-        setModelLoaded(true);
-        renderer.render(scene, camera);
-      },
-      undefined,
-      () => {
-        if (!disposed) setModelError(true);
-      }
-    );
-
-    const clock = new THREE.Clock();
-    let frameId = 0;
-    let currentMouth = 0;
-    let lastFrameMs = 0;
-
-    const animate = (nowMs: number) => {
-      if (disposed) return;
-      if (isSpeakingRef.current && !document.hidden) {
-        frameId = requestAnimationFrame(animate);
-      } else {
-        frameId = 0;
-      }
-
-      if (nowMs - lastFrameMs < 33 && isSpeakingRef.current) return;
-      lastFrameMs = nowMs;
-
-      const t = clock.getElapsedTime();
-      const target = isSpeakingRef.current ? mouthTargetRef.current : 0;
-      currentMouth = isSpeakingRef.current
-        ? currentMouth + (target - currentMouth) * 0.35
-        : 0;
-
-      for (const entry of morphMeshes) {
-        const inf = entry.mesh.morphTargetInfluences;
-        if (!inf) continue;
-        const talkOpen = isSpeakingRef.current
-          ? Math.min(1, currentMouth * 0.8 + Math.abs(Math.sin(t * 14)) * 0.22)
-          : 0;
-        if (entry.jawIdx !== undefined) inf[entry.jawIdx] = talkOpen * 0.55;
-        if (entry.mouthOpenIdx !== undefined)
-          inf[entry.mouthOpenIdx] = talkOpen * 0.65;
-        if (entry.visemeAaIdx !== undefined)
-          inf[entry.visemeAaIdx] = talkOpen * 0.6;
-        if (entry.visemeOIdx !== undefined)
-          inf[entry.visemeOIdx] = isSpeakingRef.current
-            ? Math.abs(Math.cos(t * 9)) * 0.35
-            : 0;
-        if (entry.blinkLIdx !== undefined) inf[entry.blinkLIdx] = 0;
-        if (entry.blinkRIdx !== undefined) inf[entry.blinkRIdx] = 0;
-        if (entry.smileIdx !== undefined) inf[entry.smileIdx] = 0.14;
-      }
-
-      if (avatarRoot && !reducedMotion) {
-        avatarRoot.rotation.y = isSpeakingRef.current
-          ? Math.sin(t * 1.4) * 0.055
-          : 0;
-      }
-      if (headBone && !reducedMotion) {
-        headBone.rotation.x = isSpeakingRef.current
-          ? Math.sin(t * 2.8) * 0.035
-          : 0;
-      }
-
-      renderer.render(scene, camera);
-    };
-
-    const wakeLoop = () => {
-      if (!disposed && frameId === 0) {
-        frameId = requestAnimationFrame(animate);
-      }
-    };
-    window.addEventListener("sb-presenter-wake", wakeLoop);
-    if (isSpeakingRef.current) {
-      wakeLoop();
-    }
-
-    const handleResize = () => {
-      if (!host) return;
-      const w = host.clientWidth || 350;
-      const h = host.clientHeight || 168;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      renderer.render(scene, camera);
-    };
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      disposed = true;
-      if (frameId) cancelAnimationFrame(frameId);
-      window.removeEventListener("sb-presenter-wake", wakeLoop);
-      window.removeEventListener("resize", handleResize);
-      renderer.dispose();
-    };
-  }, [collapsed, reducedMotion]);
+    void video.play().catch(() => {
+      // Browser autoplay policy fallback: video akan diputar saat user menekan Putar Berita.
+    });
+  }, [presenter.isSpeaking, collapsed]);
 
   useEffect(() => {
     const tts = new IndonesianBroadcastTts();
     ttsRef.current = tts;
     return () => {
+      narrationAbortRef.current?.abort();
       tts.stop();
+      if (narrationUrlRef.current) URL.revokeObjectURL(narrationUrlRef.current);
     };
   }, []);
 
-  const startBroadcast = () => {
-    if (!ttsRef.current) return;
+  const startBroadcast = async () => {
+    const tts = ttsRef.current;
+    if (!tts) return;
+    tts.prepare();
+    let lastSentence = -1;
     setPresenterState({ isSpeaking: true, currentSentenceIndex: 0 });
-    ttsRef.current.playSentences(sentences, presenter.speechRate, {
-      onSentenceChange: (idx) => {
+    const callbacks = {
+      onSentenceChange: (idx: number) => {
+        if (lastSentence === idx) return;
+        lastSentence = idx;
         setPresenterState({ currentSentenceIndex: idx });
       },
-      onPulseWord: (intensity) => {
-        mouthTargetRef.current = intensity;
-      },
-      onModeDetected: (mode) => {
+      onPulseWord: () => {},
+      onModeDetected: (mode: "html5-media" | "browser-tts" | "caption-timer") => {
         setTtsMode(mode);
       },
       onComplete: () => {
-        mouthTargetRef.current = 0;
         setPresenterState({ isSpeaking: false });
       },
-    });
+    };
+
+    // Re-check every time: a one-off failure (backend reloading) must not disable the natural voice for good.
+    voiceStudioRef.current = await getTtsStatus().then((st) => st.available).catch(() => false);
+    if (ttsRef.current !== tts) return;
+    if (voiceStudioRef.current) {
+      const abort = new AbortController();
+      narrationAbortRef.current?.abort();
+      narrationAbortRef.current = abort;
+      const text = sentences.join(" ");
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const url = await fetchNarrationAudio(text, abort.signal);
+          if (abort.signal.aborted || ttsRef.current !== tts) {
+            URL.revokeObjectURL(url);
+            return;
+          }
+          if (narrationUrlRef.current) URL.revokeObjectURL(narrationUrlRef.current);
+          narrationUrlRef.current = url;
+          tts.playAudioStream(url, sentences, presenter.speechRate, callbacks);
+          return;
+        } catch {
+          if (abort.signal.aborted) return;
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
+    }
+    tts.playSentences(sentences, presenter.speechRate, callbacks);
   };
 
   const stopBroadcast = () => {
+    narrationAbortRef.current?.abort();
     ttsRef.current?.stop();
-    mouthTargetRef.current = 0;
     setPresenterState({ isSpeaking: false });
   };
 
@@ -306,7 +139,7 @@ export default function VirtualPresenter3D({
 
   return (
     <section
-      aria-label="Siaran Presenter Berita Virtual 3D"
+      aria-label="Siaran Presenter Berita Virtual"
       className="bg-[#141920] text-[#f4f6f8] rounded-xl overflow-hidden"
     >
       {/* Top Studio Strip */}
@@ -318,10 +151,10 @@ export default function VirtualPresenter3D({
             }`}
           />
           <span className="text-xs font-extrabold tracking-wide uppercase">
-            Presenter Berita 3D
+            Presenter Berita
           </span>
           <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded bg-[#141920] text-slate-200">
-            {ttsMode === "browser-tts" ? "TTS ID" : "SUBTITLE"}
+            {ttsMode === "html5-media" ? "VOICESTUDIO" : ttsMode === "browser-tts" ? "TTS ID" : "SUBTITLE"}
           </span>
         </div>
 
@@ -329,7 +162,7 @@ export default function VirtualPresenter3D({
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           aria-label={
-            collapsed ? "Buka video presenter 3D" : "Ciutkan video presenter 3D"
+            collapsed ? "Buka video presenter" : "Ciutkan video presenter"
           }
           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-200 hover:text-white cursor-pointer"
         >
@@ -343,16 +176,35 @@ export default function VirtualPresenter3D({
       </div>
 
       {!collapsed && (
-        <div className="relative h-[164px] bg-gradient-to-b from-[#1e293b] to-[#0f172a]">
-          <div ref={canvasHostRef} className="w-full h-full" />
+        <div className="relative aspect-[8/5] w-full bg-[#0b1220] overflow-hidden">
+          {!videoError && (
+            <video
+              ref={videoRef}
+              src={PRESENTER_VIDEO_URL}
+              muted
+              playsInline
+              loop
+              preload="auto"
+              aria-label="Video Presenter Berita SuaraBumi"
+              onLoadedData={() => setVideoLoaded(true)}
+              onCanPlay={() => {
+                setVideoLoaded(true);
+                if (presenter.isSpeaking && !collapsed) {
+                  void videoRef.current?.play().catch(() => {});
+                }
+              }}
+              onError={() => setVideoError(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
 
-          {!modelLoaded && !modelError && (
-            <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-200">
-              Menyiapkan studio presenter 3D...
+          {!videoLoaded && !videoError && (
+            <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-200 bg-[#0b1220]/70">
+              Menyiapkan video presenter...
             </div>
           )}
 
-          {modelError && (
+          {videoError && (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
               <Volume2 className="w-7 h-7 text-orange-400 mb-1.5" />
               <p className="text-xs text-slate-100 font-semibold">
@@ -361,7 +213,7 @@ export default function VirtualPresenter3D({
             </div>
           )}
 
-          <div className="absolute top-2.5 left-3 px-2.5 py-0.5 rounded-full bg-[#141920]/90 text-xs font-semibold text-slate-100">
+          <div className="absolute top-2.5 right-3 max-w-[46%] truncate px-2.5 py-0.5 rounded-full bg-[#141920]/90 text-xs font-semibold text-slate-100">
             {contextLabel}
           </div>
         </div>

@@ -104,6 +104,12 @@ class MagmaTransport:
         cache_seconds: int,
         stale_seconds: int,
     ) -> MagmaResult:
+        if self.state.archive_only:
+            archived = self.state.get_cache(cache_key, include_archive=True)
+            if archived:
+                return MagmaResult(archived.data, archived.fetched_at, True)
+            raise MagmaUnavailable("MAGMA archive is not available for this request")
+
         cached = self.state.get_cache(cache_key)
         if cached and not cached.stale:
             return MagmaResult(cached.data, cached.fetched_at, False)
@@ -131,7 +137,7 @@ class MagmaTransport:
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
             # Do not log URL, headers, or exception text: login URLs may contain credentials.
             logger.warning("MAGMA fetch failed: type=%s upstream_status=%s", type(exc).__name__, status)
-            cached = self.state.get_cache(cache_key)
+            cached = self.state.get_cache(cache_key, include_archive=True)
             if cached:
                 return MagmaResult(cached.data, cached.fetched_at, True)
             raise MagmaUnavailable("MAGMA data is currently unavailable") from exc

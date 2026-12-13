@@ -29,6 +29,8 @@ class MagmaAuth:
         self._login_lock = asyncio.Lock()
 
     async def get_token(self) -> str:
+        if not self.app_id or not self.secret_key:
+            raise MagmaAuthError("MAGMA credentials are not configured")
         token = self.state.get_token()
         if token:
             return token

@@ -28,7 +28,7 @@ Lintasan erupsi menghitung adveksi parcel pada ketinggian puncak kolom yang dila
 
 Sumber: [MAGMA Indonesia, PVMBG](https://magma.esdm.go.id/), [BMKG Data Gempa](https://www.bmkg.go.id/data/gempa-bumi), [USGS FDSN](https://earthquake.usgs.gov/fdsnws/event/1/), [USGS ShakeMap](https://ghsc.code-pages.usgs.gov/esi/shakemap/docs2020/manual4_0/ug_products.html), [Open-Meteo Historical Forecast](https://open-meteo.com/en/docs/historical-forecast-api), [dataset kabupaten/kota](https://github.com/AlfianAliM/Indonesia-GeoJSON).
 
-SuaraBumi bukan kanal peringatan resmi PVMBG/BMKG. Jangan tampilkan data cache `stale: true` sebagai informasi terkini. Sebelum pengumpulan, keluarkan Postman Collection JSON, `.env`, SQLite state/token/cache, dan log dari ZIP.
+SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi PVMBG/BMKG. Jangan tampilkan data cache `stale: true` sebagai informasi terkini. Sebelum pengumpulan, keluarkan Postman Collection JSON, `.env`, SQLite state/token/cache, dan log dari ZIP.
 
 Audit UI peta: ringkasan kejadian dipindah ke bawah navbar agar tidak menutup kontrol aksesibilitas/suara/legenda di kiri bawah. CTA sidebar mengarahkan pengguna ke riwayat dan tombol visualisasi kejadian. Visualisasi kejadian tetap memakai garis lintasan angin, kontur MMI USGS, atau marker wilayah BMKG sesuai data yang tersedia.
 

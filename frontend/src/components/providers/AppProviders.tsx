@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
@@ -22,6 +22,10 @@ export default function AppProviders({
         },
       })
   );
+
+  useEffect(() => {
+    onlineManager.setOnline(navigator.onLine);
+  }, []);
 
   const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
 

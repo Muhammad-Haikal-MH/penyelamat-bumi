@@ -1,24 +1,23 @@
-import tempfile
 import unittest
 from datetime import date, timedelta
-from pathlib import Path
 
-from magma_state import LoginTooSoon, MagmaState, QuotaExceeded
+from magma_state import LoginTooSoon, QuotaExceeded
+from pg_support import TempState
 
 
 class MagmaStateTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.state = MagmaState(Path(self.temp.name), "test-app", "test-secret")
-
-    def tearDown(self):
-        self.temp.cleanup()
+        self.temp = TempState()
+        self.addCleanup(self.temp.cleanup)
+        self.state = self.temp.open()
 
     def test_token_is_encrypted_and_survives_restart(self):
         self.state.reserve_login(now=1000)
         self.state.save_token("sample-bearer-token", "2099-12-31")
-        self.assertNotIn(b"sample-bearer-token", self.state.path.read_bytes())
-        reopened = MagmaState(Path(self.temp.name), "test-app", "test-secret")
+        with self.state._connect() as db:
+            stored = bytes(db.execute("SELECT token FROM auth WHERE id=1").fetchone()[0])
+        self.assertNotIn(b"sample-bearer-token", stored)
+        reopened = self.temp.open()
         self.assertEqual(reopened.get_token(), "sample-bearer-token")
         with self.assertRaises(LoginTooSoon):
             reopened.reserve_login(now=4599)
@@ -39,7 +38,7 @@ class MagmaStateTests(unittest.TestCase):
 
     def test_quota_is_shared_and_atomic_across_instances(self):
         self.state.reserve_request(per_minute=1, per_day=2, now=1000)
-        reopened = MagmaState(Path(self.temp.name), "test-app", "test-secret")
+        reopened = self.temp.open()
         with self.assertRaises(QuotaExceeded):
             reopened.reserve_request(per_minute=1, per_day=2, now=1001)
         reopened.reserve_request(per_minute=1, per_day=2, now=1060)

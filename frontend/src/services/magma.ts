@@ -40,6 +40,7 @@ export interface MagmaEnvelope<T> {
   source: string;
   fetched_at: string;
   stale: boolean;
+  archive_kind?: "seismic_daily";
   disclaimer: string;
   data: T;
 }
@@ -330,7 +331,9 @@ export interface MagmaSuccessWrapper<T> {
   data: T;
 }
 
-const apiBase = process.env.NEXT_PUBLIC_SUARABUMI_API_BASE_URL ?? "http://127.0.0.1:8000";
+import { getApiBase } from "@/lib/apiBase";
+
+const apiBase = getApiBase();
 
 async function getMagmaResource<T>(path: string): Promise<MagmaEnvelope<T>> {
   const response = await fetch(`${apiBase}/api/magma/${path}`, { cache: "no-store" });

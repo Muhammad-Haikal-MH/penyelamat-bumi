@@ -1,0 +1,6 @@
+# Training environment for ai/train_lstm.py. Install PyTorch CPU build first:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+numpy>=2.0,<3
+psycopg[binary]>=3.2,<4
+python-dotenv>=1,<2
+scikit-learn>=1.5,<2  # BSD-3, dipakai ai/train_eruption.py (bobot diekspor ke numpy)

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 import re
+from contextlib import asynccontextmanager, suppress
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from magma_cap import get_cap_feed, get_cap_ven
 from bmkg import get_earthquake_feed, get_felt_earthquakes
@@ -21,30 +26,64 @@ from magma_transport import MagmaUnavailable
 from volcanic_wind import get_eruption_trajectory, get_semeru_historical_wind, get_volcanic_wind
 from usgs_shakemap import get_cianjur_shakemap, get_event_contours, get_matched_event_contours
 from usgs_catalog import get_nearby_history
+from eruption_outlook import router as eruption_router
+from forecast import router as forecast_router
+from voicestudio import router as voicestudio_router
+from routing.risk_service import router as risk_routing_router
 from routing.service import router as routing_router
 
 
 BACKEND_DIR = Path(__file__).resolve().parent
 load_dotenv(BACKEND_DIR / ".env")
 
-app = FastAPI(title="SuaraBumi API")
+logger = logging.getLogger("suarabumi.magma_sync")
+
+
+async def sync_magma_snapshots() -> None:
+    interval = max(600, int(os.getenv("MAGMA_SYNC_INTERVAL_SECONDS") or "1800"))
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            transport = get_transport()
+            for key, page in (("volcanoes", None), ("reports", None), ("status_levels", None),
+                              ("eruptions", "1"), ("aviation", "1"), ("earthquakes", "1")):
+                try:
+                    await transport.get_json(key, {"page": page} if page else None)
+                except MagmaUnavailable:
+                    pass
+                await asyncio.sleep(3)
+            await get_cap_feed()
+        except (MagmaUnavailable, ValueError, psycopg.Error) as exc:
+            logger.warning("MAGMA sync unavailable: %s", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = (None if os.getenv("MAGMA_ARCHIVE_ONLY") == "1"
+            else asyncio.create_task(sync_magma_snapshots()))
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
+app = FastAPI(title="SuaraBumi API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=(
-        [origin.strip() for origin in os.environ["FRONTEND_ORIGIN"].split(",") if origin.strip()]
-        if os.getenv("FRONTEND_ORIGIN")
-        else [
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:3001",
-            "http://127.0.0.1:3001",
-        ]
-    ),
+    allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()]
+    or ["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
 app.include_router(routing_router)
+app.include_router(risk_routing_router)
+app.include_router(forecast_router)
+app.include_router(eruption_router)
+app.include_router(voicestudio_router)
 
 
 @app.get("/api/health")
@@ -67,7 +106,7 @@ def magma_status() -> dict[str, str | bool | int]:
         "verified_endpoints": len(ENDPOINTS) + 3,
         "source": "MAGMA Indonesia, PVMBG",
         "checked_at": datetime.now(timezone.utc).isoformat(),
-        "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+        "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
     }
 
 
@@ -84,7 +123,7 @@ async def resource(key: str, page: int | None = None, params: dict[str, str] | N
         "source": "MAGMA Indonesia, PVMBG",
         "fetched_at": datetime.fromtimestamp(result.fetched_at, timezone.utc).isoformat(),
         "stale": result.stale,
-        "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+        "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
         "data": result.data,
     }
 
@@ -94,7 +133,7 @@ def _wrap_result(result) -> dict:
         "source": "MAGMA Indonesia, PVMBG",
         "fetched_at": datetime.fromtimestamp(result.fetched_at, timezone.utc).isoformat(),
         "stale": result.stale,
-        "disclaimer": "SuaraBumi bukan kanal peringatan resmi.",
+        "disclaimer": "SuaraBumi merupakan data rekomendasi saja, bukan kanal peringatan resmi.",
         "data": result.data,
     }
 
@@ -147,7 +186,50 @@ async def reports_filter(
     page: int = Query(1, ge=1, le=1000),
 ) -> dict:
     _validate_filter_dates(start_date, end_date, strict_prior_day=True)
-    return await resource("report_filter", params={"code": code, "start_date": start_date, "end_date": end_date, "page": str(page)})
+    try:
+        return await resource("report_filter", params={"code": code, "start_date": start_date, "end_date": end_date, "page": str(page)})
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        local = await asyncio.to_thread(local_var_history, code, start_date, end_date, page)
+        if local is None:
+            raise
+        return local
+
+
+def local_var_history(code: str, start_date: str, end_date: str, page: int) -> dict | None:
+    dsn = os.getenv("DATABASE_URL")
+    if not dsn:
+        return None
+    page_size = 15
+    where = "volcano_code=%s AND day BETWEEN %s::date AND %s::date AND right(notice_number, 4) = '2400'"
+    filters = (code, start_date, end_date)
+    try:
+        with psycopg.connect(dsn, connect_timeout=5) as db:
+            total, updated_at = db.execute(
+                f"SELECT count(*), max(collected_at) FROM seismic_daily WHERE {where}", filters,
+            ).fetchone()
+            if not total:
+                return None
+            rows = db.execute(
+                f"SELECT day, notice_number, raw_description FROM seismic_daily WHERE {where} ORDER BY day DESC LIMIT %s OFFSET %s",
+                (*filters, page_size, (page - 1) * page_size),
+            ).fetchall()
+    except psycopg.Error:
+        return None
+    return {
+        "source": "MAGMA Indonesia, PVMBG",
+        "fetched_at": updated_at.isoformat(),
+        "stale": True,
+        "archive_kind": "seismic_daily",
+        "disclaimer": "Arsip lokal kegempaan 24 jam; cakupan bisa tidak lengkap. SuaraBumi bukan kanal peringatan resmi PVMBG.",
+        "data": {"data": [
+            {"gunung_api": {"code": code}, "laporan_terakhir": {
+                "tanggal": day.isoformat(), "noticenumber": notice,
+                "gempa": {"deskripsi": description if isinstance(description, list) else []},
+            }} for day, notice, description in rows
+        ], "last_page": (total + page_size - 1) // page_size, "total": total},
+    }
 
 
 @app.get("/api/magma/eruptions")
@@ -399,3 +481,9 @@ async def cap_eruptions(identifier: str) -> dict:
         raise HTTPException(status_code=422, detail="ID erupsi tidak valid") from None
     except MagmaUnavailable:
         raise HTTPException(status_code=503, detail="Laporan erupsi MAGMA belum tersedia") from None
+
+
+_static_dir = os.getenv("STATIC_DIR", "").strip()
+if _static_dir and Path(_static_dir).is_dir():
+    # Mounted last so every /api route above takes precedence.
+    app.mount("/", StaticFiles(directory=_static_dir, html=True), name="site")

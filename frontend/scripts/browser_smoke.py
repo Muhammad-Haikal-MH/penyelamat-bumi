@@ -84,7 +84,7 @@ try:
         raise
     print("eruption_button", eruption_button)
     js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Lihat pergerakan abu di peta")).click()')
-    print("eruption_impact_banner", wait_for('document.body.innerText.includes("Rekonstruksi kejadian historis")', 15))
+    print("eruption_impact_banner", wait_for('Array.from(document.querySelectorAll("[role=status]")).some(x=>x.innerText.includes("Pergerakan abu") && x.innerText.includes("Kejadian historis"))', 15))
     time.sleep(5)
     print("eruption_trajectory_visible", js('document.body.innerText.includes("Estimasi lintasan parcel angin 4 jam")'))
     print("eruption_fallback_visible", js('document.body.innerText.includes("Panah menunjukkan arah abu teramati")'))

@@ -1,0 +1,5992 @@
+{
+ "targets": {
+  "erupsi": {
+   "volcanoes": [
+    "DEM",
+    "DUK",
+    "IBU",
+    "LEW",
+    "LWK",
+    "MAR",
+    "RAU",
+    "SMR"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.03,
+     "logistic": {
+      "brier": 0.04479776502608319,
+      "log_loss": 0.15219815364685776,
+      "n": 1290,
+      "positives": 654,
+      "auc": 0.9864212490142904,
+      "brier_skill_vs_climatology": 0.49416687716310226
+     },
+     "gradient_boosting": {
+      "brier": 0.0406959661932119,
+      "log_loss": 0.14078025628720192,
+      "n": 1290,
+      "positives": 654,
+      "auc": 0.9872302521493278,
+      "brier_skill_vs_climatology": 0.54048226168445
+     },
+     "climatology": {
+      "brier": 0.0885623400358618,
+      "log_loss": 0.2806613417445205,
+      "n": 1290,
+      "positives": 654,
+      "auc": 0.9457991941222856
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 438,
+       "mean_forecast": 0.022282369955827996,
+       "observed": 0.0045662100456621
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 110,
+       "mean_forecast": 0.10012098005088187,
+       "observed": 0.09090909090909091
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 63,
+       "mean_forecast": 0.2916581098836537,
+       "observed": 0.2698412698412698
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 44,
+       "mean_forecast": 0.4919556390615821,
+       "observed": 0.5
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 47,
+       "mean_forecast": 0.7053716271059957,
+       "observed": 0.5957446808510638
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 588,
+       "mean_forecast": 0.979658041152562,
+       "observed": 0.9778911564625851
+      }
+     ],
+     "per_volcano": {
+      "DUK": {
+       "logistic": {
+        "brier": 0.21722010202581363,
+        "log_loss": 0.6672987628210073,
+        "n": 164,
+        "positives": 106,
+        "auc": 0.6982758620689656
+       },
+       "climatology": {
+        "brier": 0.2424589170141898,
+        "log_loss": 0.6847294630829645,
+        "n": 164,
+        "positives": 106,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.10409522280799055
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.014601178145874215,
+        "log_loss": 0.049918707340092836,
+        "n": 164,
+        "positives": 160,
+        "auc": 0.9921875
+       },
+       "climatology": {
+        "brier": 0.114622811630011,
+        "log_loss": 0.41191969934434003,
+        "n": 164,
+        "positives": 160,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.872615424990576
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.019975562403228925,
+        "log_loss": 0.10758209575878375,
+        "n": 151,
+        "positives": 47,
+        "auc": 0.9985679214402619
+       },
+       "climatology": {
+        "brier": 0.2355249611127594,
+        "log_loss": 0.6641290702447867,
+        "n": 151,
+        "positives": 47,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.9151870684582537
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.10278639513539307,
+        "log_loss": 0.344560124269819,
+        "n": 162,
+        "positives": 19,
+        "auc": 0.688259109311741
+       },
+       "climatology": {
+        "brier": 0.12075754454929369,
+        "log_loss": 0.41550451722094894,
+        "n": 162,
+        "positives": 19,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.14882009634242543
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "DUK",
+       "LEW",
+       "LWK",
+       "MAR"
+      ],
+      "logistic": {
+       "brier": 0.08999437735253984,
+       "log_loss": 0.295924027609528,
+       "n": 641,
+       "positives": 332,
+       "auc": 0.9480835965220105
+      },
+      "climatology": {
+       "brier": 0.17736099039416722,
+       "log_loss": 0.5420369485722848,
+       "n": 641,
+       "positives": 332,
+       "auc": 0.7802423285374507
+      },
+      "brier_skill_vs_climatology": 0.4925920454518422
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.04351012026154494,
+      "log_loss": 0.15750624742682223,
+      "n": 1277,
+      "positives": 718,
+      "auc": 0.9883048220808148,
+      "brier_skill_vs_climatology": 0.5487786596631634
+     },
+     "gradient_boosting": {
+      "brier": 0.04320756049314778,
+      "log_loss": 0.16288234977087165,
+      "n": 1277,
+      "positives": 718,
+      "auc": 0.9857074162476768,
+      "brier_skill_vs_climatology": 0.5519163532252019
+     },
+     "climatology": {
+      "brier": 0.09642744341184008,
+      "log_loss": 0.29675973917860965,
+      "n": 1277,
+      "positives": 718,
+      "auc": 0.9534123808432289
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 177,
+       "mean_forecast": 0.02927567752528774,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 289,
+       "mean_forecast": 0.1000223235131286,
+       "observed": 0.01384083044982699
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 54,
+       "mean_forecast": 0.2933004116636417,
+       "observed": 0.25925925925925924
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 44,
+       "mean_forecast": 0.5090493321560028,
+       "observed": 0.5
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 59,
+       "mean_forecast": 0.7073405171192689,
+       "observed": 0.7457627118644068
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 654,
+       "mean_forecast": 0.9755729265783212,
+       "observed": 0.9694189602446484
+      }
+     ],
+     "per_volcano": {
+      "DUK": {
+       "logistic": {
+        "brier": 0.14064167844149306,
+        "log_loss": 0.47347965523235336,
+        "n": 162,
+        "positives": 136,
+        "auc": 0.6241515837104072
+       },
+       "climatology": {
+        "brier": 0.1367839766137394,
+        "log_loss": 0.4495758435133267,
+        "n": 162,
+        "positives": 136,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.02820287816786693
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.03264737745512327,
+        "log_loss": 0.16488684614880178,
+        "n": 151,
+        "positives": 50,
+        "auc": 0.9992079207920792
+       },
+       "climatology": {
+        "brier": 0.29552427928231395,
+        "log_loss": 0.7856804219727178,
+        "n": 151,
+        "positives": 50,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8895272580161332
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.17039763194043783,
+        "log_loss": 0.5114262768087728,
+        "n": 158,
+        "positives": 49,
+        "auc": 0.7955439056356488
+       },
+       "climatology": {
+        "brier": 0.27041691119115774,
+        "log_loss": 0.7341128558734195,
+        "n": 158,
+        "positives": 49,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3698706519875019
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "DUK",
+       "LWK",
+       "MAR"
+      ],
+      "logistic": {
+       "brier": 0.1160011289805407,
+       "log_loss": 0.38727594405922816,
+       "n": 471,
+       "positives": 235,
+       "auc": 0.9177966101694917
+      },
+      "climatology": {
+       "brier": 0.2325032746311213,
+       "log_loss": 0.6527788993525256,
+       "n": 471,
+       "positives": 235,
+       "auc": 0.7387937252073566
+      },
+      "brier_skill_vs_climatology": 0.5010774400292529
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.04017260546118518,
+      "log_loss": 0.1531309595236706,
+      "n": 1243,
+      "positives": 746,
+      "auc": 0.9910751371499776,
+      "brier_skill_vs_climatology": 0.5992445008914055
+     },
+     "gradient_boosting": {
+      "brier": 0.050340163775018036,
+      "log_loss": 0.1869563647177935,
+      "n": 1243,
+      "positives": 746,
+      "auc": 0.9861002475981896,
+      "brier_skill_vs_climatology": 0.4978145622554161
+     },
+     "climatology": {
+      "brier": 0.10024218145612876,
+      "log_loss": 0.30813749104157956,
+      "n": 1243,
+      "positives": 746,
+      "auc": 0.9346953031864107
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 135,
+       "mean_forecast": 0.04318749159923739,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 184,
+       "mean_forecast": 0.1115186984789546,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 130,
+       "mean_forecast": 0.2700308089519959,
+       "observed": 0.05384615384615385
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 30,
+       "mean_forecast": 0.48280428098929296,
+       "observed": 0.3
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 47,
+       "mean_forecast": 0.699846150289409,
+       "observed": 0.6595744680851063
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 717,
+       "mean_forecast": 0.977657549150571,
+       "observed": 0.9748953974895398
+      }
+     ],
+     "per_volcano": {
+      "DUK": {
+       "logistic": {
+        "brier": 0.0512770967499269,
+        "log_loss": 0.22233010363417297,
+        "n": 158,
+        "positives": 151,
+        "auc": 0.5023651844843897
+       },
+       "climatology": {
+        "brier": 0.04269022462095556,
+        "log_loss": 0.18466975575226355,
+        "n": 158,
+        "positives": 151,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.20114375609905477
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.08146479407261831,
+        "log_loss": 0.2972177876250517,
+        "n": 149,
+        "positives": 52,
+        "auc": 0.9984139571768438
+       },
+       "climatology": {
+        "brier": 0.3483108514342356,
+        "log_loss": 0.903305033315519,
+        "n": 149,
+        "positives": 52,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7661146825108329
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.18028905071814075,
+        "log_loss": 0.5461704902840963,
+        "n": 150,
+        "positives": 72,
+        "auc": 0.8187321937321936
+       },
+       "climatology": {
+        "brier": 0.3620422956527109,
+        "log_loss": 0.9763610400593855,
+        "n": 150,
+        "positives": 72,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5020221314388
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "DUK",
+       "LWK",
+       "MAR"
+      ],
+      "logistic": {
+       "brier": 0.10346475538518533,
+       "log_loss": 0.3530397817788763,
+       "n": 457,
+       "positives": 275,
+       "auc": 0.9371228771228771
+      },
+      "climatology": {
+       "brier": 0.24715474114161648,
+       "log_loss": 0.678828068669098,
+       "n": 457,
+       "positives": 275,
+       "auc": 0.7845654345654346
+      },
+      "brier_skill_vs_climatology": 0.5813766108338526
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.03,
+     "logistic": {
+      "brier": 0.05085660733274466,
+      "log_loss": 0.16950397694371333,
+      "n": 1181,
+      "positives": 743,
+      "auc": 0.9903882200384717,
+      "brier_skill_vs_climatology": 0.45949116587019434
+     },
+     "gradient_boosting": {
+      "brier": 0.0816576730187588,
+      "log_loss": 0.256240350219528,
+      "n": 1181,
+      "positives": 743,
+      "auc": 0.989593896150986,
+      "brier_skill_vs_climatology": 0.13213452575897167
+     },
+     "climatology": {
+      "brier": 0.09409024260375219,
+      "log_loss": 0.3195947846099401,
+      "n": 1181,
+      "positives": 743,
+      "auc": 0.957065027010085
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 39,
+       "mean_forecast": 0.03778982524607806,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 231,
+       "mean_forecast": 0.10731978924130518,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 71,
+       "mean_forecast": 0.2972759006064654,
+       "observed": 0.1267605633802817
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 76,
+       "mean_forecast": 0.5100128845313955,
+       "observed": 0.2236842105263158
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 43,
+       "mean_forecast": 0.6791752705868731,
+       "observed": 0.20930232558139536
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 721,
+       "mean_forecast": 0.9883586885346483,
+       "observed": 0.9819694868238558
+      }
+     ],
+     "per_volcano": {
+      "LWK": {
+       "logistic": {
+        "brier": 0.1970349242504575,
+        "log_loss": 0.5742076605921411,
+        "n": 142,
+        "positives": 52,
+        "auc": 0.9942307692307693
+       },
+       "climatology": {
+        "brier": 0.3922044044271182,
+        "log_loss": 1.018915619598674,
+        "n": 142,
+        "positives": 52,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4976218471124494
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.19211698612340827,
+        "log_loss": 0.5587938539745505,
+        "n": 136,
+        "positives": 89,
+        "auc": 0.7501792971551519
+       },
+       "climatology": {
+        "brier": 0.3136472156837846,
+        "log_loss": 1.0700991530897603,
+        "n": 136,
+        "positives": 89,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.38747428156002406
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "LWK",
+       "MAR"
+      ],
+      "logistic": {
+       "brier": 0.1946290264616852,
+       "log_loss": 0.5666670933259818,
+       "n": 278,
+       "positives": 141,
+       "auc": 0.8635398871460371
+      },
+      "climatology": {
+       "brier": 0.353773549502322,
+       "log_loss": 1.043955046054745,
+       "n": 278,
+       "positives": 141,
+       "auc": 0.6440699901641042
+      },
+      "brier_skill_vs_climatology": 0.4498485634794249
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.06456279895465772,
+      "log_loss": 0.21489819313923633,
+      "n": 1039,
+      "positives": 696,
+      "auc": 0.9847483328306693,
+      "brier_skill_vs_climatology": 0.049038497879478116
+     },
+     "gradient_boosting": {
+      "brier": 0.10606615060796211,
+      "log_loss": 0.35366059372626696,
+      "n": 1039,
+      "positives": 696,
+      "auc": 0.9642857142857143,
+      "brier_skill_vs_climatology": -0.5622746773591127
+     },
+     "climatology": {
+      "brier": 0.06789212687442234,
+      "log_loss": 0.2304505038876291,
+      "n": 1039,
+      "positives": 696,
+      "auc": 0.9500938306357025
+     },
+     "reliability": [
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 135,
+       "mean_forecast": 0.15899240318493293,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 126,
+       "mean_forecast": 0.3437358284397115,
+       "observed": 0.0
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 26,
+       "mean_forecast": 0.5335820203225204,
+       "observed": 0.5384615384615384
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 103,
+       "mean_forecast": 0.6839994534580198,
+       "observed": 0.44660194174757284
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 649,
+       "mean_forecast": 0.976299836021415,
+       "observed": 0.9799691833590138
+      }
+     ],
+     "per_volcano": {
+      "LWK": {
+       "logistic": {
+        "brier": 0.30909760331751307,
+        "log_loss": 0.8212189196446373,
+        "n": 126,
+        "positives": 52,
+        "auc": 0.994022869022869
+       },
+       "climatology": {
+        "brier": 0.42694256598102737,
+        "log_loss": 1.1556335128680921,
+        "n": 126,
+        "positives": 52,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2760206455234335
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "LWK"
+      ],
+      "logistic": {
+       "brier": 0.30909760331751307,
+       "log_loss": 0.8212189196446373,
+       "n": 126,
+       "positives": 52,
+       "auc": 0.994022869022869
+      },
+      "climatology": {
+       "brier": 0.42694256598102737,
+       "log_loss": 1.1556335128680921,
+       "n": 126,
+       "positives": 52,
+       "auc": 0.5
+      },
+      "brier_skill_vs_climatology": 0.2760206455234335
+     },
+     "usable": true
+    }
+   }
+  },
+  "awan_panas": {
+   "volcanoes": [
+    "LWK",
+    "MER",
+    "SMR"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.06414379112281109,
+      "log_loss": 0.2178568364351823,
+      "n": 417,
+      "positives": 33,
+      "auc": 0.8352272727272727,
+      "brier_skill_vs_climatology": 0.09351472499990776
+     },
+     "gradient_boosting": {
+      "brier": 0.06557470750826849,
+      "log_loss": 0.21307421980043695,
+      "n": 417,
+      "positives": 33,
+      "auc": 0.8514835858585859,
+      "brier_skill_vs_climatology": 0.07329289821873064
+     },
+     "climatology": {
+      "brier": 0.07076098519394544,
+      "log_loss": 0.25072935714699385,
+      "n": 417,
+      "positives": 33,
+      "auc": 0.708136047979798
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 250,
+       "mean_forecast": 0.0097509934009869,
+       "observed": 0.008
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 132,
+       "mean_forecast": 0.09852305527748301,
+       "observed": 0.14393939393939395
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 17,
+       "mean_forecast": 0.2821040548575338,
+       "observed": 0.23529411764705882
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 18,
+       "mean_forecast": 0.46096313751832924,
+       "observed": 0.4444444444444444
+      }
+     ],
+     "per_volcano": {
+      "MER": {
+       "logistic": {
+        "brier": 0.09562640716560278,
+        "log_loss": 0.30465361865381113,
+        "n": 104,
+        "positives": 14,
+        "auc": 0.8420634920634921
+       },
+       "climatology": {
+        "brier": 0.11652670511040532,
+        "log_loss": 0.3952038991537071,
+        "n": 104,
+        "positives": 14,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.1793605845544176
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.10372032942175839,
+        "log_loss": 0.36444612600586546,
+        "n": 162,
+        "positives": 19,
+        "auc": 0.6613912403386087
+       },
+       "climatology": {
+        "brier": 0.10733103913578067,
+        "log_loss": 0.3893747574081874,
+        "n": 162,
+        "positives": 19,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.033640871672308115
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "MER",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.1005557883892765,
+       "log_loss": 0.34106860433438557,
+       "n": 266,
+       "positives": 33,
+       "auc": 0.7284432305891534
+      },
+      "climatology": {
+       "brier": 0.11092633711082188,
+       "log_loss": 0.3916538203462854,
+       "n": 266,
+       "positives": 33,
+       "auc": 0.5189881649109117
+      },
+      "brier_skill_vs_climatology": 0.0934904098670869
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.3,
+     "logistic": {
+      "brier": 0.11727360197289308,
+      "log_loss": 0.3586506746016943,
+      "n": 369,
+      "positives": 72,
+      "auc": 0.844089038533483,
+      "brier_skill_vs_climatology": 0.1621691153714505
+     },
+     "gradient_boosting": {
+      "brier": 0.10817099142653573,
+      "log_loss": 0.3221543859258908,
+      "n": 369,
+      "positives": 72,
+      "auc": 0.8873222970445194,
+      "brier_skill_vs_climatology": 0.22720035955755924
+     },
+     "climatology": {
+      "brier": 0.1399728801175503,
+      "log_loss": 0.41358137676985285,
+      "n": 369,
+      "positives": 72,
+      "auc": 0.7924850355405911
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 167,
+       "mean_forecast": 0.0070564011748445515,
+       "observed": 0.011976047904191617
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 105,
+       "mean_forecast": 0.12044019808708752,
+       "observed": 0.26666666666666666
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 54,
+       "mean_forecast": 0.2723214433052838,
+       "observed": 0.24074074074074073
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 3,
+       "mean_forecast": 0.5305444414049697,
+       "observed": 0.0
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 19,
+       "mean_forecast": 0.7094013331489168,
+       "observed": 0.631578947368421
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 21,
+       "mean_forecast": 0.8472110562576974,
+       "observed": 0.8095238095238095
+      }
+     ],
+     "per_volcano": {
+      "MER": {
+       "logistic": {
+        "brier": 0.15366616210177872,
+        "log_loss": 0.47605807134083294,
+        "n": 66,
+        "positives": 31,
+        "auc": 0.8682027649769586
+       },
+       "climatology": {
+        "brier": 0.27488405596235266,
+        "log_loss": 0.7475772842295966,
+        "n": 66,
+        "positives": 31,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.44097826422197295
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.2057871859694527,
+        "log_loss": 0.6259865275421805,
+        "n": 161,
+        "positives": 41,
+        "auc": 0.5621951219512196
+       },
+       "climatology": {
+        "brier": 0.208087738047065,
+        "log_loss": 0.6359215486961975,
+        "n": 161,
+        "positives": 41,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.011055683046023557
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "MER",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.19063305568193514,
+       "log_loss": 0.5823949940210839,
+       "n": 227,
+       "positives": 72,
+       "auc": 0.7012544802867383
+      },
+      "climatology": {
+       "brier": 0.2275086939167081,
+       "log_loss": 0.6683853308336615,
+       "n": 227,
+       "positives": 72,
+       "auc": 0.6023745519713262
+      },
+      "brier_skill_vs_climatology": 0.16208452345242375
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 0.03,
+     "logistic": {
+      "brier": 0.12456430985421273,
+      "log_loss": 0.3656517302814902,
+      "n": 352,
+      "positives": 106,
+      "auc": 0.9019021322288695,
+      "brier_skill_vs_climatology": 0.26115908336632865
+     },
+     "gradient_boosting": {
+      "brier": 0.11370923502049113,
+      "log_loss": 0.3516614271964953,
+      "n": 352,
+      "positives": 106,
+      "auc": 0.9107608528915478,
+      "brier_skill_vs_climatology": 0.3255448889767847
+     },
+     "climatology": {
+      "brier": 0.1685942224501538,
+      "log_loss": 0.47248900699465984,
+      "n": 352,
+      "positives": 106,
+      "auc": 0.8236692744285934
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 130,
+       "mean_forecast": 0.003981183824430559,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 76,
+       "mean_forecast": 0.1274220160329723,
+       "observed": 0.13157894736842105
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 83,
+       "mean_forecast": 0.2921199341117193,
+       "observed": 0.5542168674698795
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 21,
+       "mean_forecast": 0.4475464989197029,
+       "observed": 0.47619047619047616
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 10,
+       "mean_forecast": 0.7403501947447466,
+       "observed": 1.0
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 32,
+       "mean_forecast": 0.930247151034231,
+       "observed": 0.9375
+      }
+     ],
+     "per_volcano": {
+      "MER": {
+       "logistic": {
+        "brier": 0.07331020917771675,
+        "log_loss": 0.27354733617201815,
+        "n": 65,
+        "positives": 45,
+        "auc": 0.9511111111111111
+       },
+       "climatology": {
+        "brier": 0.25614492129075,
+        "log_loss": 0.7054409672926578,
+        "n": 65,
+        "positives": 45,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7137940162611994
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.24891231823278018,
+        "log_loss": 0.7032493949484355,
+        "n": 157,
+        "positives": 61,
+        "auc": 0.6331967213114754
+       },
+       "climatology": {
+        "brier": 0.2718399625633693,
+        "log_loss": 0.7577895169255923,
+        "n": 157,
+        "positives": 61,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.08434243484434112
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "MER",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.1974972863022436,
+       "log_loss": 0.5774357290904754,
+       "n": 222,
+       "positives": 106,
+       "auc": 0.791964866623292
+      },
+      "climatology": {
+       "brier": 0.26724456759616094,
+       "log_loss": 0.7424622388799135,
+       "n": 222,
+       "positives": 106,
+       "auc": 0.626057254391672
+      },
+      "brier_skill_vs_climatology": 0.2609867131118413
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.03,
+     "logistic": {
+      "brier": 0.12153652352718602,
+      "log_loss": 0.3595756967605758,
+      "n": 335,
+      "positives": 147,
+      "auc": 0.9324793747286149,
+      "brier_skill_vs_climatology": 0.326679504089623
+     },
+     "gradient_boosting": {
+      "brier": 0.15629537520484738,
+      "log_loss": 0.4525962325911841,
+      "n": 335,
+      "positives": 147,
+      "auc": 0.8933818208134318,
+      "brier_skill_vs_climatology": 0.13411313334228903
+     },
+     "climatology": {
+      "brier": 0.18050322879724615,
+      "log_loss": 0.49766484966207275,
+      "n": 335,
+      "positives": 147,
+      "auc": 0.8538681430018815
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 112,
+       "mean_forecast": 0.0040206249531534646,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 38,
+       "mean_forecast": 0.15049549189529046,
+       "observed": 0.42105263157894735
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 57,
+       "mean_forecast": 0.2980411345986093,
+       "observed": 0.2631578947368421
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 53,
+       "mean_forecast": 0.4956676512889551,
+       "observed": 0.8490566037735849
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 21,
+       "mean_forecast": 0.6844482289636166,
+       "observed": 0.9047619047619048
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 54,
+       "mean_forecast": 0.9557094878338402,
+       "observed": 0.9629629629629629
+      }
+     ],
+     "per_volcano": {
+      "MER": {
+       "logistic": {
+        "brier": 0.02049924571577934,
+        "log_loss": 0.10997552026702932,
+        "n": 73,
+        "positives": 62,
+        "auc": 1.0
+       },
+       "climatology": {
+        "brier": 0.18065654473767628,
+        "log_loss": 0.5519989099799308,
+        "n": 73,
+        "positives": 62,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8865291830664346
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.2614421108243576,
+        "log_loss": 0.7465223026115886,
+        "n": 150,
+        "positives": 85,
+        "auc": 0.6953846153846155
+       },
+       "climatology": {
+        "brier": 0.31507809679542986,
+        "log_loss": 0.833038764612919,
+        "n": 150,
+        "positives": 85,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.17023076664670989
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "MER",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.18256843749284993,
+       "log_loss": 0.5381460016647149,
+       "n": 223,
+       "positives": 147,
+       "auc": 0.8329752953813104
+      },
+      "climatology": {
+       "brier": 0.27107462908145674,
+       "log_loss": 0.7410391709438243,
+       "n": 223,
+       "positives": 147,
+       "auc": 0.638515932688865
+      },
+      "brier_skill_vs_climatology": 0.3265011996456927
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.15313261085723556,
+      "log_loss": 0.4131430117586585,
+      "n": 289,
+      "positives": 164,
+      "auc": 0.8910731707317073,
+      "brier_skill_vs_climatology": -0.08977569101589733
+     },
+     "gradient_boosting": {
+      "brier": 0.18282416853415803,
+      "log_loss": 0.5807431541886889,
+      "n": 289,
+      "positives": 164,
+      "auc": 0.8912682926829268,
+      "brier_skill_vs_climatology": -0.3010771088103923
+     },
+     "climatology": {
+      "brier": 0.14051755064795413,
+      "log_loss": 0.414392015944302,
+      "n": 289,
+      "positives": 164,
+      "auc": 0.9034146341463415
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 81,
+       "mean_forecast": 0.0005452032941031654,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 3,
+       "mean_forecast": 0.18081562441342924,
+       "observed": 1.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 91,
+       "mean_forecast": 0.2888390063508995,
+       "observed": 0.6263736263736264
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 27,
+       "mean_forecast": 0.4455404666201692,
+       "observed": 0.6296296296296297
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 7,
+       "mean_forecast": 0.6777759647890395,
+       "observed": 1.0
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 80,
+       "mean_forecast": 0.9631331680430163,
+       "observed": 1.0
+      }
+     ],
+     "per_volcano": {
+      "SMR": {
+       "logistic": {
+        "brier": 0.328889249712791,
+        "log_loss": 0.8706664459606617,
+        "n": 134,
+        "positives": 90,
+        "auc": 0.4361111111111111
+       },
+       "climatology": {
+        "brier": 0.27358973169594736,
+        "log_loss": 0.7405610903272785,
+        "n": 134,
+        "positives": 90,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.20212570725534573
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.328889249712791,
+       "log_loss": 0.8706664459606617,
+       "n": 134,
+       "positives": 90,
+       "auc": 0.4361111111111111
+      },
+      "climatology": {
+       "brier": 0.27358973169594736,
+       "log_loss": 0.7405610903272785,
+       "n": 134,
+       "positives": 90,
+       "auc": 0.5
+      },
+      "brier_skill_vs_climatology": -0.20212570725534573
+     },
+     "usable": false
+    }
+   }
+  },
+  "guguran": {
+   "volcanoes": [
+    "IBU",
+    "KAR",
+    "LEW",
+    "LWK",
+    "MER",
+    "PAP",
+    "RUA",
+    "SIN",
+    "SMR",
+    "SOP",
+    "TAM"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.09329755293981125,
+      "log_loss": 0.3033206845737532,
+      "n": 1715,
+      "positives": 765,
+      "auc": 0.943748194014448,
+      "brier_skill_vs_climatology": 0.5764428680313319
+     },
+     "gradient_boosting": {
+      "brier": 0.09671545620738736,
+      "log_loss": 0.3097550568391962,
+      "n": 1715,
+      "positives": 765,
+      "auc": 0.9403013415892674,
+      "brier_skill_vs_climatology": 0.5609260912269627
+     },
+     "climatology": {
+      "brier": 0.22027147201174452,
+      "log_loss": 0.6806717860848758,
+      "n": 1715,
+      "positives": 765,
+      "auc": 0.7427251461988303
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 366,
+       "mean_forecast": 0.032431309575834476,
+       "observed": 0.02459016393442623
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 420,
+       "mean_forecast": 0.10142760663513012,
+       "observed": 0.10714285714285714
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 175,
+       "mean_forecast": 0.2877420570486208,
+       "observed": 0.3657142857142857
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 124,
+       "mean_forecast": 0.4868234613245426,
+       "observed": 0.5725806451612904
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 179,
+       "mean_forecast": 0.7122205923932893,
+       "observed": 0.7486033519553073
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 451,
+       "mean_forecast": 0.9402894619471102,
+       "observed": 0.9800443458980045
+      }
+     ],
+     "per_volcano": {
+      "IBU": {
+       "logistic": {
+        "brier": 0.19286691439856193,
+        "log_loss": 0.564993203477198,
+        "n": 160,
+        "positives": 101,
+        "auc": 0.7719416009397551
+       },
+       "climatology": {
+        "brier": 0.4169718368108236,
+        "log_loss": 1.0927064619326523,
+        "n": 160,
+        "positives": 101,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5374581749364912
+      },
+      "KAR": {
+       "logistic": {
+        "brier": 0.10619179939729788,
+        "log_loss": 0.33587411939151945,
+        "n": 164,
+        "positives": 129,
+        "auc": 0.9058693244739757
+       },
+       "climatology": {
+        "brier": 0.6220963103117695,
+        "log_loss": 1.7431847845552892,
+        "n": 164,
+        "positives": 129,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8293000655411719
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.1717198231758103,
+        "log_loss": 0.5125264284329542,
+        "n": 164,
+        "positives": 98,
+        "auc": 0.8271490414347556
+       },
+       "climatology": {
+        "brier": 0.48816174705518256,
+        "log_loss": 1.4189640866266413,
+        "n": 164,
+        "positives": 98,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6482317096501238
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.04187763138815535,
+        "log_loss": 0.18799482000929355,
+        "n": 151,
+        "positives": 6,
+        "auc": 0.467816091954023
+       },
+       "climatology": {
+        "brier": 0.08554543737109269,
+        "log_loss": 0.33972743279560447,
+        "n": 151,
+        "positives": 6,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.510463296756648
+      },
+      "PAP": {
+       "logistic": {
+        "brier": 0.12746619215862337,
+        "log_loss": 0.4108332232158365,
+        "n": 164,
+        "positives": 31,
+        "auc": 0.7593984962406015
+       },
+       "climatology": {
+        "brier": 0.18339309238129609,
+        "log_loss": 0.7999312221899417,
+        "n": 164,
+        "positives": 31,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3049564162776318
+      },
+      "RUA": {
+       "logistic": {
+        "brier": 0.09141641964365524,
+        "log_loss": 0.3239975805435947,
+        "n": 162,
+        "positives": 17,
+        "auc": 0.6478701825557809
+       },
+       "climatology": {
+        "brier": 0.09855636199872227,
+        "log_loss": 0.3799139869542055,
+        "n": 162,
+        "positives": 17,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.07244527101314469
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.014089440127610509,
+        "log_loss": 0.08431926219653689,
+        "n": 156,
+        "positives": 2,
+        "auc": 0.5876623376623377
+       },
+       "climatology": {
+        "brier": 0.012765987272538313,
+        "log_loss": 0.071470109029532,
+        "n": 156,
+        "positives": 2,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.10367023143749776
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.007810730614267785,
+        "log_loss": 0.06442226469415457,
+        "n": 162,
+        "positives": 161,
+        "auc": 0.7080745341614907
+       },
+       "climatology": {
+        "brier": 0.04187836267456347,
+        "log_loss": 0.22594506884675986,
+        "n": 162,
+        "positives": 161,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8134900670552732
+      },
+      "SOP": {
+       "logistic": {
+        "brier": 0.024755037754647453,
+        "log_loss": 0.11616663086603662,
+        "n": 164,
+        "positives": 4,
+        "auc": 0.6296875
+       },
+       "climatology": {
+        "brier": 0.08218001742652925,
+        "log_loss": 0.33402668723418416,
+        "n": 164,
+        "positives": 4,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6987705949712288
+      },
+      "TAM": {
+       "logistic": {
+        "brier": 0.2072736098291588,
+        "log_loss": 0.6016513598977652,
+        "n": 164,
+        "positives": 112,
+        "auc": 0.6495535714285714
+       },
+       "climatology": {
+        "brier": 0.2911859006044109,
+        "log_loss": 0.7765232944293279,
+        "n": 164,
+        "positives": 112,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.28817429209682344
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "IBU",
+       "KAR",
+       "LEW",
+       "LWK",
+       "PAP",
+       "RUA",
+       "SIN",
+       "SMR",
+       "SOP",
+       "TAM"
+      ],
+      "logistic": {
+       "brier": 0.09931076316872771,
+       "log_loss": 0.3222224948136589,
+       "n": 1611,
+       "positives": 661,
+       "auc": 0.9348976829365395
+      },
+      "climatology": {
+       "brier": 0.23449135534459462,
+       "log_loss": 0.7246068979612211,
+       "n": 1611,
+       "positives": 661,
+       "auc": 0.7022461979456964
+      },
+      "brier_skill_vs_climatology": 0.576484331276151
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.09513828976436717,
+      "log_loss": 0.3084560560749486,
+      "n": 1708,
+      "positives": 995,
+      "auc": 0.9404695285685087,
+      "brier_skill_vs_climatology": 0.6023740007581986
+     },
+     "gradient_boosting": {
+      "brier": 0.09819786755321333,
+      "log_loss": 0.31559316410718496,
+      "n": 1708,
+      "positives": 995,
+      "auc": 0.9368744141464687,
+      "brier_skill_vs_climatology": 0.5895866395541965
+     },
+     "climatology": {
+      "brier": 0.23926576719273424,
+      "log_loss": 0.6832838181281465,
+      "n": 1708,
+      "positives": 995,
+      "auc": 0.7310571088260377
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 9,
+       "mean_forecast": 0.046188737983319496,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 526,
+       "mean_forecast": 0.10282932469967887,
+       "observed": 0.11596958174904944
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 208,
+       "mean_forecast": 0.2861642179319842,
+       "observed": 0.2980769230769231
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 133,
+       "mean_forecast": 0.49972575390346846,
+       "observed": 0.5488721804511278
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 138,
+       "mean_forecast": 0.6943520897597503,
+       "observed": 0.8478260869565217
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 694,
+       "mean_forecast": 0.9558846008051769,
+       "observed": 0.9827089337175793
+      }
+     ],
+     "per_volcano": {
+      "IBU": {
+       "logistic": {
+        "brier": 0.12845902877227125,
+        "log_loss": 0.39816954250947956,
+        "n": 157,
+        "positives": 138,
+        "auc": 0.7284515636918383
+       },
+       "climatology": {
+        "brier": 0.33029223940395674,
+        "log_loss": 0.8557821127794104,
+        "n": 157,
+        "positives": 138,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6110746380112122
+      },
+      "KAR": {
+       "logistic": {
+        "brier": 0.05905567458333628,
+        "log_loss": 0.20450151923982585,
+        "n": 162,
+        "positives": 148,
+        "auc": 0.9546332046332047
+       },
+       "climatology": {
+        "brier": 0.5515517911810788,
+        "log_loss": 1.380359448791988,
+        "n": 162,
+        "positives": 148,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8929281428732632
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.15429203264030827,
+        "log_loss": 0.44899163740580256,
+        "n": 162,
+        "positives": 134,
+        "auc": 0.7971748400852878
+       },
+       "climatology": {
+        "brier": 0.5460596500497308,
+        "log_loss": 1.400798188051338,
+        "n": 162,
+        "positives": 134,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7174447285635249
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.11747855840671469,
+        "log_loss": 0.39982025826186335,
+        "n": 142,
+        "positives": 18,
+        "auc": 0.5085125448028673
+       },
+       "climatology": {
+        "brier": 0.20977985745716096,
+        "log_loss": 0.6123530840339169,
+        "n": 142,
+        "positives": 18,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.43999123733457146
+      },
+      "PAP": {
+       "logistic": {
+        "brier": 0.20780272002075884,
+        "log_loss": 0.6127783826039126,
+        "n": 162,
+        "positives": 53,
+        "auc": 0.6496451445386879
+       },
+       "climatology": {
+        "brier": 0.3020511534413247,
+        "log_loss": 1.0736470223497632,
+        "n": 162,
+        "positives": 53,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3120280533504872
+      },
+      "RUA": {
+       "logistic": {
+        "brier": 0.18358220703874797,
+        "log_loss": 0.5566556085196596,
+        "n": 159,
+        "positives": 40,
+        "auc": 0.6487394957983194
+       },
+       "climatology": {
+        "brier": 0.21263709086570887,
+        "log_loss": 0.6659420486968735,
+        "n": 159,
+        "positives": 40,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.13664071356821994
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.048066998475040555,
+        "log_loss": 0.2100489386125843,
+        "n": 146,
+        "positives": 6,
+        "auc": 0.5202380952380953
+       },
+       "climatology": {
+        "brier": 0.04004109656709474,
+        "log_loss": 0.1772878534911456,
+        "n": 146,
+        "positives": 6,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.20044161114561976
+      },
+      "SOP": {
+       "logistic": {
+        "brier": 0.06997663953207871,
+        "log_loss": 0.2548879645900275,
+        "n": 162,
+        "positives": 12,
+        "auc": 0.6605555555555556
+       },
+       "climatology": {
+        "brier": 0.23616003404656327,
+        "log_loss": 0.6654572102824168,
+        "n": 162,
+        "positives": 12,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7036897465966594
+      },
+      "TAM": {
+       "logistic": {
+        "brier": 0.060807165564764426,
+        "log_loss": 0.24479252525921388,
+        "n": 162,
+        "positives": 152,
+        "auc": 0.49144736842105263
+       },
+       "climatology": {
+        "brier": 0.13598359482563172,
+        "log_loss": 0.45786327817907835,
+        "n": 162,
+        "positives": 152,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5528345485884831
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "IBU",
+       "KAR",
+       "LEW",
+       "LWK",
+       "PAP",
+       "RUA",
+       "SIN",
+       "SOP",
+       "TAM"
+      ],
+      "logistic": {
+       "brier": 0.11490150010381815,
+       "log_loss": 0.370966556119688,
+       "n": 1414,
+       "positives": 701,
+       "auc": 0.9155023978968135
+      },
+      "climatology": {
+       "brier": 0.288778307712845,
+       "log_loss": 0.8200403224269707,
+       "n": 1414,
+       "positives": 701,
+       "auc": 0.6182622300740477
+      },
+      "brier_skill_vs_climatology": 0.6021117340362221
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 1.0,
+     "logistic": {
+      "brier": 0.10785509782717845,
+      "log_loss": 0.33001656718039635,
+      "n": 1647,
+      "positives": 1137,
+      "auc": 0.9205390863469399,
+      "brier_skill_vs_climatology": 0.5539671813145811
+     },
+     "gradient_boosting": {
+      "brier": 0.10504570323597281,
+      "log_loss": 0.3255711829659537,
+      "n": 1647,
+      "positives": 1137,
+      "auc": 0.9234199044613448,
+      "brier_skill_vs_climatology": 0.5655853821558885
+     },
+     "climatology": {
+      "brier": 0.24180978015262872,
+      "log_loss": 0.67156373594037,
+      "n": 1647,
+      "positives": 1137,
+      "auc": 0.7459637504958008
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 6,
+       "mean_forecast": 0.04402726879265643,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 314,
+       "mean_forecast": 0.11006383184186187,
+       "observed": 0.2070063694267516
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 211,
+       "mean_forecast": 0.28414888877654604,
+       "observed": 0.3459715639810427
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 148,
+       "mean_forecast": 0.492780797699272,
+       "observed": 0.49324324324324326
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 143,
+       "mean_forecast": 0.714036453162187,
+       "observed": 0.8811188811188811
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 825,
+       "mean_forecast": 0.9676788337233159,
+       "observed": 0.9696969696969697
+      }
+     ],
+     "per_volcano": {
+      "IBU": {
+       "logistic": {
+        "brier": 0.03782994803323891,
+        "log_loss": 0.16761464028598105,
+        "n": 156,
+        "positives": 152,
+        "auc": 0.7220394736842106
+       },
+       "climatology": {
+        "brier": 0.1411506719749561,
+        "log_loss": 0.4704894382677287,
+        "n": 156,
+        "positives": 152,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7319888917004167
+      },
+      "KAR": {
+       "logistic": {
+        "brier": 0.05857969436822725,
+        "log_loss": 0.1846237821713241,
+        "n": 158,
+        "positives": 152,
+        "auc": 0.900219298245614
+       },
+       "climatology": {
+        "brier": 0.3762472701098952,
+        "log_loss": 0.9510343330374589,
+        "n": 158,
+        "positives": 152,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8443053305048109
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.08040654185948241,
+        "log_loss": 0.27792558965038516,
+        "n": 158,
+        "positives": 152,
+        "auc": 0.45833333333333337
+       },
+       "climatology": {
+        "brier": 0.47556705347455447,
+        "log_loss": 1.1736001256784754,
+        "n": 158,
+        "positives": 152,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8309249110676995
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.20414894614853885,
+        "log_loss": 0.6091572424969133,
+        "n": 130,
+        "positives": 35,
+        "auc": 0.5921804511278195
+       },
+       "climatology": {
+        "brier": 0.3098411462026017,
+        "log_loss": 0.8148270500516517,
+        "n": 130,
+        "positives": 35,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.34111738014599235
+      },
+      "PAP": {
+       "logistic": {
+        "brier": 0.2812108955552543,
+        "log_loss": 0.8039621567419344,
+        "n": 158,
+        "positives": 86,
+        "auc": 0.5573320413436692
+       },
+       "climatology": {
+        "brier": 0.4612863119539518,
+        "log_loss": 1.3971613474079265,
+        "n": 158,
+        "positives": 86,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.39037667438238155
+      },
+      "RUA": {
+       "logistic": {
+        "brier": 0.25738099424567107,
+        "log_loss": 0.7349082492569388,
+        "n": 155,
+        "positives": 74,
+        "auc": 0.692359025692359
+       },
+       "climatology": {
+        "brier": 0.33634301191892785,
+        "log_loss": 0.9169778967150177,
+        "n": 155,
+        "positives": 74,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.23476633934731428
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.14549151875027305,
+        "log_loss": 0.4605422861321184,
+        "n": 129,
+        "positives": 14,
+        "auc": 0.4
+       },
+       "climatology": {
+        "brier": 0.09796639876385968,
+        "log_loss": 0.34876359669613183,
+        "n": 129,
+        "positives": 14,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.4851165357314904
+      },
+      "SOP": {
+       "logistic": {
+        "brier": 0.1273482768029634,
+        "log_loss": 0.3962788243146412,
+        "n": 158,
+        "positives": 27,
+        "auc": 0.7644896805202149
+       },
+       "climatology": {
+        "brier": 0.3548757465469844,
+        "log_loss": 0.9084725701097007,
+        "n": 158,
+        "positives": 27,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6411468576196347
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "IBU",
+       "KAR",
+       "LEW",
+       "LWK",
+       "PAP",
+       "RUA",
+       "SIN",
+       "SOP"
+      ],
+      "logistic": {
+       "brier": 0.14776661354071224,
+       "log_loss": 0.45039928012466685,
+       "n": 1202,
+       "positives": 692,
+       "auc": 0.8694406664399865
+      },
+      "climatology": {
+       "brier": 0.32496668426946257,
+       "log_loss": 0.8872116058951844,
+       "n": 1202,
+       "positives": 692,
+       "auc": 0.5826022894707016
+      },
+      "brier_skill_vs_climatology": 0.5452868841835365
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.3,
+     "logistic": {
+      "brier": 0.09801564719684888,
+      "log_loss": 0.29034189858601617,
+      "n": 1546,
+      "positives": 1231,
+      "auc": 0.9243949299188942,
+      "brier_skill_vs_climatology": 0.5688745926829395
+     },
+     "gradient_boosting": {
+      "brier": 0.1287326727759047,
+      "log_loss": 0.3702091011708505,
+      "n": 1546,
+      "positives": 1231,
+      "auc": 0.9071731590009412,
+      "brier_skill_vs_climatology": 0.43376463276253263
+     },
+     "climatology": {
+      "brier": 0.22734834350592034,
+      "log_loss": 0.6304472077324462,
+      "n": 1546,
+      "positives": 1231,
+      "auc": 0.6966319807099661
+     },
+     "reliability": [
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 164,
+       "mean_forecast": 0.12847006321086252,
+       "observed": 0.21341463414634146
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 190,
+       "mean_forecast": 0.30165492094080887,
+       "observed": 0.5578947368421052
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 145,
+       "mean_forecast": 0.4872302418802909,
+       "observed": 0.5310344827586206
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 131,
+       "mean_forecast": 0.6923680012649893,
+       "observed": 0.7404580152671756
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 916,
+       "mean_forecast": 0.9689786966219255,
+       "observed": 1.0
+      }
+     ],
+     "per_volcano": {
+      "LWK": {
+       "logistic": {
+        "brier": 0.27788539215312413,
+        "log_loss": 0.7498884568992066,
+        "n": 112,
+        "positives": 61,
+        "auc": 0.551912568306011
+       },
+       "climatology": {
+        "brier": 0.28784824004104026,
+        "log_loss": 0.7817754279956005,
+        "n": 112,
+        "positives": 61,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.034611460144747364
+      },
+      "PAP": {
+       "logistic": {
+        "brier": 0.1947308586932501,
+        "log_loss": 0.5470307028697727,
+        "n": 151,
+        "positives": 123,
+        "auc": 0.6652148664343787
+       },
+       "climatology": {
+        "brier": 0.612238258385681,
+        "log_loss": 1.6553902210727058,
+        "n": 151,
+        "positives": 123,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6819361481807644
+      },
+      "RUA": {
+       "logistic": {
+        "brier": 0.27223978227397017,
+        "log_loss": 0.7615981068866885,
+        "n": 151,
+        "positives": 101,
+        "auc": 0.6924752475247524
+       },
+       "climatology": {
+        "brier": 0.37357348790111716,
+        "log_loss": 0.9623875682028001,
+        "n": 151,
+        "positives": 101,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2712550780744095
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.24686627817881981,
+        "log_loss": 0.6854369140758722,
+        "n": 103,
+        "positives": 28,
+        "auc": 0.3914285714285714
+       },
+       "climatology": {
+        "brier": 0.20013024142165722,
+        "log_loss": 0.5910728410963018,
+        "n": 103,
+        "positives": 28,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.23352810862149398
+      },
+      "SOP": {
+       "logistic": {
+        "brier": 0.12899422991457463,
+        "log_loss": 0.41764849709256335,
+        "n": 151,
+        "positives": 40,
+        "auc": 0.8137387387387388
+       },
+       "climatology": {
+        "brier": 0.3799022794865761,
+        "log_loss": 0.9697161053694946,
+        "n": 151,
+        "positives": 40,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6604541828785404
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "LWK",
+       "PAP",
+       "RUA",
+       "SIN",
+       "SOP"
+      ],
+      "logistic": {
+       "brier": 0.21937288334838226,
+       "log_loss": 0.6216397943963005,
+       "n": 668,
+       "positives": 353,
+       "auc": 0.7392958316471065
+      },
+      "climatology": {
+       "brier": 0.3878371791059981,
+       "log_loss": 1.0331600728440442,
+       "n": 668,
+       "positives": 353,
+       "auc": 0.3820630424029857
+      },
+      "brier_skill_vs_climatology": 0.4343686083576159
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.08905438956091466,
+      "log_loss": 0.27058993236208784,
+      "n": 1350,
+      "positives": 1182,
+      "auc": 0.9123912255257433,
+      "brier_skill_vs_climatology": 0.5326782911873857
+     },
+     "gradient_boosting": {
+      "brier": 0.1537803013777849,
+      "log_loss": 0.4205738476817575,
+      "n": 1350,
+      "positives": 1182,
+      "auc": 0.8880076142131981,
+      "brier_skill_vs_climatology": 0.19302267326835687
+     },
+     "climatology": {
+      "brier": 0.19056334829209381,
+      "log_loss": 0.53064088845229,
+      "n": 1350,
+      "positives": 1182,
+      "auc": 0.6245241116751268
+     },
+     "reliability": [
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 187,
+       "mean_forecast": 0.3204123274261332,
+       "observed": 0.39572192513368987
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 152,
+       "mean_forecast": 0.49345013743480726,
+       "observed": 0.8618421052631579
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 148,
+       "mean_forecast": 0.6929122267703984,
+       "observed": 0.8986486486486487
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 863,
+       "mean_forecast": 0.9677531324585498,
+       "observed": 0.9779837775202781
+      }
+     ],
+     "per_volcano": {
+      "LWK": {
+       "logistic": {
+        "brier": 0.23224012343764855,
+        "log_loss": 0.696724317087229,
+        "n": 99,
+        "positives": 75,
+        "auc": 0.2444444444444445
+       },
+       "climatology": {
+        "brier": 0.19728829616395754,
+        "log_loss": 0.6045607359038818,
+        "n": 99,
+        "positives": 75,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.1771611796203263
+      },
+      "PAP": {
+       "logistic": {
+        "brier": 0.14360889857641096,
+        "log_loss": 0.44857547001006626,
+        "n": 135,
+        "positives": 128,
+        "auc": 0.45312500000000006
+       },
+       "climatology": {
+        "brier": 0.5942081999695166,
+        "log_loss": 1.492497379689377,
+        "n": 135,
+        "positives": 128,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.758318887918783
+      },
+      "RUA": {
+       "logistic": {
+        "brier": 0.2691499380408094,
+        "log_loss": 0.7303775027898077,
+        "n": 135,
+        "positives": 117,
+        "auc": 0.4211775878442546
+       },
+       "climatology": {
+        "brier": 0.3360302460668259,
+        "log_loss": 0.8678541123139839,
+        "n": 135,
+        "positives": 117,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.1990306194422633
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.22645226663836346,
+        "log_loss": 0.6439494826501366,
+        "n": 63,
+        "positives": 39,
+        "auc": 0.8600427350427351
+       },
+       "climatology": {
+        "brier": 0.3258982249608677,
+        "log_loss": 0.8537575037592214,
+        "n": 63,
+        "positives": 39,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.30514421591110297
+      },
+      "SOP": {
+       "logistic": {
+        "brier": 0.1922876718292792,
+        "log_loss": 0.5752454096289694,
+        "n": 135,
+        "positives": 40,
+        "auc": 0.36157894736842106
+       },
+       "climatology": {
+        "brier": 0.41904604650375105,
+        "log_loss": 1.0733848774725079,
+        "n": 135,
+        "positives": 40,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5411299702416881
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "LWK",
+       "PAP",
+       "RUA",
+       "SIN",
+       "SOP"
+      ],
+      "logistic": {
+       "brier": 0.20976991826952654,
+       "log_loss": 0.6108665016340178,
+       "n": 567,
+       "positives": 399,
+       "auc": 0.7468224131757967
+      },
+      "climatology": {
+       "brier": 0.3919162892163653,
+       "log_loss": 1.0179764470380206,
+       "n": 567,
+       "positives": 399,
+       "auc": 0.3196831364124597
+      },
+      "brier_skill_vs_climatology": 0.4647583577376677
+     },
+     "usable": true
+    }
+   }
+  },
+  "hembusan": {
+   "volcanoes": [
+    "AWU",
+    "BOL",
+    "DEM",
+    "DIE",
+    "EGO",
+    "GML",
+    "IBU",
+    "IJE",
+    "KAR",
+    "KER",
+    "KRA",
+    "LEW",
+    "LOK",
+    "LWK",
+    "MAR",
+    "PAP",
+    "RAU",
+    "RIN",
+    "ROK",
+    "RUA",
+    "SAN",
+    "SIN",
+    "SIR",
+    "SLA",
+    "SMR",
+    "TAM",
+    "TPR",
+    "WEL"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.10570168147327179,
+      "log_loss": 0.320469269842788,
+      "n": 4530,
+      "positives": 1824,
+      "auc": 0.9320511760739617,
+      "brier_skill_vs_climatology": 0.3741455538082288
+     },
+     "gradient_boosting": {
+      "brier": 0.10487353044575884,
+      "log_loss": 0.3169381700768863,
+      "n": 4530,
+      "positives": 1824,
+      "auc": 0.9317832326798148,
+      "brier_skill_vs_climatology": 0.379048995224327
+     },
+     "climatology": {
+      "brier": 0.16889179603412643,
+      "log_loss": 0.5128343643089386,
+      "n": 4530,
+      "positives": 1824,
+      "auc": 0.81780588701521
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 1521,
+       "mean_forecast": 0.019706784065096544,
+       "observed": 0.011834319526627219
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 595,
+       "mean_forecast": 0.1082974105819889,
+       "observed": 0.16302521008403362
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 486,
+       "mean_forecast": 0.29704532691300095,
+       "observed": 0.41358024691358025
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 456,
+       "mean_forecast": 0.4950880286207498,
+       "observed": 0.4934210526315789
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 476,
+       "mean_forecast": 0.7072216869903709,
+       "observed": 0.7142857142857143
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 996,
+       "mean_forecast": 0.9471007340521616,
+       "observed": 0.9467871485943775
+      }
+     ],
+     "per_volcano": {
+      "BOL": {
+       "logistic": {
+        "brier": 0.04050186419564105,
+        "log_loss": 0.17396248674662435,
+        "n": 164,
+        "positives": 7,
+        "auc": 0.5486806187443131
+       },
+       "climatology": {
+        "brier": 0.042526731790081596,
+        "log_loss": 0.18944676928088783,
+        "n": 164,
+        "positives": 7,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.04761399499109409
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.0134130094414484,
+        "log_loss": 0.08036742594361629,
+        "n": 163,
+        "positives": 2,
+        "auc": 0.38819875776397517
+       },
+       "climatology": {
+        "brier": 0.029904578066891924,
+        "log_loss": 0.17910121195236167,
+        "n": 163,
+        "positives": 2,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5514730416377864
+      },
+      "EGO": {
+       "logistic": {
+        "brier": 0.2448120694321806,
+        "log_loss": 0.6936123808218443,
+        "n": 161,
+        "positives": 65,
+        "auc": 0.5919871794871795
+       },
+       "climatology": {
+        "brier": 0.2739893527644699,
+        "log_loss": 0.7579979803713582,
+        "n": 161,
+        "positives": 65,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.10649057358579561
+      },
+      "IBU": {
+       "logistic": {
+        "brier": 0.11496097336264026,
+        "log_loss": 0.39081331058517293,
+        "n": 160,
+        "positives": 140,
+        "auc": 0.6021428571428571
+       },
+       "climatology": {
+        "brier": 0.11147087357524836,
+        "log_loss": 0.38915863189464506,
+        "n": 160,
+        "positives": 140,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.03130952216890903
+      },
+      "IJE": {
+       "logistic": {
+        "brier": 0.23190003282045193,
+        "log_loss": 0.6683161223954154,
+        "n": 164,
+        "positives": 60,
+        "auc": 0.5905448717948718
+       },
+       "climatology": {
+        "brier": 0.3213242645062818,
+        "log_loss": 0.8423955145268057,
+        "n": 164,
+        "positives": 60,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.27829903173739834
+      },
+      "KAR": {
+       "logistic": {
+        "brier": 0.01587618644961567,
+        "log_loss": 0.059344389874280215,
+        "n": 164,
+        "positives": 161,
+        "auc": 0.9585921325051759
+       },
+       "climatology": {
+        "brier": 0.018121268412231675,
+        "log_loss": 0.09448795198865172,
+        "n": 164,
+        "positives": 161,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.12389209803330303
+      },
+      "KRA": {
+       "logistic": {
+        "brier": 0.250671872207252,
+        "log_loss": 0.7265703381911325,
+        "n": 152,
+        "positives": 93,
+        "auc": 0.6453435392746492
+       },
+       "climatology": {
+        "brier": 0.52092719809421,
+        "log_loss": 1.5816637265717075,
+        "n": 152,
+        "positives": 93,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5187967279797937
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.17900161050275507,
+        "log_loss": 0.5265630980159648,
+        "n": 163,
+        "positives": 114,
+        "auc": 0.748657357679914
+       },
+       "climatology": {
+        "brier": 0.28971870740608585,
+        "log_loss": 0.773381155481482,
+        "n": 163,
+        "positives": 114,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3821537721695808
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.18383975131616928,
+        "log_loss": 0.5355344803905154,
+        "n": 151,
+        "positives": 112,
+        "auc": 0.6746794871794872
+       },
+       "climatology": {
+        "brier": 0.19649287727277745,
+        "log_loss": 0.5860763057082294,
+        "n": 151,
+        "positives": 112,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.06439483268924151
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.15141184874006958,
+        "log_loss": 0.461898155884835,
+        "n": 162,
+        "positives": 67,
+        "auc": 0.8469756480754124
+       },
+       "climatology": {
+        "brier": 0.31434123601088754,
+        "log_loss": 0.8295990758766258,
+        "n": 162,
+        "positives": 67,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5183201203203729
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.18376281332444702,
+        "log_loss": 0.5536091414284372,
+        "n": 164,
+        "positives": 125,
+        "auc": 0.571076923076923
+       },
+       "climatology": {
+        "brier": 0.19692463141051428,
+        "log_loss": 0.6103699416815047,
+        "n": 164,
+        "positives": 125,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.06683682986629425
+      },
+      "RIN": {
+       "logistic": {
+        "brier": 0.23950525388620297,
+        "log_loss": 0.69262895475142,
+        "n": 164,
+        "positives": 74,
+        "auc": 0.6792792792792792
+       },
+       "climatology": {
+        "brier": 0.4035734500619584,
+        "log_loss": 1.3299067325537146,
+        "n": 164,
+        "positives": 74,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4065386267371328
+      },
+      "ROK": {
+       "logistic": {
+        "brier": 0.1862126889510851,
+        "log_loss": 0.5367497761975524,
+        "n": 164,
+        "positives": 54,
+        "auc": 0.7713804713804714
+       },
+       "climatology": {
+        "brier": 0.2771580710970272,
+        "log_loss": 0.8504228143669286,
+        "n": 164,
+        "positives": 54,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.32813542750520897
+      },
+      "SAN": {
+       "logistic": {
+        "brier": 0.2107693130576253,
+        "log_loss": 0.6004025474199003,
+        "n": 164,
+        "positives": 77,
+        "auc": 0.7275712792954172
+       },
+       "climatology": {
+        "brier": 0.2768259117316407,
+        "log_loss": 0.752167142391208,
+        "n": 164,
+        "positives": 77,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2386214435664955
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.18783767292200054,
+        "log_loss": 0.5575733783827653,
+        "n": 156,
+        "positives": 46,
+        "auc": 0.7169960474308301
+       },
+       "climatology": {
+        "brier": 0.2509758284572122,
+        "log_loss": 0.7832241381836965,
+        "n": 156,
+        "positives": 46,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2515706628934421
+      },
+      "SIR": {
+       "logistic": {
+        "brier": 0.2045934992042439,
+        "log_loss": 0.5903322904200399,
+        "n": 164,
+        "positives": 64,
+        "auc": 0.72109375
+       },
+       "climatology": {
+        "brier": 0.35137339476521906,
+        "log_loss": 1.176420425169124,
+        "n": 164,
+        "positives": 64,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4177319562257997
+      },
+      "SLA": {
+       "logistic": {
+        "brier": 0.020039190489456377,
+        "log_loss": 0.10942946815572209,
+        "n": 164,
+        "positives": 3,
+        "auc": 0.37267080745341613
+       },
+       "climatology": {
+        "brier": 0.3677310107157062,
+        "log_loss": 0.9327018448391269,
+        "n": 164,
+        "positives": 3,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.9455058455623457
+      },
+      "TPR": {
+       "logistic": {
+        "brier": 0.24723567609501496,
+        "log_loss": 0.6975916136785838,
+        "n": 164,
+        "positives": 63,
+        "auc": 0.5739431085965739
+       },
+       "climatology": {
+        "brier": 0.23663339226473612,
+        "log_loss": 0.6661753308032407,
+        "n": 164,
+        "positives": 63,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.044804681743384034
+      },
+      "WEL": {
+       "logistic": {
+        "brier": 0.0654829672034074,
+        "log_loss": 0.2515099007138272,
+        "n": 160,
+        "positives": 11,
+        "auc": 0.6156192800488103
+       },
+       "climatology": {
+        "brier": 0.15737749646989999,
+        "log_loss": 0.5041945307216141,
+        "n": 160,
+        "positives": 11,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.583911495148662
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BOL",
+       "DEM",
+       "EGO",
+       "IBU",
+       "IJE",
+       "KAR",
+       "KRA",
+       "LOK",
+       "LWK",
+       "MAR",
+       "RAU",
+       "RIN",
+       "ROK",
+       "SAN",
+       "SIN",
+       "SIR",
+       "SLA",
+       "TPR",
+       "WEL"
+      ],
+      "logistic": {
+       "brier": 0.1559738296107307,
+       "log_loss": 0.4675340555690324,
+       "n": 3068,
+       "positives": 1338,
+       "auc": 0.855411406896671
+      },
+      "climatology": {
+       "brier": 0.24343969927440745,
+       "log_loss": 0.7257543428573059,
+       "n": 3068,
+       "positives": 1338,
+       "auc": 0.6721759247258872
+      },
+      "brier_skill_vs_climatology": 0.3592917257307504
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.08118982843625927,
+      "log_loss": 0.2663617627245433,
+      "n": 4463,
+      "positives": 2420,
+      "auc": 0.9575601833311084,
+      "brier_skill_vs_climatology": 0.5876706746324115
+     },
+     "gradient_boosting": {
+      "brier": 0.08098221316798274,
+      "log_loss": 0.26438726412001073,
+      "n": 4463,
+      "positives": 2420,
+      "auc": 0.9570282318580277,
+      "brier_skill_vs_climatology": 0.5887250661141189
+     },
+     "climatology": {
+      "brier": 0.19690529739518078,
+      "log_loss": 0.5592707235317842,
+      "n": 4463,
+      "positives": 2420,
+      "auc": 0.8020918030930045
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 859,
+       "mean_forecast": 0.031837719201529925,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 811,
+       "mean_forecast": 0.1022533966611255,
+       "observed": 0.09741060419235512
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 286,
+       "mean_forecast": 0.29814101841587287,
+       "observed": 0.36013986013986016
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 305,
+       "mean_forecast": 0.5088171404558166,
+       "observed": 0.6918032786885245
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 500,
+       "mean_forecast": 0.7091528012305285,
+       "observed": 0.814
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 1702,
+       "mean_forecast": 0.948674838987524,
+       "observed": 0.9518213866039953
+      }
+     ],
+     "per_volcano": {
+      "BOL": {
+       "logistic": {
+        "brier": 0.09207608334404327,
+        "log_loss": 0.3285843674860557,
+        "n": 162,
+        "positives": 16,
+        "auc": 0.5453767123287672
+       },
+       "climatology": {
+        "brier": 0.10330497386343629,
+        "log_loss": 0.37228602833446944,
+        "n": 162,
+        "positives": 16,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.10869651382165801
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.044161042970137364,
+        "log_loss": 0.1973269001224621,
+        "n": 161,
+        "positives": 6,
+        "auc": 0.39247311827957
+       },
+       "climatology": {
+        "brier": 0.09899573542344339,
+        "log_loss": 0.3740189293454846,
+        "n": 161,
+        "positives": 6,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5539096428624593
+      },
+      "EGO": {
+       "logistic": {
+        "brier": 0.20611074782745722,
+        "log_loss": 0.604021023968637,
+        "n": 160,
+        "positives": 117,
+        "auc": 0.6378453587755913
+       },
+       "climatology": {
+        "brier": 0.31574522930132354,
+        "log_loss": 0.8272266822910017,
+        "n": 160,
+        "positives": 117,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.34722450665830773
+      },
+      "IJE": {
+       "logistic": {
+        "brier": 0.23453913324788123,
+        "log_loss": 0.6701331266226603,
+        "n": 162,
+        "positives": 114,
+        "auc": 0.5553728070175439
+       },
+       "climatology": {
+        "brier": 0.261294501328815,
+        "log_loss": 0.851417830062676,
+        "n": 162,
+        "positives": 114,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.10239545013335205
+      },
+      "KRA": {
+       "logistic": {
+        "brier": 0.10320747606241022,
+        "log_loss": 0.34867431149364037,
+        "n": 149,
+        "positives": 137,
+        "auc": 0.537712895377129
+       },
+       "climatology": {
+        "brier": 0.7031903449016655,
+        "log_loss": 1.9134754052183192,
+        "n": 149,
+        "positives": 137,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8532296741405874
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.07395644679597446,
+        "log_loss": 0.2588963930795564,
+        "n": 161,
+        "positives": 148,
+        "auc": 0.7375259875259876
+       },
+       "climatology": {
+        "brier": 0.11902223564674885,
+        "log_loss": 0.4172331228449978,
+        "n": 161,
+        "positives": 148,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3786333587660633
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.04654750924866896,
+        "log_loss": 0.19900351179428794,
+        "n": 150,
+        "positives": 143,
+        "auc": 0.5334665334665334
+       },
+       "climatology": {
+        "brier": 0.044764740049299395,
+        "log_loss": 0.19112762536208958,
+        "n": 150,
+        "positives": 143,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.039825299943799575
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.12372631290420771,
+        "log_loss": 0.43092131680948187,
+        "n": 158,
+        "positives": 93,
+        "auc": 0.8448304383788253
+       },
+       "climatology": {
+        "brier": 0.3188164788559847,
+        "log_loss": 0.9103479521010303,
+        "n": 158,
+        "positives": 93,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6119199567469749
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.045374058638851966,
+        "log_loss": 0.18662604104461356,
+        "n": 162,
+        "positives": 155,
+        "auc": 0.7078341013824885
+       },
+       "climatology": {
+        "brier": 0.04135555479558764,
+        "log_loss": 0.1781612607199005,
+        "n": 162,
+        "positives": 155,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.09716962722727329
+      },
+      "RIN": {
+       "logistic": {
+        "brier": 0.2248070377203801,
+        "log_loss": 0.6436721685488643,
+        "n": 162,
+        "positives": 119,
+        "auc": 0.612468243111198
+       },
+       "climatology": {
+        "brier": 0.5457589356395826,
+        "log_loss": 1.4730166676776357,
+        "n": 162,
+        "positives": 119,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5880836335608035
+      },
+      "ROK": {
+       "logistic": {
+        "brier": 0.13860985453649738,
+        "log_loss": 0.4497220976648927,
+        "n": 162,
+        "positives": 91,
+        "auc": 0.8778826806995821
+       },
+       "climatology": {
+        "brier": 0.3564304879332818,
+        "log_loss": 0.9406643503396259,
+        "n": 162,
+        "positives": 91,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6111167275835199
+      },
+      "SAN": {
+       "logistic": {
+        "brier": 0.1246132008441292,
+        "log_loss": 0.41364968880944275,
+        "n": 162,
+        "positives": 121,
+        "auc": 0.7952025801249747
+       },
+       "climatology": {
+        "brier": 0.27701780984842445,
+        "log_loss": 0.7473700866423765,
+        "n": 162,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5501617715037395
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.2141878935718909,
+        "log_loss": 0.6159291237821269,
+        "n": 151,
+        "positives": 88,
+        "auc": 0.7453102453102453
+       },
+       "climatology": {
+        "brier": 0.3831762074474894,
+        "log_loss": 1.0110759346571476,
+        "n": 151,
+        "positives": 88,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.44101985089655316
+      },
+      "SIR": {
+       "logistic": {
+        "brier": 0.15786609733930318,
+        "log_loss": 0.4860983119139111,
+        "n": 162,
+        "positives": 108,
+        "auc": 0.8239026063100138
+       },
+       "climatology": {
+        "brier": 0.5085410895660204,
+        "log_loss": 1.399125030948159,
+        "n": 162,
+        "positives": 108,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.689570615672328
+      },
+      "SLA": {
+       "logistic": {
+        "brier": 0.06342879144960856,
+        "log_loss": 0.25975563498193033,
+        "n": 162,
+        "positives": 9,
+        "auc": 0.3769063180827886
+       },
+       "climatology": {
+        "brier": 0.5712621927354664,
+        "log_loss": 1.4263703903118976,
+        "n": 162,
+        "positives": 9,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8889672863770621
+      },
+      "TPR": {
+       "logistic": {
+        "brier": 0.21769732257449229,
+        "log_loss": 0.6319981611985184,
+        "n": 162,
+        "positives": 122,
+        "auc": 0.6569672131147541
+       },
+       "climatology": {
+        "brier": 0.25349996896797616,
+        "log_loss": 0.7001475558783091,
+        "n": 162,
+        "positives": 122,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.14123333639542457
+      },
+      "WEL": {
+       "logistic": {
+        "brier": 0.1561243815350883,
+        "log_loss": 0.48735973854285497,
+        "n": 154,
+        "positives": 28,
+        "auc": 0.5892857142857144
+       },
+       "climatology": {
+        "brier": 0.37252618923933206,
+        "log_loss": 0.9473498327391319,
+        "n": 154,
+        "positives": 28,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5809036088069901
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BOL",
+       "DEM",
+       "EGO",
+       "IJE",
+       "KRA",
+       "LOK",
+       "LWK",
+       "MAR",
+       "RAU",
+       "RIN",
+       "ROK",
+       "SAN",
+       "SIN",
+       "SIR",
+       "SLA",
+       "TPR",
+       "WEL"
+      ],
+      "logistic": {
+       "brier": 0.13350438040732085,
+       "log_loss": 0.424656326285968,
+       "n": 2702,
+       "positives": 1615,
+       "auc": 0.8814939290973254
+      },
+      "climatology": {
+       "brier": 0.30921660249180644,
+       "log_loss": 0.8609440178039702,
+       "n": 2702,
+       "positives": 1615,
+       "auc": 0.5503197085738861
+      },
+      "brier_skill_vs_climatology": 0.5682496368840402
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.06249829502176482,
+      "log_loss": 0.21967827577080581,
+      "n": 4338,
+      "positives": 2697,
+      "auc": 0.9762660884179207,
+      "brier_skill_vs_climatology": 0.6728080603666107
+     },
+     "gradient_boosting": {
+      "brier": 0.061741264577563695,
+      "log_loss": 0.2078706573958978,
+      "n": 4338,
+      "positives": 2697,
+      "auc": 0.9751330670298118,
+      "brier_skill_vs_climatology": 0.6767712766321653
+     },
+     "climatology": {
+      "brier": 0.1910141646270157,
+      "log_loss": 0.5428185064338891,
+      "n": 4338,
+      "positives": 2697,
+      "auc": 0.7993805381518319
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 11,
+       "mean_forecast": 0.04806265863966405,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 1166,
+       "mean_forecast": 0.09772803668069646,
+       "observed": 0.03687821612349914
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 437,
+       "mean_forecast": 0.2812010876442402,
+       "observed": 0.2700228832951945
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 246,
+       "mean_forecast": 0.5080149823034966,
+       "observed": 0.5528455284552846
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 409,
+       "mean_forecast": 0.7156697600394359,
+       "observed": 0.8655256723716381
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2069,
+       "mean_forecast": 0.9488566364887255,
+       "observed": 0.9888835186080231
+      }
+     ],
+     "per_volcano": {
+      "BOL": {
+       "logistic": {
+        "brier": 0.16840772517780148,
+        "log_loss": 0.5178175628438058,
+        "n": 158,
+        "positives": 31,
+        "auc": 0.524511049022098
+       },
+       "climatology": {
+        "brier": 0.19956143425942885,
+        "log_loss": 0.5910472859282948,
+        "n": 158,
+        "positives": 31,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.15611086980427147
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.10479775602534046,
+        "log_loss": 0.3712916627286932,
+        "n": 157,
+        "positives": 12,
+        "auc": 0.3224137931034483
+       },
+       "climatology": {
+        "brier": 0.2086063289308459,
+        "log_loss": 0.6100685604941762,
+        "n": 157,
+        "positives": 12,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.49762906733246115
+      },
+      "EGO": {
+       "logistic": {
+        "brier": 0.1074750622811439,
+        "log_loss": 0.3643141975412901,
+        "n": 156,
+        "positives": 142,
+        "auc": 0.7640845070422535
+       },
+       "climatology": {
+        "brier": 0.24759067033683857,
+        "log_loss": 0.6883284655358871,
+        "n": 156,
+        "positives": 142,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5659163484030809
+      },
+      "IJE": {
+       "logistic": {
+        "brier": 0.10248325551902973,
+        "log_loss": 0.3472462419500871,
+        "n": 158,
+        "positives": 147,
+        "auc": 0.6153370439084725
+       },
+       "climatology": {
+        "brier": 0.06935003268740711,
+        "log_loss": 0.43560095689554584,
+        "n": 158,
+        "positives": 147,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.4777679483003201
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.014127074641852849,
+        "log_loss": 0.0878118251128198,
+        "n": 157,
+        "positives": 156,
+        "auc": 0.7115384615384616
+       },
+       "climatology": {
+        "brier": 0.021530905036043973,
+        "log_loss": 0.15100509381760815,
+        "n": 157,
+        "positives": 156,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3438699108001585
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.1350644718860128,
+        "log_loss": 0.39127050591538926,
+        "n": 150,
+        "positives": 106,
+        "auc": 0.8614922813036019
+       },
+       "climatology": {
+        "brier": 0.2640869843794026,
+        "log_loss": 0.8907218226910584,
+        "n": 150,
+        "positives": 106,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4885606641939937
+      },
+      "RIN": {
+       "logistic": {
+        "brier": 0.11367320179680838,
+        "log_loss": 0.37563680496855867,
+        "n": 158,
+        "positives": 149,
+        "auc": 0.6114839671886653
+       },
+       "climatology": {
+        "brier": 0.5158136849728683,
+        "log_loss": 1.2759893809402727,
+        "n": 158,
+        "positives": 149,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.779623524717481
+      },
+      "ROK": {
+       "logistic": {
+        "brier": 0.11232246738159339,
+        "log_loss": 0.3812176273971972,
+        "n": 158,
+        "positives": 106,
+        "auc": 0.910921625544267
+       },
+       "climatology": {
+        "brier": 0.2827886818259443,
+        "log_loss": 0.759316301749592,
+        "n": 158,
+        "positives": 106,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6028042329829608
+      },
+      "SAN": {
+       "logistic": {
+        "brier": 0.05658943234513962,
+        "log_loss": 0.22935884561455652,
+        "n": 158,
+        "positives": 135,
+        "auc": 0.9481481481481482
+       },
+       "climatology": {
+        "brier": 0.1967232621985823,
+        "log_loss": 0.5856103092835664,
+        "n": 158,
+        "positives": 135,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7123399047337096
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.14555901053763406,
+        "log_loss": 0.4527443589483189,
+        "n": 150,
+        "positives": 122,
+        "auc": 0.8653395784543326
+       },
+       "climatology": {
+        "brier": 0.35421025342138807,
+        "log_loss": 0.9074864892055836,
+        "n": 150,
+        "positives": 122,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5890604263099379
+      },
+      "SIR": {
+       "logistic": {
+        "brier": 0.11932107241527308,
+        "log_loss": 0.3917967328034182,
+        "n": 158,
+        "positives": 128,
+        "auc": 0.8018229166666666
+       },
+       "climatology": {
+        "brier": 0.5083104456678005,
+        "log_loss": 1.2921510528340006,
+        "n": 158,
+        "positives": 128,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.765259452304756
+      },
+      "SLA": {
+       "logistic": {
+        "brier": 0.13939168169638053,
+        "log_loss": 0.460674634538849,
+        "n": 158,
+        "positives": 21,
+        "auc": 0.39103232533889465
+       },
+       "climatology": {
+        "brier": 0.6795099123244728,
+        "log_loss": 1.8848731491256165,
+        "n": 158,
+        "positives": 21,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7948643880417456
+      },
+      "TPR": {
+       "logistic": {
+        "brier": 0.1304711421290907,
+        "log_loss": 0.4180563749281083,
+        "n": 158,
+        "positives": 145,
+        "auc": 0.6355437665782493
+       },
+       "climatology": {
+        "brier": 0.17947412370277244,
+        "log_loss": 0.550462908999111,
+        "n": 158,
+        "positives": 145,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2730364721258408
+      },
+      "WEL": {
+       "logistic": {
+        "brier": 0.2441365313798299,
+        "log_loss": 0.683614500266996,
+        "n": 143,
+        "positives": 54,
+        "auc": 0.5711610486891386
+       },
+       "climatology": {
+        "brier": 0.45189610449012874,
+        "log_loss": 1.217950927356717,
+        "n": 143,
+        "positives": 54,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.45975075032946466
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BOL",
+       "DEM",
+       "EGO",
+       "IJE",
+       "LOK",
+       "MAR",
+       "RIN",
+       "ROK",
+       "SAN",
+       "SIN",
+       "SIR",
+       "SLA",
+       "TPR",
+       "WEL"
+      ],
+      "logistic": {
+       "brier": 0.12006551726151907,
+       "log_loss": 0.3888454423667153,
+       "n": 2177,
+       "positives": 1454,
+       "auc": 0.9037738218221875
+      },
+      "climatology": {
+       "brier": 0.2976129573654392,
+       "log_loss": 0.843373516939138,
+       "n": 2177,
+       "positives": 1454,
+       "auc": 0.4952589413284477
+      },
+      "brier_skill_vs_climatology": 0.5965716065443665
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.06512036539620639,
+      "log_loss": 0.22403941449844017,
+      "n": 4123,
+      "positives": 2763,
+      "auc": 0.9732986842945647,
+      "brier_skill_vs_climatology": 0.6271112049844474
+     },
+     "gradient_boosting": {
+      "brier": 0.06619635255459755,
+      "log_loss": 0.2172384699868856,
+      "n": 4123,
+      "positives": 2763,
+      "auc": 0.9692670743650337,
+      "brier_skill_vs_climatology": 0.6209499441791132
+     },
+     "climatology": {
+      "brier": 0.17463749586117308,
+      "log_loss": 0.511308528863831,
+      "n": 4123,
+      "positives": 2763,
+      "auc": 0.8161165932170915
+     },
+     "reliability": [
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 766,
+       "mean_forecast": 0.1200606190092541,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 469,
+       "mean_forecast": 0.2995791439265778,
+       "observed": 0.2921108742004264
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 309,
+       "mean_forecast": 0.48924622347960106,
+       "observed": 0.4627831715210356
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 327,
+       "mean_forecast": 0.7117147481233991,
+       "observed": 0.7828746177370031
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2252,
+       "mean_forecast": 0.9521710144324479,
+       "observed": 0.988898756660746
+      }
+     ],
+     "per_volcano": {
+      "BOL": {
+       "logistic": {
+        "brier": 0.24987221686862393,
+        "log_loss": 0.6979971298877181,
+        "n": 151,
+        "positives": 52,
+        "auc": 0.5161227661227661
+       },
+       "climatology": {
+        "brier": 0.29931110627803553,
+        "log_loss": 0.7938314104184415,
+        "n": 151,
+        "positives": 52,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.16517559279436467
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.20092773898639835,
+        "log_loss": 0.5954287105961652,
+        "n": 150,
+        "positives": 19,
+        "auc": 0.20329449578143832
+       },
+       "climatology": {
+        "brier": 0.33428966735977733,
+        "log_loss": 0.8641465331186121,
+        "n": 150,
+        "positives": 19,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3989412219249031
+      },
+      "EGO": {
+       "logistic": {
+        "brier": 0.048875443680173644,
+        "log_loss": 0.20988867560924765,
+        "n": 149,
+        "positives": 146,
+        "auc": 0.6095890410958905
+       },
+       "climatology": {
+        "brier": 0.13697726540827254,
+        "log_loss": 0.46164115695937263,
+        "n": 149,
+        "positives": 146,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.643185724766105
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.1642773993464249,
+        "log_loss": 0.464245903674817,
+        "n": 136,
+        "positives": 113,
+        "auc": 0.7348980377068102
+       },
+       "climatology": {
+        "brier": 0.1664860361693605,
+        "log_loss": 0.8238752740333231,
+        "n": 136,
+        "positives": 113,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.013266198617935876
+      },
+      "ROK": {
+       "logistic": {
+        "brier": 0.14502005249299307,
+        "log_loss": 0.4381463339967326,
+        "n": 151,
+        "positives": 113,
+        "auc": 0.8395435491383325
+       },
+       "climatology": {
+        "brier": 0.209968596075843,
+        "log_loss": 0.6121075428874987,
+        "n": 151,
+        "positives": 113,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3093250362039368
+      },
+      "SAN": {
+       "logistic": {
+        "brier": 0.06619724199493308,
+        "log_loss": 0.22791498212870337,
+        "n": 151,
+        "positives": 135,
+        "auc": 0.8962962962962963
+       },
+       "climatology": {
+        "brier": 0.12395049232373162,
+        "log_loss": 0.42591160607685546,
+        "n": 151,
+        "positives": 135,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4659380470870552
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.12285268906238721,
+        "log_loss": 0.3976172314259902,
+        "n": 146,
+        "positives": 136,
+        "auc": 0.8514705882352941
+       },
+       "climatology": {
+        "brier": 0.2332053111572702,
+        "log_loss": 0.6595402242753399,
+        "n": 146,
+        "positives": 136,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4731994376425793
+      },
+      "SIR": {
+       "logistic": {
+        "brier": 0.07541668824659292,
+        "log_loss": 0.25614148049539237,
+        "n": 151,
+        "positives": 135,
+        "auc": 0.8949074074074074
+       },
+       "climatology": {
+        "brier": 0.44246923471751026,
+        "log_loss": 1.1019889862715087,
+        "n": 151,
+        "positives": 135,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8295549558496607
+      },
+      "SLA": {
+       "logistic": {
+        "brier": 0.2486498633896879,
+        "log_loss": 0.6964405066576363,
+        "n": 151,
+        "positives": 35,
+        "auc": 0.2982758620689655
+       },
+       "climatology": {
+        "brier": 0.6799651345805403,
+        "log_loss": 2.178645412616866,
+        "n": 151,
+        "positives": 35,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6343196867835348
+      },
+      "WEL": {
+       "logistic": {
+        "brier": 0.24279036481696395,
+        "log_loss": 0.6829668384153272,
+        "n": 137,
+        "positives": 88,
+        "auc": 0.5783858998144713
+       },
+       "climatology": {
+        "brier": 0.31401502764196526,
+        "log_loss": 1.0096498157847413,
+        "n": 137,
+        "positives": 88,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.22681928110208305
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BOL",
+       "DEM",
+       "EGO",
+       "MAR",
+       "ROK",
+       "SAN",
+       "SIN",
+       "SIR",
+       "SLA",
+       "WEL"
+      ],
+      "logistic": {
+       "brier": 0.1558185107687505,
+       "log_loss": 0.46514354393358165,
+       "n": 1473,
+       "positives": 972,
+       "auc": 0.8284192931010408
+      },
+      "climatology": {
+       "brier": 0.2955658838730942,
+       "log_loss": 0.8941301261567728,
+       "n": 1473,
+       "positives": 972,
+       "auc": 0.45651084661951813
+      },
+      "brier_skill_vs_climatology": 0.4728129352180118
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.0640978035286374,
+      "log_loss": 0.2117426683406987,
+      "n": 3664,
+      "positives": 2666,
+      "auc": 0.9713556896238087,
+      "brier_skill_vs_climatology": 0.5695960203927031
+     },
+     "gradient_boosting": {
+      "brier": 0.07185097516560726,
+      "log_loss": 0.2214841630700723,
+      "n": 3664,
+      "positives": 2666,
+      "auc": 0.9630438671792196,
+      "brier_skill_vs_climatology": 0.517535017621534
+     },
+     "climatology": {
+      "brier": 0.14892474643733689,
+      "log_loss": 0.5223350767508221,
+      "n": 3664,
+      "positives": 2666,
+      "auc": 0.8247348034403391
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 9,
+       "mean_forecast": 0.044881877177201525,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 328,
+       "mean_forecast": 0.10209443333282915,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 382,
+       "mean_forecast": 0.2672880092499884,
+       "observed": 0.09424083769633508
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 325,
+       "mean_forecast": 0.4988596173670572,
+       "observed": 0.47692307692307695
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 346,
+       "mean_forecast": 0.7046788598750159,
+       "observed": 0.6907514450867052
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2274,
+       "mean_forecast": 0.9663391661860378,
+       "observed": 0.9832893579595426
+      }
+     ],
+     "per_volcano": {
+      "BOL": {
+       "logistic": {
+        "brier": 0.24236634624679787,
+        "log_loss": 0.6849850107559418,
+        "n": 135,
+        "positives": 81,
+        "auc": 0.5818472793781436
+       },
+       "climatology": {
+        "brier": 0.32345679012345696,
+        "log_loss": 0.9495596523283175,
+        "n": 135,
+        "positives": 81,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.25069946389348785
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.3836413416214028,
+        "log_loss": 1.010455781477936,
+        "n": 134,
+        "positives": 35,
+        "auc": 0.10158730158730159
+       },
+       "climatology": {
+        "brier": 0.4926709616071448,
+        "log_loss": 1.2771736519781323,
+        "n": 134,
+        "positives": 35,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.22130311806905745
+      },
+      "ROK": {
+       "logistic": {
+        "brier": 0.13279176672389012,
+        "log_loss": 0.3924429922147023,
+        "n": 135,
+        "positives": 121,
+        "auc": 0.743801652892562
+       },
+       "climatology": {
+        "brier": 0.10517762660619805,
+        "log_loss": 0.37590251443039663,
+        "n": 135,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.26254766349771197
+      },
+      "SLA": {
+       "logistic": {
+        "brier": 0.33891771243515567,
+        "log_loss": 0.9011531115222624,
+        "n": 135,
+        "positives": 63,
+        "auc": 0.27821869488536155
+       },
+       "climatology": {
+        "brier": 0.5289606936611967,
+        "log_loss": 2.9315571711340964,
+        "n": 135,
+        "positives": 63,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3592761872544068
+      },
+      "WEL": {
+       "logistic": {
+        "brier": 0.13615963370864587,
+        "log_loss": 0.454666850947391,
+        "n": 121,
+        "positives": 109,
+        "auc": 0.28440366972477066
+       },
+       "climatology": {
+        "brier": 0.09915372900826447,
+        "log_loss": 0.9135122727996022,
+        "n": 121,
+        "positives": 109,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.3732174782584017
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BOL",
+       "DEM",
+       "ROK",
+       "SLA",
+       "WEL"
+      ],
+      "logistic": {
+       "brier": 0.24891438164515609,
+       "log_loss": 0.6932185062715456,
+       "n": 660,
+       "positives": 409,
+       "auc": 0.5657760157414352
+      },
+      "climatology": {
+       "brier": 0.31407704540624604,
+       "log_loss": 1.2975361590747743,
+       "n": 660,
+       "positives": 409,
+       "auc": 0.5250733009283161
+      },
+      "brier_skill_vs_climatology": 0.20747349962110306
+     },
+     "usable": true
+    }
+   }
+  },
+  "tremor": {
+   "volcanoes": [
+    "AWU",
+    "BRO",
+    "DEM",
+    "DUK",
+    "GML",
+    "IBU",
+    "IJE",
+    "IYA",
+    "KAR",
+    "KER",
+    "KRA",
+    "LEW",
+    "LOK",
+    "LWK",
+    "MAR",
+    "MER",
+    "RAU",
+    "RIN",
+    "SLA",
+    "SMR",
+    "TPR"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.01,
+     "logistic": {
+      "brier": 0.053757015231189025,
+      "log_loss": 0.1858013614194547,
+      "n": 3339,
+      "positives": 2126,
+      "auc": 0.9748526274236693,
+      "brier_skill_vs_climatology": 0.5183153501058023
+     },
+     "gradient_boosting": {
+      "brier": 0.05301299451265224,
+      "log_loss": 0.1809098813870588,
+      "n": 3339,
+      "positives": 2126,
+      "auc": 0.9761218036960833,
+      "brier_skill_vs_climatology": 0.5249820773744415
+     },
+     "climatology": {
+      "brier": 0.11160209328446896,
+      "log_loss": 0.39192567780839127,
+      "n": 3339,
+      "positives": 2126,
+      "auc": 0.9159119339795676
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 873,
+       "mean_forecast": 0.015746066185110194,
+       "observed": 0.009163802978235968
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 104,
+       "mean_forecast": 0.12077597161069012,
+       "observed": 0.14423076923076922
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 86,
+       "mean_forecast": 0.294575002283378,
+       "observed": 0.29069767441860467
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 92,
+       "mean_forecast": 0.506313330488276,
+       "observed": 0.5108695652173914
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 168,
+       "mean_forecast": 0.715021946669981,
+       "observed": 0.6130952380952381
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2016,
+       "mean_forecast": 0.9582644415041217,
+       "observed": 0.9563492063492064
+      }
+     ],
+     "per_volcano": {
+      "BRO": {
+       "logistic": {
+        "brier": 0.006395441471957938,
+        "log_loss": 0.0456963574068541,
+        "n": 162,
+        "positives": 161,
+        "auc": 0.2919254658385093
+       },
+       "climatology": {
+        "brier": 0.00613485638213071,
+        "log_loss": 0.03756889498454564,
+        "n": 162,
+        "positives": 161,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.04247615161558582
+      },
+      "DEM": {
+       "logistic": {
+        "brier": 0.012271970017254576,
+        "log_loss": 0.06996045520184721,
+        "n": 163,
+        "positives": 161,
+        "auc": 0.18944099378881987
+       },
+       "climatology": {
+        "brier": 0.012160921361478595,
+        "log_loss": 0.06890623067173016,
+        "n": 163,
+        "positives": 161,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.00913159887109738
+      },
+      "DUK": {
+       "logistic": {
+        "brier": 0.08806218582535992,
+        "log_loss": 0.3250350627824534,
+        "n": 164,
+        "positives": 148,
+        "auc": 0.6507601351351351
+       },
+       "climatology": {
+        "brier": 0.09413741276703487,
+        "log_loss": 0.4019300728374394,
+        "n": 164,
+        "positives": 148,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.0645357330640638
+      },
+      "KAR": {
+       "logistic": {
+        "brier": 0.054156140058372056,
+        "log_loss": 0.17882731654209114,
+        "n": 164,
+        "positives": 153,
+        "auc": 0.9120617944147356
+       },
+       "climatology": {
+        "brier": 0.25936103492432805,
+        "log_loss": 0.7118721156442046,
+        "n": 164,
+        "positives": 153,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7911940007712692
+      },
+      "KER": {
+       "logistic": {
+        "brier": 0.08617007256683261,
+        "log_loss": 0.30401535530723833,
+        "n": 160,
+        "positives": 121,
+        "auc": 0.9071837253655437
+       },
+       "climatology": {
+        "brier": 0.3313579272315958,
+        "log_loss": 0.8598832717822038,
+        "n": 160,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7399486612957782
+      },
+      "KRA": {
+       "logistic": {
+        "brier": 0.027143461353452223,
+        "log_loss": 0.1469143282469258,
+        "n": 152,
+        "positives": 148,
+        "auc": 0.13344594594594594
+       },
+       "climatology": {
+        "brier": 0.026003727251650646,
+        "log_loss": 0.1379512242398691,
+        "n": 152,
+        "positives": 148,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.043829643757289816
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.16005538759591623,
+        "log_loss": 0.48046544735435276,
+        "n": 164,
+        "positives": 131,
+        "auc": 0.7055285681239879
+       },
+       "climatology": {
+        "brier": 0.3008029340530651,
+        "log_loss": 0.7955797443519557,
+        "n": 164,
+        "positives": 131,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.46790616221954595
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.06769344115683805,
+        "log_loss": 0.24819015264202204,
+        "n": 163,
+        "positives": 13,
+        "auc": 0.7446153846153846
+       },
+       "climatology": {
+        "brier": 0.07595703844461266,
+        "log_loss": 0.3092229290216656,
+        "n": 163,
+        "positives": 13,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.10879304218529218
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.006926079704433468,
+        "log_loss": 0.045416148251638484,
+        "n": 151,
+        "positives": 150,
+        "auc": 0.8533333333333334
+       },
+       "climatology": {
+        "brier": 0.02400037394074468,
+        "log_loss": 0.16131074778296264,
+        "n": 151,
+        "positives": 150,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7114178420080663
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.1510130184056939,
+        "log_loss": 0.47286624700212265,
+        "n": 162,
+        "positives": 64,
+        "auc": 0.852997448979592
+       },
+       "climatology": {
+        "brier": 0.2748619446102715,
+        "log_loss": 0.7434217993299739,
+        "n": 162,
+        "positives": 64,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4505859346232298
+      },
+      "MER": {
+       "logistic": {
+        "brier": 0.09624076763436142,
+        "log_loss": 0.31914216555789354,
+        "n": 104,
+        "positives": 15,
+        "auc": 0.8404494382022473
+       },
+       "climatology": {
+        "brier": 0.1426884697910914,
+        "log_loss": 0.7564380771195613,
+        "n": 104,
+        "positives": 15,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3255182582358165
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.04959904240644593,
+        "log_loss": 0.1784416903558826,
+        "n": 164,
+        "positives": 121,
+        "auc": 0.9894291754756871
+       },
+       "climatology": {
+        "brier": 0.2611806588515504,
+        "log_loss": 1.6386241255413312,
+        "n": 164,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8100968018667991
+      },
+      "RIN": {
+       "logistic": {
+        "brier": 0.2570912278941383,
+        "log_loss": 0.733413497771328,
+        "n": 164,
+        "positives": 101,
+        "auc": 0.5781863900675782
+       },
+       "climatology": {
+        "brier": 0.43114394359138236,
+        "log_loss": 1.148054740019864,
+        "n": 164,
+        "positives": 101,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.40369978120857686
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.07279502493498725,
+        "log_loss": 0.2711139216309921,
+        "n": 162,
+        "positives": 151,
+        "auc": 0.6146899458157736
+       },
+       "climatology": {
+        "brier": 0.08824784682177672,
+        "log_loss": 0.3396636049094376,
+        "n": 162,
+        "positives": 151,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.17510706995489222
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "BRO",
+       "DEM",
+       "DUK",
+       "KAR",
+       "KER",
+       "KRA",
+       "LEW",
+       "LOK",
+       "LWK",
+       "MAR",
+       "MER",
+       "RAU",
+       "RIN",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.08147581423680934,
+       "log_loss": 0.2736617640163423,
+       "n": 2199,
+       "positives": 1638,
+       "auc": 0.9333868745633452
+      },
+      "climatology": {
+       "brier": 0.16846794634999962,
+       "log_loss": 0.5797691736909164,
+       "n": 2199,
+       "positives": 1638,
+       "auc": 0.7961455755573402
+      },
+      "brier_skill_vs_climatology": 0.5163720102129118
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.03680399313173769,
+      "log_loss": 0.13292301763335512,
+      "n": 3275,
+      "positives": 2293,
+      "auc": 0.9860595827378642,
+      "brier_skill_vs_climatology": 0.6012341702042372
+     },
+     "gradient_boosting": {
+      "brier": 0.03471365910831081,
+      "log_loss": 0.13265705909440606,
+      "n": 3275,
+      "positives": 2293,
+      "auc": 0.9852362143529009,
+      "brier_skill_vs_climatology": 0.6238826306149996
+     },
+     "climatology": {
+      "brier": 0.09229475140983796,
+      "log_loss": 0.37826727227478524,
+      "n": 3275,
+      "positives": 2293,
+      "auc": 0.920762561697116
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 710,
+       "mean_forecast": 0.022366304837580498,
+       "observed": 0.018309859154929577
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 147,
+       "mean_forecast": 0.09705482083086613,
+       "observed": 0.1292517006802721
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 73,
+       "mean_forecast": 0.29679737778588616,
+       "observed": 0.3287671232876712
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 55,
+       "mean_forecast": 0.49877125308374365,
+       "observed": 0.41818181818181815
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 77,
+       "mean_forecast": 0.7182358082004675,
+       "observed": 0.5714285714285714
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2213,
+       "mean_forecast": 0.9774275088025131,
+       "observed": 0.9805693628558518
+      }
+     ],
+     "per_volcano": {
+      "DUK": {
+       "logistic": {
+        "brier": 0.019563733782932732,
+        "log_loss": 0.10563922401646567,
+        "n": 162,
+        "positives": 159,
+        "auc": 0.4025157232704403
+       },
+       "climatology": {
+        "brier": 0.01851482481481482,
+        "log_loss": 0.17066001179618456,
+        "n": 162,
+        "positives": 159,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.05665238416291252
+      },
+      "KER": {
+       "logistic": {
+        "brier": 0.10400226055973208,
+        "log_loss": 0.35597217875407977,
+        "n": 160,
+        "positives": 127,
+        "auc": 0.8761632068718683
+       },
+       "climatology": {
+        "brier": 0.25880292226668034,
+        "log_loss": 0.7107581060779802,
+        "n": 160,
+        "positives": 127,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5981410887912455
+      },
+      "LEW": {
+       "logistic": {
+        "brier": 0.021995715606362643,
+        "log_loss": 0.10374420046972517,
+        "n": 162,
+        "positives": 159,
+        "auc": 0.7924528301886793
+       },
+       "climatology": {
+        "brier": 0.1623182334644708,
+        "log_loss": 0.5154456376301153,
+        "n": 162,
+        "positives": 159,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.8644901737969124
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.1406107661552971,
+        "log_loss": 0.46361692554196643,
+        "n": 161,
+        "positives": 29,
+        "auc": 0.7340647857889238
+       },
+       "climatology": {
+        "brier": 0.1629549667786628,
+        "log_loss": 0.5652026355049116,
+        "n": 161,
+        "positives": 29,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.1371188682681591
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.1641150716499647,
+        "log_loss": 0.5093970384334855,
+        "n": 158,
+        "positives": 86,
+        "auc": 0.8301033591731266
+       },
+       "climatology": {
+        "brier": 0.28003990889812297,
+        "log_loss": 0.7617130253509582,
+        "n": 158,
+        "positives": 86,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.41395827367709614
+      },
+      "MER": {
+       "logistic": {
+        "brier": 0.23051780766915536,
+        "log_loss": 0.7469142128897769,
+        "n": 74,
+        "positives": 30,
+        "auc": 0.7568181818181818
+       },
+       "climatology": {
+        "brier": 0.3923120983560543,
+        "log_loss": 1.6742317665763018,
+        "n": 74,
+        "positives": 30,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4124121875539454
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.09778840919626959,
+        "log_loss": 0.3013933922966734,
+        "n": 162,
+        "positives": 121,
+        "auc": 0.9913323926627696
+       },
+       "climatology": {
+        "brier": 0.2530358124691358,
+        "log_loss": 2.3310867645436324,
+        "n": 162,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6135392526376187
+      },
+      "RIN": {
+       "logistic": {
+        "brier": 0.09111594482590174,
+        "log_loss": 0.335025862334192,
+        "n": 162,
+        "positives": 148,
+        "auc": 0.47249034749034746
+       },
+       "climatology": {
+        "brier": 0.3635344588458368,
+        "log_loss": 0.9250125487117756,
+        "n": 162,
+        "positives": 148,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.749360913088734
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "DUK",
+       "KER",
+       "LEW",
+       "LOK",
+       "MAR",
+       "MER",
+       "RAU",
+       "RIN"
+      ],
+      "logistic": {
+       "brier": 0.09958562055073229,
+       "log_loss": 0.33669799455137944,
+       "n": 1201,
+       "positives": 859,
+       "auc": 0.9163449952004575
+      },
+      "climatology": {
+       "brier": 0.22489671731270175,
+       "log_loss": 0.9055786294548727,
+       "n": 1201,
+       "positives": 859,
+       "auc": 0.6977615750668872
+      },
+      "brier_skill_vs_climatology": 0.5571939789042537
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.036741860269626114,
+      "log_loss": 0.1290465444139105,
+      "n": 3174,
+      "positives": 2318,
+      "auc": 0.9865830598405004,
+      "brier_skill_vs_climatology": 0.5234435412004523
+     },
+     "gradient_boosting": {
+      "brier": 0.04019064358105109,
+      "log_loss": 0.14528028612842922,
+      "n": 3174,
+      "positives": 2318,
+      "auc": 0.9838507354067719,
+      "brier_skill_vs_climatology": 0.47871145768593437
+     },
+     "climatology": {
+      "brier": 0.07709865135849668,
+      "log_loss": 0.33632145232719274,
+      "n": 3174,
+      "positives": 2318,
+      "auc": 0.9229327268108988
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 409,
+       "mean_forecast": 0.03017831114849289,
+       "observed": 0.034229828850855744
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 364,
+       "mean_forecast": 0.09599927788408265,
+       "observed": 0.08241758241758242
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 67,
+       "mean_forecast": 0.31410326637929564,
+       "observed": 0.417910447761194
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 39,
+       "mean_forecast": 0.511712663287332,
+       "observed": 0.358974358974359
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 55,
+       "mean_forecast": 0.70940120023883,
+       "observed": 0.5818181818181818
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2240,
+       "mean_forecast": 0.9870667941698547,
+       "observed": 0.9821428571428571
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.12834444224636052,
+        "log_loss": 0.42608651841118234,
+        "n": 156,
+        "positives": 129,
+        "auc": 0.8860178007464828
+       },
+       "climatology": {
+        "brier": 0.19497265927822396,
+        "log_loss": 0.5817463561905871,
+        "n": 156,
+        "positives": 129,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3417310779804551
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.2174191824489418,
+        "log_loss": 0.7034860676524962,
+        "n": 157,
+        "positives": 43,
+        "auc": 0.5481436148510812
+       },
+       "climatology": {
+        "brier": 0.23327377363747515,
+        "log_loss": 0.7315988062707977,
+        "n": 157,
+        "positives": 43,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.06796559656625856
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.13553756794058622,
+        "log_loss": 0.41353439198164466,
+        "n": 150,
+        "positives": 106,
+        "auc": 0.8439108061749573
+       },
+       "climatology": {
+        "brier": 0.22582909077341323,
+        "log_loss": 0.6636239810037188,
+        "n": 150,
+        "positives": 106,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.3998223724126909
+      },
+      "MER": {
+       "logistic": {
+        "brier": 0.2784249163455781,
+        "log_loss": 0.8117255902091016,
+        "n": 60,
+        "positives": 44,
+        "auc": 0.7428977272727274
+       },
+       "climatology": {
+        "brier": 0.6775069442277083,
+        "log_loss": 2.387719836049938,
+        "n": 60,
+        "positives": 44,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5890449260812296
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.1345808785168439,
+        "log_loss": 0.4227445670408623,
+        "n": 158,
+        "positives": 121,
+        "auc": 0.9982130891221801
+       },
+       "climatology": {
+        "brier": 0.23413038974683553,
+        "log_loss": 2.1569284453681226,
+        "n": 158,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.42518833773622566
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LOK",
+       "MAR",
+       "MER",
+       "RAU"
+      ],
+      "logistic": {
+       "brier": 0.16513429311659333,
+       "log_loss": 0.5204759842816966,
+       "n": 681,
+       "positives": 443,
+       "auc": 0.855094182142383
+      },
+      "climatology": {
+       "brier": 0.26219838349216007,
+       "log_loss": 1.1589059116475242,
+       "n": 681,
+       "positives": 443,
+       "auc": 0.6405523834816095
+      },
+      "brier_skill_vs_climatology": 0.3701933211135492
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.03,
+     "logistic": {
+      "brier": 0.04531574821842982,
+      "log_loss": 0.157369292410324,
+      "n": 3017,
+      "positives": 2278,
+      "auc": 0.9792098569478485,
+      "brier_skill_vs_climatology": 0.3604485892608694
+     },
+     "gradient_boosting": {
+      "brier": 0.04686356956531338,
+      "log_loss": 0.15880810676786092,
+      "n": 3017,
+      "positives": 2278,
+      "auc": 0.979642601289501,
+      "brier_skill_vs_climatology": 0.33860383628007396
+     },
+     "climatology": {
+      "brier": 0.07085552069388501,
+      "log_loss": 0.3095696698214858,
+      "n": 3017,
+      "positives": 2278,
+      "auc": 0.9231930770409672
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 116,
+       "mean_forecast": 0.04399323225939565,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 538,
+       "mean_forecast": 0.10526277962312199,
+       "observed": 0.11895910780669144
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 93,
+       "mean_forecast": 0.2642085159726633,
+       "observed": 0.24731182795698925
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 41,
+       "mean_forecast": 0.5188433352483025,
+       "observed": 0.7317073170731707
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 45,
+       "mean_forecast": 0.7124840521160406,
+       "observed": 0.6
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 2184,
+       "mean_forecast": 0.9899636760252656,
+       "observed": 0.9771062271062271
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.12341858222588184,
+        "log_loss": 0.47892328914250787,
+        "n": 149,
+        "positives": 129,
+        "auc": 0.8306201550387596
+       },
+       "climatology": {
+        "brier": 0.14395608826492473,
+        "log_loss": 0.4710362300045133,
+        "n": 149,
+        "positives": 129,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.14266507437495368
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.3266507603808045,
+        "log_loss": 0.9691519906135657,
+        "n": 150,
+        "positives": 64,
+        "auc": 0.42605377906976744
+       },
+       "climatology": {
+        "brier": 0.3237228509600377,
+        "log_loss": 0.9127687912830191,
+        "n": 150,
+        "positives": 64,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.009044494116135837
+      },
+      "MAR": {
+       "logistic": {
+        "brier": 0.1354051128632059,
+        "log_loss": 0.400007946282723,
+        "n": 136,
+        "positives": 116,
+        "auc": 0.7280172413793102
+       },
+       "climatology": {
+        "brier": 0.12997226001081214,
+        "log_loss": 0.44284191051702004,
+        "n": 136,
+        "positives": 116,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.04180009528142237
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.14966466343933038,
+        "log_loss": 0.48732965435720055,
+        "n": 151,
+        "positives": 121,
+        "auc": 0.9862258953168044
+       },
+       "climatology": {
+        "brier": 0.19863577158940401,
+        "log_loss": 1.829949084531981,
+        "n": 151,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.2465372060542087
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LOK",
+       "MAR",
+       "RAU"
+      ],
+      "logistic": {
+       "brier": 0.18498539648039583,
+       "log_loss": 0.5882597733390036,
+       "n": 586,
+       "positives": 430,
+       "auc": 0.8195885509838997
+      },
+      "climatology": {
+       "brier": 0.2008158936296073,
+       "log_loss": 0.9277278644330532,
+       "n": 586,
+       "positives": 430,
+       "auc": 0.6805754323196185
+      },
+      "brier_skill_vs_climatology": 0.07883089761017559
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.04824310268276656,
+      "log_loss": 0.16673853327213906,
+      "n": 2697,
+      "positives": 2134,
+      "auc": 0.969003913630454,
+      "brier_skill_vs_climatology": 0.24100536499132985
+     },
+     "gradient_boosting": {
+      "brier": 0.046152395389843524,
+      "log_loss": 0.1572029956414028,
+      "n": 2697,
+      "positives": 2134,
+      "auc": 0.9782307427241598,
+      "brier_skill_vs_climatology": 0.27389785180207005
+     },
+     "climatology": {
+      "brier": 0.06356184939596506,
+      "log_loss": 0.2427013936570676,
+      "n": 2697,
+      "positives": 2134,
+      "auc": 0.9454905022464671
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 6,
+       "mean_forecast": 0.04410207482886506,
+       "observed": 1.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 221,
+       "mean_forecast": 0.15841909111048383,
+       "observed": 0.09954751131221719
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 419,
+       "mean_forecast": 0.275779274196681,
+       "observed": 0.1909307875894988
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 40,
+       "mean_forecast": 0.5064330206919282,
+       "observed": 0.85
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 53,
+       "mean_forecast": 0.7161473338357552,
+       "observed": 0.9811320754716981
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 1958,
+       "mean_forecast": 0.9851133130056803,
+       "observed": 0.9908069458631257
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.03162224636104162,
+        "log_loss": 0.16160162641941295,
+        "n": 133,
+        "positives": 129,
+        "auc": 0.5271317829457364
+       },
+       "climatology": {
+        "brier": 0.04955232159044157,
+        "log_loss": 0.2368433109138248,
+        "n": 133,
+        "positives": 129,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.36184127511915776
+      },
+      "LOK": {
+       "logistic": {
+        "brier": 0.3736347889974152,
+        "log_loss": 0.9740692640520476,
+        "n": 134,
+        "positives": 92,
+        "auc": 0.25388198757763975
+       },
+       "climatology": {
+        "brier": 0.3789538690735723,
+        "log_loss": 0.9731394753281847,
+        "n": 134,
+        "positives": 92,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.01403622052774034
+      },
+      "RAU": {
+       "logistic": {
+        "brier": 0.09127252017246072,
+        "log_loss": 0.3180454262091421,
+        "n": 135,
+        "positives": 121,
+        "auc": 0.9899645808736718
+       },
+       "climatology": {
+        "brier": 0.10368297296296296,
+        "log_loss": 0.9552360430570993,
+        "n": 135,
+        "positives": 121,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.11969615102506204
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LOK",
+       "RAU"
+      ],
+      "logistic": {
+       "brier": 0.16565823560933923,
+       "log_loss": 0.4849612692412698,
+       "n": 402,
+       "positives": 342,
+       "auc": 0.7446393762183235
+      },
+      "climatology": {
+       "brier": 0.17753104123728217,
+       "log_loss": 0.7235266563637409,
+       "n": 402,
+       "positives": 342,
+       "auc": 0.6832846003898635
+      },
+      "brier_skill_vs_climatology": 0.06687735026616626
+     },
+     "usable": true
+    }
+   }
+  },
+  "banjir": {
+   "volcanoes": [
+    "IBU",
+    "KER",
+    "LWK",
+    "RUA",
+    "SIN",
+    "SMR"
+   ],
+   "horizons": {
+    "1": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.03302859188570903,
+      "log_loss": 0.1343594424416567,
+      "n": 951,
+      "positives": 34,
+      "auc": 0.8089678619539419,
+      "brier_skill_vs_climatology": 0.19922794019593815
+     },
+     "gradient_boosting": {
+      "brier": 0.03562811479647287,
+      "log_loss": 0.15609354542129536,
+      "n": 951,
+      "positives": 34,
+      "auc": 0.6286965167746488,
+      "brier_skill_vs_climatology": 0.13620299129822577
+     },
+     "climatology": {
+      "brier": 0.041245934447051866,
+      "log_loss": 0.1780952161840889,
+      "n": 951,
+      "positives": 34,
+      "auc": 0.5778112771826288
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 782,
+       "mean_forecast": 0.020075893260937637,
+       "observed": 0.01918158567774936
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 162,
+       "mean_forecast": 0.08695740724826834,
+       "observed": 0.1111111111111111
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 7,
+       "mean_forecast": 0.2275322404223255,
+       "observed": 0.14285714285714285
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.06964770303198589,
+        "log_loss": 0.26826623854673987,
+        "n": 160,
+        "positives": 12,
+        "auc": 0.6036036036036037
+       },
+       "climatology": {
+        "brier": 0.07029550381751341,
+        "log_loss": 0.27541202171366497,
+        "n": 160,
+        "positives": 12,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.009215394304722624
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.013638375293045731,
+        "log_loss": 0.07322884767233913,
+        "n": 151,
+        "positives": 2,
+        "auc": 0.7885906040268457
+       },
+       "climatology": {
+        "brier": 0.01710028266284762,
+        "log_loss": 0.1127846863326811,
+        "n": 151,
+        "positives": 2,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.20244737692689074
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.06719605598287882,
+        "log_loss": 0.273117608024489,
+        "n": 156,
+        "positives": 11,
+        "auc": 0.5021943573667711
+       },
+       "climatology": {
+        "brier": 0.06759014479723313,
+        "log_loss": 0.28319600138567436,
+        "n": 156,
+        "positives": 11,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.005830566209564347
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.04750436323151752,
+        "log_loss": 0.17387133683400077,
+        "n": 162,
+        "positives": 9,
+        "auc": 0.822076978939724
+       },
+       "climatology": {
+        "brier": 0.09060956568432464,
+        "log_loss": 0.34959985388808157,
+        "n": 162,
+        "positives": 9,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4757246337873604
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LWK",
+       "SIN",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.049890808793644804,
+       "log_loss": 0.19833649854519872,
+       "n": 629,
+       "positives": 34,
+       "auc": 0.7055857637172516
+      },
+      "climatology": {
+       "brier": 0.062086224995423045,
+       "log_loss": 0.257408845240788,
+       "n": 629,
+       "positives": 34,
+       "auc": 0.43633217993079587
+      },
+      "brier_skill_vs_climatology": 0.19642708511714602
+     },
+     "usable": true
+    },
+    "3": {
+     "C": 0.3,
+     "logistic": {
+      "brier": 0.07398463459759165,
+      "log_loss": 0.25310148632252394,
+      "n": 916,
+      "positives": 83,
+      "auc": 0.8208970335122,
+      "brier_skill_vs_climatology": 0.30509574588925625
+     },
+     "gradient_boosting": {
+      "brier": 0.10109395392753433,
+      "log_loss": 0.3335743457543761,
+      "n": 916,
+      "positives": 83,
+      "auc": 0.6715384949160386,
+      "brier_skill_vs_climatology": 0.050470154631189534
+     },
+     "climatology": {
+      "brier": 0.10646737900931176,
+      "log_loss": 0.3560519528032736,
+      "n": 916,
+      "positives": 83,
+      "auc": 0.6209013725972317
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 403,
+       "mean_forecast": 0.033201584072311226,
+       "observed": 0.007444168734491315
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 391,
+       "mean_forecast": 0.10626909646212929,
+       "observed": 0.12531969309462915
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 109,
+       "mean_forecast": 0.2657206624605363,
+       "observed": 0.23853211009174313
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 12,
+       "mean_forecast": 0.48498269628525564,
+       "observed": 0.3333333333333333
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 1,
+       "mean_forecast": 0.624408462152124,
+       "observed": 1.0
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.15604350414294083,
+        "log_loss": 0.48527272738989796,
+        "n": 156,
+        "positives": 31,
+        "auc": 0.6454193548387097
+       },
+       "climatology": {
+        "brier": 0.16360684579110757,
+        "log_loss": 0.5155064597141072,
+        "n": 156,
+        "positives": 31,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.04622876024285427
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.04078206877708307,
+        "log_loss": 0.17336150083934018,
+        "n": 142,
+        "positives": 5,
+        "auc": 0.8656934306569344
+       },
+       "climatology": {
+        "brier": 0.05802348620571728,
+        "log_loss": 0.26207806784420473,
+        "n": 142,
+        "positives": 5,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.29714549324916895
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.16499354094272367,
+        "log_loss": 0.530864370904899,
+        "n": 148,
+        "positives": 29,
+        "auc": 0.5447696319907274
+       },
+       "climatology": {
+        "brier": 0.17240388536684834,
+        "log_loss": 0.5718673295478811,
+        "n": 148,
+        "positives": 29,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.04298246764193636
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.08151855916928717,
+        "log_loss": 0.2711478132411847,
+        "n": 158,
+        "positives": 18,
+        "auc": 0.8555555555555556
+       },
+       "climatology": {
+        "brier": 0.23502360529368935,
+        "log_loss": 0.6631787560532982,
+        "n": 158,
+        "positives": 18,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.6531473548479514
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LWK",
+       "SIN",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.1116437364584686,
+       "log_loss": 0.36710125824179246,
+       "n": 604,
+       "positives": 83,
+       "auc": 0.7213884328099346
+      },
+      "climatology": {
+       "brier": 0.15962170141609455,
+       "log_loss": 0.5083653999648763,
+       "n": 604,
+       "positives": 83,
+       "auc": 0.39387877806812666
+      },
+      "brier_skill_vs_climatology": 0.30057294548289004
+     },
+     "usable": true
+    },
+    "7": {
+     "C": 0.1,
+     "logistic": {
+      "brier": 0.11795269309825701,
+      "log_loss": 0.37281326462553305,
+      "n": 862,
+      "positives": 161,
+      "auc": 0.8452609847511541,
+      "brier_skill_vs_climatology": 0.41240631663743144
+     },
+     "gradient_boosting": {
+      "brier": 0.18916553296610059,
+      "log_loss": 0.5837590259345768,
+      "n": 862,
+      "positives": 161,
+      "auc": 0.661313474096455,
+      "brier_skill_vs_climatology": 0.057652103049464665
+     },
+     "climatology": {
+      "brier": 0.20073853146830978,
+      "log_loss": 0.5794825876127319,
+      "n": 862,
+      "positives": 161,
+      "auc": 0.6015939961545618
+     },
+     "reliability": [
+      {
+       "from": 0,
+       "to": 0.05,
+       "n": 48,
+       "mean_forecast": 0.03761829614087518,
+       "observed": 0.0
+      },
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 534,
+       "mean_forecast": 0.10389041079034073,
+       "observed": 0.06928838951310862
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 211,
+       "mean_forecast": 0.29009786536157656,
+       "observed": 0.38388625592417064
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 49,
+       "mean_forecast": 0.47387331382035974,
+       "observed": 0.6326530612244898
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 17,
+       "mean_forecast": 0.6787780801466764,
+       "observed": 0.5882352941176471
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 3,
+       "mean_forecast": 0.814581725036518,
+       "observed": 0.6666666666666666
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.21758873133613077,
+        "log_loss": 0.6282186231235545,
+        "n": 148,
+        "positives": 58,
+        "auc": 0.6772030651340996
+       },
+       "climatology": {
+        "brier": 0.2528985247961167,
+        "log_loss": 0.7038068045654754,
+        "n": 148,
+        "positives": 58,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.13962040106185747
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.07318899036259346,
+        "log_loss": 0.28270127785129523,
+        "n": 130,
+        "positives": 9,
+        "auc": 0.7465564738292011
+       },
+       "climatology": {
+        "brier": 0.14355166341953293,
+        "log_loss": 0.4742600023681352,
+        "n": 130,
+        "positives": 9,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4901557486749769
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.29822894010276635,
+        "log_loss": 0.8311322721899521,
+        "n": 142,
+        "positives": 67,
+        "auc": 0.5787064676616915
+       },
+       "climatology": {
+        "brier": 0.3494577067120941,
+        "log_loss": 0.9681036731219238,
+        "n": 142,
+        "positives": 67,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.14659504033068393
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.1064004060728432,
+        "log_loss": 0.34434944552626257,
+        "n": 150,
+        "positives": 27,
+        "auc": 0.8816621499548329
+       },
+       "climatology": {
+        "brier": 0.4197857959183673,
+        "log_loss": 1.0557180652865201,
+        "n": 150,
+        "positives": 27,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.7465364309431419
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LWK",
+       "SIN",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.17548468664983125,
+       "log_loss": 0.5252644242506439,
+       "n": 570,
+       "positives": 161,
+       "auc": 0.7452504973499977
+      },
+      "climatology": {
+       "brier": 0.29593256430743337,
+       "log_loss": 0.8099046294032265,
+       "n": 570,
+       "positives": 161,
+       "auc": 0.3171574359519507
+      },
+      "brier_skill_vs_climatology": 0.40701123223625124
+     },
+     "usable": true
+    },
+    "14": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.1725801801461786,
+      "log_loss": 0.5146406536915721,
+      "n": 775,
+      "positives": 238,
+      "auc": 0.7776864935918503,
+      "brier_skill_vs_climatology": 0.3386758810900412
+     },
+     "gradient_boosting": {
+      "brier": 0.23725503749587373,
+      "log_loss": 0.6781934659918648,
+      "n": 775,
+      "positives": 238,
+      "auc": 0.601294148944494,
+      "brier_skill_vs_climatology": 0.09084300122987099
+     },
+     "climatology": {
+      "brier": 0.26096156969238843,
+      "log_loss": 0.7307382948834108,
+      "n": 775,
+      "positives": 238,
+      "auc": 0.613539270456786
+     },
+     "reliability": [
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 253,
+       "mean_forecast": 0.15810411817333977,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 235,
+       "mean_forecast": 0.29802384927083136,
+       "observed": 0.43829787234042555
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 250,
+       "mean_forecast": 0.48898801924291607,
+       "observed": 0.416
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 29,
+       "mean_forecast": 0.7183106577429376,
+       "observed": 0.8620689655172413
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 8,
+       "mean_forecast": 0.8323500563877119,
+       "observed": 0.75
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.26017902625900674,
+        "log_loss": 0.7141155018195338,
+        "n": 134,
+        "positives": 78,
+        "auc": 0.49954212454212454
+       },
+       "climatology": {
+        "brier": 0.2611857973351288,
+        "log_loss": 0.7156089874645969,
+        "n": 134,
+        "positives": 78,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.0038546164699387875
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.1397216462906073,
+        "log_loss": 0.4565726998720612,
+        "n": 112,
+        "positives": 16,
+        "auc": 0.705078125
+       },
+       "climatology": {
+        "brier": 0.26406906585607676,
+        "log_loss": 0.7212993091251542,
+        "n": 112,
+        "positives": 16,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.4708897619732614
+      },
+      "SIN": {
+       "logistic": {
+        "brier": 0.35057198315797033,
+        "log_loss": 0.9134686568263304,
+        "n": 132,
+        "positives": 106,
+        "auc": 0.6015965166908562
+       },
+       "climatology": {
+        "brier": 0.41442884744975195,
+        "log_loss": 1.0447631658244232,
+        "n": 132,
+        "positives": 106,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.1540840235537031
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.22087831848557843,
+        "log_loss": 0.6313438741101962,
+        "n": 136,
+        "positives": 38,
+        "auc": 0.8850698174006444
+       },
+       "climatology": {
+        "brier": 0.5167377044470233,
+        "log_loss": 1.3734964687572717,
+        "n": 136,
+        "positives": 38,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.5725523479616278
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LWK",
+       "SIN",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.2467466283932795,
+       "log_loss": 0.6872923136372581,
+       "n": 514,
+       "positives": 238,
+       "auc": 0.5674552429667519
+      },
+      "climatology": {
+       "brier": 0.36878515153103175,
+       "log_loss": 0.9754501645565875,
+       "n": 514,
+       "positives": 238,
+       "auc": 0.24808184143222506
+      },
+      "brier_skill_vs_climatology": 0.33092038177541216
+     },
+     "usable": true
+    },
+    "30": {
+     "C": 0.003,
+     "logistic": {
+      "brier": 0.1819713638067748,
+      "log_loss": 0.5510067588302455,
+      "n": 646,
+      "positives": 292,
+      "auc": 0.8431622939400976,
+      "brier_skill_vs_climatology": 0.27229978134223787
+     },
+     "gradient_boosting": {
+      "brier": 0.22447855253644142,
+      "log_loss": 0.6306495851002748,
+      "n": 646,
+      "positives": 292,
+      "auc": 0.704923187059825,
+      "brier_skill_vs_climatology": 0.1023142963405943
+     },
+     "climatology": {
+      "brier": 0.25006363766444883,
+      "log_loss": 0.7700608564162472,
+      "n": 646,
+      "positives": 292,
+      "auc": 0.715042372881356
+     },
+     "reliability": [
+      {
+       "from": 0.05,
+       "to": 0.2,
+       "n": 15,
+       "mean_forecast": 0.18834167403092103,
+       "observed": 0.0
+      },
+      {
+       "from": 0.2,
+       "to": 0.4,
+       "n": 123,
+       "mean_forecast": 0.3000245275955709,
+       "observed": 0.0
+      },
+      {
+       "from": 0.4,
+       "to": 0.6,
+       "n": 228,
+       "mean_forecast": 0.4653058548086376,
+       "observed": 0.3991228070175439
+      },
+      {
+       "from": 0.6,
+       "to": 0.8,
+       "n": 230,
+       "mean_forecast": 0.7143773390926615,
+       "observed": 0.7304347826086957
+      },
+      {
+       "from": 0.8,
+       "to": 1.0,
+       "n": 50,
+       "mean_forecast": 0.8450838504544222,
+       "observed": 0.66
+      }
+     ],
+     "per_volcano": {
+      "KER": {
+       "logistic": {
+        "brier": 0.1234908849113416,
+        "log_loss": 0.42546459334490705,
+        "n": 106,
+        "positives": 97,
+        "auc": 0.29782359679266895
+       },
+       "climatology": {
+        "brier": 0.10598145703743969,
+        "log_loss": 0.38369226425858566,
+        "n": 106,
+        "positives": 97,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": -0.1652121829926947
+      },
+      "LWK": {
+       "logistic": {
+        "brier": 0.1999894436626687,
+        "log_loss": 0.5913850239036923,
+        "n": 81,
+        "positives": 21,
+        "auc": 0.8547619047619047
+       },
+       "climatology": {
+        "brier": 0.3831401139491018,
+        "log_loss": 0.9768136951884574,
+        "n": 81,
+        "positives": 21,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.47802530619585226
+      },
+      "SMR": {
+       "logistic": {
+        "brier": 0.34370244445956544,
+        "log_loss": 0.9031718886517021,
+        "n": 118,
+        "positives": 46,
+        "auc": 0.7397342995169082
+       },
+       "climatology": {
+        "brier": 0.5355589579758595,
+        "log_loss": 1.6980330983455207,
+        "n": 118,
+        "positives": 46,
+        "auc": 0.5
+       },
+       "brier_skill_vs_climatology": 0.35823602734872384
+      }
+     },
+     "nontrivial": {
+      "volcanoes": [
+       "KER",
+       "LWK",
+       "SMR"
+      ],
+      "logistic": {
+       "brier": 0.22900349896231834,
+       "log_loss": 0.6543466121038034,
+       "n": 305,
+       "positives": 164,
+       "auc": 0.6844836533471718
+      },
+      "climatology": {
+       "brier": 0.34578472366228624,
+       "log_loss": 1.049708835824415,
+       "n": 305,
+       "positives": 164,
+       "auc": 0.5066813700051894
+      },
+      "brier_skill_vs_climatology": 0.3377281201526512
+     },
+     "usable": true
+    }
+   }
+  }
+ },
+ "seismic7": {
+  "n": 9954,
+  "volcanoes": 66,
+  "volcanoes_won": 51,
+  "model": {
+   "mae": 4.544419528566804,
+   "poisson_deviance": 3.4256757244469536
+  },
+  "mean7": {
+   "mae": 4.769862797439651,
+   "poisson_deviance": 4.1565930738842995
+  },
+  "test_start": "2026-07-01",
+  "usable": true,
+  "numpy_parity_max_rel_diff": 0.0
+ },
+ "trained_at": "2026-12-13T14:02:28.428224+00:00",
+ "data_until": "2026-12-12",
+ "test_start": "2026-07-01",
+ "n_volcanoes": 69
+}

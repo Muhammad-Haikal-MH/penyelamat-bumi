@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
-from pathlib import Path
+
+import psycopg
 
 from magma_auth import MagmaAuth
 from magma_state import MagmaState
-from magma_transport import EndpointSpec, MagmaTransport
+from magma_transport import EndpointSpec, MagmaTransport, MagmaUnavailable
 
 
 MAGMA_BASE_URL = "https://vsi.esdm.go.id/data"
@@ -54,17 +55,18 @@ ENDPOINTS = {
 def get_transport() -> MagmaTransport:
     app_id = os.getenv("MAGMA_APP_ID", "").strip()
     secret_key = os.getenv("MAGMA_SECRET_KEY", "").strip()
-    if not app_id or not secret_key:
-        raise ValueError("MAGMA credentials are not configured")
     minute = int(os.getenv("MAGMA_RATE_LIMIT_PER_MINUTE") or "50")
     day = int(os.getenv("MAGMA_RATE_LIMIT_PER_DAY") or "4000")
     if not (1 <= minute <= 60 and 1 <= day <= 5000):
         raise ValueError("MAGMA quotas must not exceed the official 60/minute and 5000/day")
     timeout = float(os.getenv("MAGMA_REQUEST_TIMEOUT_SECONDS") or "25")
-    state_dir = Path(os.getenv("MAGMA_STATE_DIR") or ".state")
-    if not state_dir.is_absolute():
-        state_dir = Path(__file__).resolve().parent / state_dir
-    state = MagmaState(state_dir, app_id, secret_key)
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise MagmaUnavailable("DATABASE_URL is not configured")
+    try:
+        state = MagmaState(database_url, app_id, secret_key, archive_only=os.getenv("MAGMA_ARCHIVE_ONLY") == "1")
+    except psycopg.Error as exc:
+        raise MagmaUnavailable("PostgreSQL is not reachable") from exc
     auth = MagmaAuth(state, app_id, secret_key, MAGMA_BASE_URL, timeout)
     return MagmaTransport(MAGMA_BASE_URL, ENDPOINTS, state, auth.get_token,
                           minute, day, timeout)
