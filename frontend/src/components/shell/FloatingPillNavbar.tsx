@@ -347,7 +347,7 @@ export default function FloatingPillNavbar() {
                 ) : (
                   <Crosshair className="w-3.5 h-3.5" />
                 )}
-                <span className="hidden sm:inline">GPS</span>
+                <span className="hidden sm:inline">Cek lokasi</span>
               </button>
             </form>
           )}

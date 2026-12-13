@@ -68,12 +68,12 @@ function EruptionRow({ eruption }: { eruption: MagmaVen }) {
       <div className="flex items-start justify-between gap-2">
         <div><p className="font-bold text-slate-900">{formatDate(eruption.iso_datetime ?? eruption.local_datetime)}</p>
           <p className="text-slate-600">{eruption.nama_gunung_api} · {eruption.tingkat_aktivitas ?? "Status tidak dicantumkan"}</p></div>
-        <button type="button" onClick={() => setShowObservation(!showObservation)} className="shrink-0 rounded-lg bg-slate-900 px-2 py-1.5 font-bold text-white">
-          {showObservation ? "Tutup" : "Arah abu"}
+        <button type="button" onClick={() => setShowObservation(!showObservation)} className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-700">
+          {showObservation ? "Tutup laporan" : "Baca laporan"}
         </button>
       </div>
       {Number.isFinite(eruption.latitude) && Number.isFinite(eruption.longitude) && (
-        <button type="button" onClick={() => startImpactEvent({ kind: "eruption", id: eruption.id, latitude: eruption.latitude!, longitude: eruption.longitude!, time: eruption.iso_datetime ?? null, source: "MAGMA Indonesia, PVMBG", volcano: eruption.nama_gunung_api, elevationM: eruption.elevation ?? null, plumeHeightM: Number.isFinite(plumeHeightM) ? plumeHeightM : null, observedBearing: direction ? bearings[direction] : null, observedText: observation || null, recommendation: eruption.rekomendasi ? stripHtmlToText(eruption.rekomendasi) : null })} className="rounded-lg bg-orange-700 px-2 py-1.5 font-bold text-white">Demo erupsi di peta</button>
+        <button type="button" onClick={() => startImpactEvent({ kind: "eruption", id: eruption.id, latitude: eruption.latitude!, longitude: eruption.longitude!, time: eruption.iso_datetime ?? null, source: "MAGMA Indonesia, PVMBG", volcano: eruption.nama_gunung_api, elevationM: eruption.elevation ?? null, plumeHeightM: Number.isFinite(plumeHeightM) ? plumeHeightM : null, observedBearing: direction ? bearings[direction] : null, observedText: observation || null, recommendation: eruption.rekomendasi ? stripHtmlToText(eruption.rekomendasi) : null })} className="w-full rounded-xl bg-orange-700 px-3 py-2.5 text-center font-extrabold text-white hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">Lihat pergerakan abu di peta →</button>
       )}
       <p className="text-slate-600">Durasi erupsi: tidak tersedia sebagai field terverifikasi.</p>
       {showObservation && <div className="space-y-1 rounded-lg bg-white p-2 text-slate-700">
@@ -96,7 +96,7 @@ function QuakeRow({ quake }: { quake: BmkgFeltEarthquake }) {
         {quake.shakemap_url ? <button type="button" onClick={() => setShowMap(!showMap)} className="shrink-0 rounded-lg bg-blue-700 px-2 py-1.5 font-bold text-white">{showMap ? "Tutup" : "ShakeMap"}</button>
           : <span className="shrink-0 rounded-lg bg-slate-200 px-2 py-1.5 text-slate-600">Peta belum ada</span>}
       </div>
-      <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: quake.id, latitude: quake.latitude, longitude: quake.longitude, time: quake.datetime, source: "BMKG", magnitude: quake.magnitude, feltMmi: quake.felt_mmi })} className="rounded-lg bg-blue-700 px-2 py-1.5 font-bold text-white">Demo guncangan di peta</button>
+      <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: quake.id, latitude: quake.latitude, longitude: quake.longitude, time: quake.datetime, source: "BMKG", magnitude: quake.magnitude, feltMmi: quake.felt_mmi })} className="w-full rounded-xl bg-blue-700 px-3 py-2.5 text-center font-extrabold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat guncangan di peta →</button>
       {quake.felt_mmi && <p className="text-slate-600">Laporan dirasakan: {quake.felt_mmi}</p>}
       {showMap && quake.shakemap_url && <figure className="space-y-1">
         <img src={quake.shakemap_url} alt={`Peta guncangan resmi BMKG untuk gempa ${quake.region ?? "ini"}`} loading="lazy" className="w-full rounded border border-slate-200" />
@@ -181,7 +181,7 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
   const reportLastPage = reportPagination?.last_page ?? reportPagination?.meta?.last_page ?? 1;
   const eruptionLastPage = eruptionPagination?.last_page ?? eruptionPagination?.meta?.last_page ?? 1;
 
-  return <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+  return <section id="riwayat-kejadian" className="rounded-xl bg-white p-3.5 space-y-3 shadow-sm">
     <h2 className="text-sm font-extrabold text-slate-900">Riwayat {kind === "volcano" ? "gunung terpilih" : "gempa sekitar titik"}</h2>
     {kind === "volcano" ? <>
       <div className="flex items-center gap-2 text-xs">
@@ -228,7 +228,7 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
         {usgs.data?.data.events.slice(0, usgsVisible).map((event) => <article key={event.id} className="rounded-lg bg-slate-50 p-3 text-xs space-y-1">
           <p className="font-bold">{formatDate(event.time)} · M{event.magnitude?.toFixed(1) ?? "—"}</p>
           <p>{event.place ?? "Lokasi tidak tersedia"}</p>
-          <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: event.id, latitude: event.latitude, longitude: event.longitude, time: event.time, source: "USGS Earthquake Catalog", magnitude: event.magnitude })} className="rounded-lg bg-blue-700 px-2 py-1.5 font-bold text-white">Demo guncangan di peta</button>
+          <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: event.id, latitude: event.latitude, longitude: event.longitude, time: event.time, source: "USGS Earthquake Catalog", magnitude: event.magnitude })} className="w-full rounded-xl bg-blue-700 px-3 py-2.5 text-center font-extrabold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat guncangan di peta →</button>
         </article>)}
         {usgs.data && usgs.data.data.events.length > usgsVisible && <button type="button" onClick={() => setUsgsVisible(usgsVisible + 20)} className="text-xs font-bold text-blue-800 underline">Lihat 20 gempa regional lagi</button>}
         {usgs.data && <div className="flex items-center gap-2 text-xs">
@@ -255,7 +255,7 @@ export default function EventHistory({ kind, code, latitude, longitude }: {
           <p className="font-bold">{formatDate(event.time)}</p>
           <p>M{typeof event.magnitude === "number" ? event.magnitude.toFixed(1) : "—"} · kedalaman {event.depth_km} km · {event.place ?? "Lokasi tidak tersedia"}</p>
           <p className="text-slate-600">USGS ID: {event.id}{event.has_shakemap ? " · Produk ShakeMap terdaftar" : ""}</p>
-          <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: event.id, latitude: event.latitude, longitude: event.longitude, time: event.time, source: "USGS Earthquake Catalog", magnitude: event.magnitude })} className="rounded-lg bg-blue-700 px-2 py-1.5 font-bold text-white">Demo guncangan di peta</button>
+          <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: event.id, latitude: event.latitude, longitude: event.longitude, time: event.time, source: "USGS Earthquake Catalog", magnitude: event.magnitude })} className="w-full rounded-xl bg-blue-700 px-3 py-2.5 text-center font-extrabold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat guncangan di peta →</button>
         </article>)}
         {usgs.data.data.events.length > usgsVisible && <button type="button" onClick={() => setUsgsVisible(usgsVisible + 20)} className="text-xs font-bold text-blue-800 underline">Lihat 20 kejadian lagi</button>}
         <div className="flex items-center gap-2 text-xs">

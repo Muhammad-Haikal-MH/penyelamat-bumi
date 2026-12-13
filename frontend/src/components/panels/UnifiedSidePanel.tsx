@@ -472,6 +472,8 @@ export default function UnifiedSidePanel() {
         {/* 1. VIRTUAL PRESENTER ALWAYS AT THE TOP ABOVE ALL TEXT EXPLANATIONS */}
         <VirtualPresenter3D sentences={contextMeta.sentences} contextLabel={contextMeta.title} />
 
+        {(panelContext === "volcano-detail" || panelContext === "earthquake") && <button type="button" onClick={() => document.getElementById("riwayat-kejadian")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="w-full rounded-xl bg-[#141920] px-4 py-3 text-left text-sm font-extrabold text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Jelajahi riwayat & lihat demo di peta ↓</button>}
+
         {impactEvent && <section className="rounded-xl border border-orange-200 bg-white p-3 text-xs space-y-1">
           <h2 className="font-extrabold">Kejadian terpilih · {impactEvent.source}</h2>
           <p>{impactEvent.time ? formatWibDateTime(impactEvent.time) : "Waktu tidak tersedia"} · {impactEvent.kind === "eruption" ? impactEvent.volcano : `Gempa M${impactEvent.magnitude?.toFixed(1) ?? "—"}`}</p>

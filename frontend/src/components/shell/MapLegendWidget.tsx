@@ -55,7 +55,9 @@ export default function MapLegendWidget() {
 
           {/* Data note */}
           <div className="space-y-1.5 text-xs">
-            <p className="text-slate-600">Titik gempa terbaru BMKG dan kajian MAGMA dibedakan sumbernya. ShakeMap resmi berupa gambar tampil di panel gempa jika tersedia; kontur MMI belum tersedia sebagai data geospasial terverifikasi.</p>
+            <p className="text-slate-700">Pilih marker gunung atau gempa untuk membuka laporan. Tekan tombol di riwayat untuk melihat kejadian pada peta.</p>
+            <p className="text-slate-700"><strong>Guncangan:</strong> kontur berwarna berasal dari produk USGS ShakeMap jika tersedia. Marker MMI berlabel wilayah berasal dari laporan BMKG. Keduanya bukan batas dampak pasti.</p>
+            <p className="text-slate-700"><strong>Abu:</strong> garis oranye menunjukkan lintasan angin hasil model Open-Meteo. Panah menunjukkan arah abu yang diamati MAGMA jika tercatat.</p>
             <div className="flex items-center gap-2">
               <span className="w-4 h-1.5 rounded-full bg-[#16a34a] shrink-0" />
               <span>
