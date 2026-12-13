@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import unittest
 from unittest.mock import patch
 
@@ -15,7 +16,10 @@ class FakeTransport:
         self.calls.append((key, params))
         if key == "volcanoes":
             return MagmaResult([{"ga_status": 3}], 1_700_000_000, True)
-        if key in {"press_releases", "visuals", "helicorders", "statistics"}:
+        if key in {
+            "press_releases", "visuals", "helicorders", "statistics",
+            "report_filter", "eruption_filter", "earthquake_filter",
+        }:
             return MagmaResult({"ok": key, "params": params}, 1_700_000_000, False)
         raise MagmaUnavailable("mock failure")
 
@@ -41,10 +45,13 @@ class MainApiTests(unittest.TestCase):
             self.assertEqual(client.get("/api/magma/press-releases/bad_slug!").status_code, 422)
             self.assertEqual(client.get("/api/magma/volcanoes/invalid!/reports").status_code, 422)
             self.assertEqual(client.get("/api/magma/my-location?lat=999&lng=110").status_code, 422)
+            self.assertEqual(client.get("/api/magma/reports/filter?start_date=12-12-2026").status_code, 422)
             self.assertEqual(len(transport.calls), 0)
 
     def test_new_magma_endpoints_return_standard_envelope(self):
         transport = FakeTransport()
+        yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+        start_date = (datetime.now(timezone.utc).date() - timedelta(days=10)).isoformat()
         with patch("main.get_transport", return_value=transport):
             client = TestClient(app)
             for path in [
@@ -54,6 +61,9 @@ class MainApiTests(unittest.TestCase):
                 "/api/magma/helicorders",
                 "/api/magma/statistics?period=7",
                 "/api/magma/volcanoes/KRA/reports",
+                f"/api/magma/reports/filter?code=KRA&start_date={start_date}&end_date={yesterday}&page=1",
+                f"/api/magma/eruptions/filter?code=KRA&start_date={start_date}&end_date={yesterday}&page=1",
+                f"/api/magma/earthquakes/filter?start_date={start_date}&end_date={yesterday}&search=sunda&page=1",
             ]:
                 resp = client.get(path)
                 self.assertEqual(resp.status_code, 200, path)

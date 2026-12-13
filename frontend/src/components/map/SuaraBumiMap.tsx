@@ -5,6 +5,7 @@ import maplibregl from "maplibre-gl";
 import { Compass, Layers, Minus, Navigation2, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  createTectonicQuakeMarkerNode,
   createUserLocationMarkerNode,
   createVolcanoMarkerNode,
 } from "@/components/icons/VolcanoAnimatedIcon";
@@ -448,12 +449,12 @@ export default function SuaraBumiMap() {
     if (hasOfficialEarthquakes && layers.shakeMap) {
       for (const quake of officialEarthquakes.data.data) {
         if (!Number.isFinite(quake.longitude) || !Number.isFinite(quake.latitude) || !Number.isFinite(quake.magnitude)) continue;
-        const element = document.createElement("button");
-        element.type = "button";
-        element.dataset.markerKind = "official-quake";
-        element.className = "rounded-full bg-[#141920] text-white border-2 border-red-500 px-2.5 py-1 text-xs font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform";
-        element.textContent = `M${quake.magnitude!.toFixed(1)}`;
-        element.setAttribute("aria-label", `Kajian gempa MAGMA: ${quake.judul}`);
+        const element = createTectonicQuakeMarkerNode({
+          title: quake.judul,
+          magnitude: quake.magnitude!,
+          source: "magma",
+          reducedMotion: latestStateRef.current.reducedMotion,
+        });
         element.addEventListener("click", (event) => {
           event.stopPropagation();
           popupRef.current?.remove();
@@ -466,18 +467,18 @@ export default function SuaraBumiMap() {
             duration: latestStateRef.current.reducedMotion ? 0 : 750,
           });
         });
-        officialMarkersRef.current.push(new maplibregl.Marker({ element }).setLngLat([quake.longitude!, quake.latitude!]).addTo(map));
+        officialMarkersRef.current.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([quake.longitude!, quake.latitude!]).addTo(map));
       }
     }
 
     const bmkgQuake = !bmkgLatest?.stale ? bmkgLatest?.data[0] : undefined;
     if (layers.shakeMap && bmkgQuake && Number.isFinite(bmkgQuake.longitude) && Number.isFinite(bmkgQuake.latitude)) {
-      const element = document.createElement("button");
-      element.type = "button";
-      element.dataset.markerKind = "bmkg-quake";
-      element.className = "rounded-full bg-blue-700 text-white border-2 border-white px-2.5 py-1 text-xs font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform";
-      element.textContent = `BMKG M${bmkgQuake.magnitude.toFixed(1)}`;
-      element.setAttribute("aria-label", `Gempa terbaru BMKG: ${bmkgQuake.region ?? "lokasi tidak tersedia"}`);
+      const element = createTectonicQuakeMarkerNode({
+        title: bmkgQuake.region ?? "Gempa Tektonik BMKG",
+        magnitude: bmkgQuake.magnitude,
+        source: "bmkg",
+        reducedMotion: latestStateRef.current.reducedMotion,
+      });
       element.addEventListener("click", (event) => {
         event.stopPropagation();
         popupRef.current?.remove();
@@ -489,7 +490,7 @@ export default function SuaraBumiMap() {
           duration: latestStateRef.current.reducedMotion ? 0 : 750,
         });
       });
-      bmkgMarkerRef.current = new maplibregl.Marker({ element })
+      bmkgMarkerRef.current = new maplibregl.Marker({ element, anchor: "center" })
         .setLngLat([bmkgQuake.longitude, bmkgQuake.latitude])
         .addTo(map);
     }

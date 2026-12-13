@@ -116,7 +116,16 @@ class MagmaState:
         if not token:
             raise ValueError("Empty MAGMA token")
         if expires_at is not None:
-            date.fromisoformat(expires_at)
+            try:
+                expiry_day = date.fromisoformat(expires_at)
+            except ValueError:
+                # MAGMA may serialize expired_at as "YYYY-MM-DD 00:00:00".
+                # The subscription remains valid through that calendar day;
+                # get_token() applies the documented next-day UTC cutoff.
+                expiry_day = datetime.fromisoformat(
+                    expires_at.replace("Z", "+00:00")
+                ).date()
+            expires_at = expiry_day.isoformat()
         encrypted = self.cipher.encrypt(token.encode("utf-8"))
         with self._connect() as db:
             db.execute("UPDATE auth SET token=?, expires_at=? WHERE id=1", (encrypted, expires_at))

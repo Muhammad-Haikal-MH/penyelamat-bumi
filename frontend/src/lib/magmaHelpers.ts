@@ -83,6 +83,110 @@ export function formatWibDateTime(value?: string | null): string {
   }).format(new Date(value));
 }
 
+export type WibPeriodKey = "00:00-06:00" | "06:00-12:00" | "12:00-18:00" | "18:00-24:00" | "unknown";
+
+export const WIB_PERIOD_OPTIONS: { key: Exclude<WibPeriodKey, "unknown">; label: string }[] = [
+  { key: "00:00-06:00", label: "00:00–06:00 WIB" },
+  { key: "06:00-12:00", label: "06:00–12:00 WIB" },
+  { key: "12:00-18:00", label: "12:00–18:00 WIB" },
+  { key: "18:00-24:00", label: "18:00–24:00 WIB" },
+];
+
+export function extractReportDateAndWibPeriod(value?: string | null): {
+  dateKey: string;
+  dateLabel: string;
+  periodKey: WibPeriodKey;
+  periodLabel: string;
+  timeLabel: string;
+} {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return {
+      dateKey: "unknown",
+      dateLabel: "Tanggal tidak tersedia",
+      periodKey: "unknown",
+      periodLabel: "Waktu tidak tersedia",
+      timeLabel: "Waktu tidak tersedia",
+    };
+  }
+
+  // Handle date-only strings like "2026-12-11" cleanly in WIB without UTC shift
+  const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
+  if (dateOnlyMatch) {
+    const [y, m, d] = dateOnlyMatch[1].split("-").map(Number);
+    const utcNoon = new Date(Date.UTC(y, m - 1, d, 5, 0, 0));
+    return {
+      dateKey: dateOnlyMatch[1],
+      dateLabel: new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(utcNoon),
+      periodKey: "00:00-06:00",
+      periodLabel: "00:00–06:00 WIB",
+      timeLabel: `${dateOnlyMatch[1]} (WIB)`,
+    };
+  }
+
+  // Normalize "YYYY-MM-DD HH:MM:SS" (MAGMA WIB) to ISO+07:00 if no timezone specified
+  const spaceWibMatch = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)$/.exec(trimmed);
+  const parsedDate = spaceWibMatch
+    ? new Date(`${spaceWibMatch[1]}T${spaceWibMatch[2]}+07:00`)
+    : new Date(trimmed);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return {
+      dateKey: "unknown",
+      dateLabel: "Tanggal tidak tersedia",
+      periodKey: "unknown",
+      periodLabel: "Waktu tidak tersedia",
+      timeLabel: trimmed,
+    };
+  }
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(parsedDate);
+
+  const getPart = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const dateKey = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+  const hour = Number(getPart("hour")) % 24;
+
+  let periodKey: Exclude<WibPeriodKey, "unknown"> = "00:00-06:00";
+  let periodLabel = "00:00–06:00 WIB";
+  if (hour >= 6 && hour < 12) {
+    periodKey = "06:00-12:00";
+    periodLabel = "06:00–12:00 WIB";
+  } else if (hour >= 12 && hour < 18) {
+    periodKey = "12:00-18:00";
+    periodLabel = "12:00–18:00 WIB";
+  } else if (hour >= 18) {
+    periodKey = "18:00-24:00";
+    periodLabel = "18:00–24:00 WIB";
+  }
+
+  const dateLabel = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(parsedDate);
+
+  const timeLabel = `${getPart("hour")}:${getPart("minute")}:${getPart("second")} WIB`;
+
+  return { dateKey, dateLabel, periodKey, periodLabel, timeLabel };
+}
+
 export function getLevelLabel(level: number): string {
   return LEVEL_NAMES[level] ?? "Tidak diketahui";
 }

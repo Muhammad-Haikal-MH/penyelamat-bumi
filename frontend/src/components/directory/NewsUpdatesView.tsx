@@ -3,574 +3,1146 @@
 import { useMemo, useState } from "react";
 import {
   Activity,
-  BellRing,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
   Clock,
   FileText,
+  Filter,
   Flame,
   MapPin,
-  Newspaper,
-  Play,
-  Radio,
-  ShieldCheck,
+  RotateCcw,
+  Search,
   Volume2,
   Wind,
 } from "lucide-react";
-import OfficialMagmaData from "@/components/directory/OfficialMagmaData";
 import {
-  useDisasterFeedQuery,
   useMagmaAviationQuery,
   useMagmaCapFeedQuery,
+  useMagmaEarthquakesFilterQuery,
   useMagmaEarthquakesQuery,
+  useMagmaEruptionsFilterQuery,
   useMagmaEruptionsQuery,
   useMagmaLatestEruptionQuery,
   useMagmaPressReleaseDetailQuery,
   useMagmaPressReleasesQuery,
+  useMagmaReportsFilterQuery,
+  useMagmaReportsQuery,
   useMagmaStatisticsQuery,
+  useMagmaVolcanoesQuery,
 } from "@/hooks/useDisasterQueries";
 import {
+  WIB_PERIOD_OPTIONS,
+  type WibPeriodKey,
   buildOfficialQuakeBroadcast,
+  buildOfficialVolcanoBroadcast,
+  extractReportDateAndWibPeriod,
   formatWibDateTime,
+  getLevelLabel,
   stripHtmlToText,
 } from "@/lib/magmaHelpers";
+import type {
+  MagmaEarthquake,
+  MagmaPage,
+  MagmaVarReport,
+  MagmaVen,
+  MagmaVolcano,
+} from "@/services/magma";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
-type NewsFilter = "all" | "alerts" | "eruptions" | "earthquakes" | "press" | "demo";
+type NewsTab = "volcano" | "earthquake" | "press";
+type VolcanoReportKind = "all" | "var" | "ven" | "vona";
+type TsunamiFilter = "all" | "yes" | "no";
+
+interface AppliedFilterState {
+  volcanoCode: string;
+  volcanoKind: VolcanoReportKind;
+  startDate: string;
+  endDate: string;
+  wibPeriod: "all" | Exclude<WibPeriodKey, "unknown">;
+  quakeSearch: string;
+  tsunami: TsunamiFilter;
+  pressSearch: string;
+}
+
+const DEFAULT_FILTER: AppliedFilterState = {
+  volcanoCode: "",
+  volcanoKind: "all",
+  startDate: "",
+  endDate: "",
+  wibPeriod: "all",
+  quakeSearch: "",
+  tsunami: "all",
+  pressSearch: "",
+};
+
+interface TimelineItem {
+  id: string;
+  sortMs: number;
+  dateKey: string;
+  dateLabel: string;
+  periodKey: WibPeriodKey;
+  periodLabel: string;
+  reporter: string;
+  timestampLabel: string;
+  title: string;
+  badgeText: string;
+  badgeClass: string;
+  summary: string;
+  detailLines: string[];
+  broadcastHeading: string;
+  broadcastSub: string;
+  broadcastSentences: string[];
+  mapAction?: {
+    label: string;
+    onClick: () => void;
+  };
+  pressRoute?: string;
+}
 
 interface NewsUpdatesViewProps {
   onSelectPresenterScript: (heading: string, sub: string, sentences: string[]) => void;
 }
 
+function unwrapPageItems<T>(payload: MagmaPage<T> | T[] | undefined): T[] {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
+function levelBadgeClass(level: number): string {
+  switch (level) {
+    case 4:
+      return "bg-red-600 text-white";
+    case 3:
+      return "bg-orange-600 text-white";
+    case 2:
+      return "bg-amber-500 text-slate-950";
+    default:
+      return "bg-emerald-600 text-white";
+  }
+}
+
+function getTodayUtcDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export default function NewsUpdatesView({
   onSelectPresenterScript,
 }: NewsUpdatesViewProps) {
-  const [filter, setFilter] = useState<NewsFilter>("all");
+  const [activeTab, setActiveTab] = useState<NewsTab>("volcano");
+  const [draft, setDraft] = useState<AppliedFilterState>(DEFAULT_FILTER);
+  const [applied, setApplied] = useState<AppliedFilterState>(DEFAULT_FILTER);
+  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [expandedPressRoute, setExpandedPressRoute] = useState<string | null>(null);
 
+  const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
   const selectOfficialQuake = useSuaraBumiStore((s) => s.selectOfficialQuake);
-  const startEarthquakeSimulation = useSuaraBumiStore((s) => s.startEarthquakeSimulation);
 
-  const { data: stats } = useMagmaStatisticsQuery(true, 7);
-  const { data: capFeed } = useMagmaCapFeedQuery();
-  const latestVenId =
-    capFeed?.data.entries
-      .find((entry) => entry.id?.startsWith("urn:magma:ven:"))
-      ?.id?.split(":")
-      .at(-1) ?? null;
-  const { data: capEruption } = useMagmaLatestEruptionQuery(latestVenId);
-  const { data: eruptions } = useMagmaEruptionsQuery(true);
-  const { data: aviation } = useMagmaAviationQuery(true);
-  const { data: earthquakes } = useMagmaEarthquakesQuery(true);
-  const { data: pressReleases } = useMagmaPressReleasesQuery(true);
-  const { data: pressDetail, isFetching: loadingPressDetail } =
+  const todayUtc = useMemo(() => getTodayUtcDate(), []);
+
+  // Backend strict_prior_day=True requires code + startDate + endDate < todayUtc
+  const canUseVolcanoBackendFilter =
+    activeTab === "volcano" &&
+    Boolean(applied.volcanoCode) &&
+    Boolean(applied.startDate) &&
+    Boolean(applied.endDate) &&
+    applied.startDate <= applied.endDate &&
+    applied.endDate < todayUtc;
+
+  const canUseQuakeBackendFilter =
+    activeTab === "earthquake" &&
+    Boolean(applied.startDate) &&
+    Boolean(applied.endDate) &&
+    applied.startDate <= applied.endDate;
+
+  const { data: volcanoesEnv } = useMagmaVolcanoesQuery(true);
+  const { data: statsEnv } = useMagmaStatisticsQuery(true, 7);
+  const { data: capFeedEnv } = useMagmaCapFeedQuery();
+
+  const latestVenId = useMemo(
+    () =>
+      capFeedEnv?.data?.entries
+        ?.find((entry) => entry.id?.startsWith("urn:magma:ven:"))
+        ?.id?.split(":")
+        .at(-1) ?? null,
+    [capFeedEnv]
+  );
+  const { data: capEruptionEnv } = useMagmaLatestEruptionQuery(latestVenId);
+
+  const { data: reportsEnv, isFetching: fetchingReports } = useMagmaReportsQuery(
+    activeTab === "volcano" && !canUseVolcanoBackendFilter
+  );
+  const { data: eruptionsEnv, isFetching: fetchingEruptions } = useMagmaEruptionsQuery(
+    activeTab === "volcano" && !canUseVolcanoBackendFilter
+  );
+  const { data: aviationEnv, isFetching: fetchingAviation } = useMagmaAviationQuery(
+    activeTab === "volcano"
+  );
+
+  const { data: reportsFilterEnv, isFetching: fetchingReportsFilter } =
+    useMagmaReportsFilterQuery(
+      {
+        code: applied.volcanoCode,
+        startDate: applied.startDate,
+        endDate: applied.endDate,
+        page: 1,
+      },
+      canUseVolcanoBackendFilter &&
+        (applied.volcanoKind === "all" || applied.volcanoKind === "var")
+    );
+
+  const { data: eruptionsFilterEnv, isFetching: fetchingEruptionsFilter } =
+    useMagmaEruptionsFilterQuery(
+      {
+        code: applied.volcanoCode,
+        startDate: applied.startDate,
+        endDate: applied.endDate,
+        page: 1,
+      },
+      canUseVolcanoBackendFilter &&
+        (applied.volcanoKind === "all" || applied.volcanoKind === "ven")
+    );
+
+  const { data: earthquakesEnv, isFetching: fetchingQuakes } = useMagmaEarthquakesQuery(
+    activeTab === "earthquake" && !canUseQuakeBackendFilter
+  );
+  const { data: earthquakesFilterEnv, isFetching: fetchingQuakesFilter } =
+    useMagmaEarthquakesFilterQuery(
+      {
+        startDate: applied.startDate,
+        endDate: applied.endDate,
+        search: applied.quakeSearch || undefined,
+        page: 1,
+      },
+      canUseQuakeBackendFilter
+    );
+
+  const { data: pressEnv, isFetching: fetchingPress } = useMagmaPressReleasesQuery(
+    activeTab === "press",
+    applied.volcanoCode || undefined,
+    applied.pressSearch || undefined
+  );
+  const { data: pressDetailEnv, isFetching: fetchingPressDetail } =
     useMagmaPressReleaseDetailQuery(expandedPressRoute);
-  const { data: demoFeed } = useDisasterFeedQuery();
 
-  const eruptionItems = useMemo(() => eruptions?.data?.data ?? [], [eruptions]);
-  const aviationItems = useMemo(() => aviation?.data?.data ?? [], [aviation]);
-  const quakeItems = useMemo(() => earthquakes?.data?.data ?? [], [earthquakes]);
-  const pressItems = useMemo(() => pressReleases?.data?.data ?? [], [pressReleases]);
+  const volcanoes = useMemo(() => volcanoesEnv?.data ?? [], [volcanoesEnv]);
+  const volcanoByCode = useMemo(() => {
+    const map = new Map<string, MagmaVolcano>();
+    for (const v of volcanoes) map.set(v.ga_code, v);
+    return map;
+  }, [volcanoes]);
 
-  const filterTabs: { id: NewsFilter; label: string }[] = [
-    { id: "all", label: "Semua Berita Resmi" },
-    { id: "alerts", label: "Peringatan Aktif" },
-    { id: "eruptions", label: "Letusan & Abu" },
-    { id: "earthquakes", label: "Gempa Bumi" },
-    { id: "press", label: "Klarifikasi Hoaks & Laporan" },
-    { id: "demo", label: "Simulasi Prediksi (Demo)" },
+  const sortedVolcanoOptions = useMemo(
+    () => [...volcanoes].sort((a, b) => a.ga_nama_gapi.localeCompare(b.ga_nama_gapi, "id")),
+    [volcanoes]
+  );
+
+  const applyFilter = () => {
+    setApplied({ ...draft });
+    setExpandedItemId(null);
+  };
+
+  const resetFilter = () => {
+    setDraft(DEFAULT_FILTER);
+    setApplied(DEFAULT_FILTER);
+    setExpandedItemId(null);
+    setExpandedPressRoute(null);
+  };
+
+  // Build normalized timeline items for the active tab
+  const timelineItems = useMemo<TimelineItem[]>(() => {
+    const items: TimelineItem[] = [];
+
+    if (activeTab === "volcano") {
+      // 1. VAR Reports
+      if (applied.volcanoKind === "all" || applied.volcanoKind === "var") {
+        const varList: MagmaVarReport[] = canUseVolcanoBackendFilter
+          ? unwrapPageItems(reportsFilterEnv?.data)
+          : reportsEnv?.data ?? [];
+
+        for (const r of varList) {
+          const code = r.gunung_api?.code ?? "";
+          if (applied.volcanoCode && code !== applied.volcanoCode) continue;
+
+          const rawTime = r.laporan_terakhir?.tanggal ?? null;
+          const timeMeta = extractReportDateAndWibPeriod(rawTime);
+          const volcano = volcanoByCode.get(code);
+          const statusLevel = r.gunung_api?.status ?? volcano?.ga_status ?? 1;
+          const visualDesc = stripHtmlToText(r.laporan_terakhir?.visual?.deskripsi ?? "");
+          const klimatologi = stripHtmlToText(r.laporan_terakhir?.klimatologi?.deskripsi ?? "");
+          const rekomendasi = stripHtmlToText(r.laporan_terakhir?.rekomendasi ?? "");
+          const quakeLines = (r.laporan_terakhir?.gempa?.deskripsi ?? []).map(stripHtmlToText);
+
+          const summary =
+            [visualDesc, klimatologi].filter(Boolean).join(" ") ||
+            quakeLines[0] ||
+            "Laporan aktivitas gunung api resmi dari MAGMA Indonesia.";
+
+          const broadcastSentences = volcano
+            ? buildOfficialVolcanoBroadcast(volcano, r)
+            : [
+                `Laporan aktivitas Gunung ${r.gunung_api?.nama ?? code}, Level ${statusLevel} ${getLevelLabel(statusLevel)}.`,
+                summary,
+                rekomendasi || "Ikuti rekomendasi resmi PVMBG.",
+              ];
+
+          items.push({
+            id: `var-${code}-${rawTime ?? "latest"}`,
+            sortMs: rawTime ? Date.parse(rawTime) || 0 : 0,
+            dateKey: timeMeta.dateKey,
+            dateLabel: timeMeta.dateLabel,
+            periodKey: timeMeta.periodKey,
+            periodLabel: timeMeta.periodLabel,
+            reporter: r.laporan_terakhir?.dibuat_oleh
+              ? `${r.laporan_terakhir.dibuat_oleh} • VAR Gunung ${r.gunung_api?.nama ?? code}`
+              : `Pos Pengamatan Gunung ${r.gunung_api?.nama ?? code} (VAR)`,
+            timestampLabel: `Diperbarui pada ${timeMeta.timeLabel}`,
+            title: `Gunung Api ${r.gunung_api?.nama ?? code}`,
+            badgeText: `Level ${statusLevel} (${getLevelLabel(statusLevel)})`,
+            badgeClass: levelBadgeClass(statusLevel),
+            summary,
+            detailLines: [
+              visualDesc ? `Visual: ${visualDesc}` : "",
+              klimatologi ? `Klimatologi: ${klimatologi}` : "",
+              ...quakeLines.slice(0, 3).map((q) => `Kegempaan: ${q}`),
+              rekomendasi ? `Rekomendasi PVMBG: ${rekomendasi}` : "",
+            ].filter(Boolean),
+            broadcastHeading: `Gunung Api ${r.gunung_api?.nama ?? code}`,
+            broadcastSub: `Level ${statusLevel} (${getLevelLabel(statusLevel)}) • VAR MAGMA`,
+            broadcastSentences,
+            mapAction: volcano
+              ? {
+                  label: "Lihat di Peta",
+                  onClick: () =>
+                    selectOfficialVolcano(
+                      volcano.ga_code,
+                      [volcano.ga_lon_gapi, volcano.ga_lat_gapi],
+                      true
+                    ),
+                }
+              : undefined,
+          });
+        }
+      }
+
+      // 2. VEN Eruptions
+      if (applied.volcanoKind === "all" || applied.volcanoKind === "ven") {
+        const venList: MagmaVen[] = canUseVolcanoBackendFilter
+          ? unwrapPageItems(eruptionsFilterEnv?.data)
+          : eruptionsEnv?.data?.data ?? [];
+
+        for (const e of venList) {
+          const code = e.code_ga ?? "";
+          if (applied.volcanoCode && code !== applied.volcanoCode) continue;
+
+          const rawTime = e.iso_datetime ?? e.local_datetime ?? null;
+          const timeMeta = extractReportDateAndWibPeriod(rawTime);
+          const volcanoName = e.nama_gunung_api ?? code;
+          const matchedVolcano = code ? volcanoByCode.get(code) : undefined;
+          const visualRaw =
+            typeof e.deskripsi === "string"
+              ? e.deskripsi
+              : [e.deskripsi?.visual, e.deskripsi?.instrumental].filter(Boolean).join(" ");
+          const ashDesc = stripHtmlToText(visualRaw);
+          const recText = stripHtmlToText(e.rekomendasi ?? "");
+
+          const summary =
+            ashDesc || "Laporan kejadian letusan (VEN) resmi dari MAGMA Indonesia.";
+
+          items.push({
+            id: `ven-${e.id}`,
+            sortMs: rawTime ? Date.parse(rawTime) || 0 : 0,
+            dateKey: timeMeta.dateKey,
+            dateLabel: timeMeta.dateLabel,
+            periodKey: timeMeta.periodKey,
+            periodLabel: timeMeta.periodLabel,
+            reporter: `${e.pelapor ?? "Pengamat PVMBG"} • Laporan Letusan (VEN)`,
+            timestampLabel: `Terjadi pada ${timeMeta.timeLabel}`,
+            title: `Erupsi Gunung Api ${volcanoName}`,
+            badgeText: e.tingkat_aktivitas ?? "Laporan Erupsi (VEN)",
+            badgeClass: "bg-orange-600 text-white",
+            summary,
+            detailLines: [
+              ashDesc ? `Keterangan Visual & Instrumental: ${ashDesc}` : "",
+              recText ? `Rekomendasi Resmi: ${recText}` : "",
+            ].filter(Boolean),
+            broadcastHeading: `Erupsi Gunung ${volcanoName}`,
+            broadcastSub: `Laporan Letusan (VEN) • MAGMA Indonesia`,
+            broadcastSentences: [
+              `Laporan kejadian letusan Gunung ${volcanoName} dari MAGMA Indonesia PVMBG.`,
+              summary,
+              recText || "Masyarakat diminta mematuhi radius rekomendasi resmi PVMBG.",
+            ],
+            mapAction: matchedVolcano
+              ? {
+                  label: "Lihat di Peta",
+                  onClick: () =>
+                    selectOfficialVolcano(
+                      matchedVolcano.ga_code,
+                      [matchedVolcano.ga_lon_gapi, matchedVolcano.ga_lat_gapi],
+                      true
+                    ),
+                }
+              : undefined,
+          });
+        }
+
+        // Latest CAP Eruption if available and no specific volcano filter is active
+        const capData = capEruptionEnv?.data;
+        if (capData?.headline && !applied.volcanoCode) {
+          const timeMeta = extractReportDateAndWibPeriod(capData.sent_at);
+          const capSummary = stripHtmlToText(capData.description ?? "");
+          const capInstruction = stripHtmlToText(capData.recommendation ?? "");
+          items.push({
+            id: `cap-ven-${capData.id ?? capData.sent_at ?? "latest"}`,
+            sortMs: capData.sent_at ? Date.parse(capData.sent_at) || 0 : 0,
+            dateKey: timeMeta.dateKey,
+            dateLabel: timeMeta.dateLabel,
+            periodKey: timeMeta.periodKey,
+            periodLabel: timeMeta.periodLabel,
+            reporter: "PVMBG • Feed CAP Publik",
+            timestampLabel: `Pembaruan CAP ${timeMeta.timeLabel}`,
+            title: capData.headline,
+            badgeText: capEruptionEnv?.active ? "CAP Aktif" : "Arsip CAP",
+            badgeClass: capEruptionEnv?.active
+              ? "bg-red-600 text-white"
+              : "bg-slate-600 text-white",
+            summary: capSummary || "Ringkasan informasi letusan CAP PVMBG.",
+            detailLines: [
+              capSummary,
+              capInstruction ? `Instruksi Resmi: ${capInstruction}` : "",
+            ].filter(Boolean),
+            broadcastHeading: capData.headline,
+            broadcastSub: "CAP PVMBG • MAGMA Indonesia",
+            broadcastSentences: [
+              capData.headline,
+              capSummary,
+              capInstruction,
+            ].filter(Boolean),
+          });
+        }
+      }
+
+      // 3. VONA Aviation
+      if (applied.volcanoKind === "all" || applied.volcanoKind === "vona") {
+        const vonaList = aviationEnv?.data?.data ?? [];
+        for (const v of vonaList) {
+          if (applied.volcanoCode && v.code_id !== applied.volcanoCode) continue;
+
+          const rawVonaTime = v.issued_utc ?? v.issued ?? null;
+          const timeMeta = extractReportDateAndWibPeriod(rawVonaTime);
+          const matchedVolcano = v.code_id ? volcanoByCode.get(v.code_id) : undefined;
+          const desc = stripHtmlToText(
+            v.description ?? v.vas ?? "Informasi pengamatan abu vulkanik untuk penerbangan."
+          );
+
+          items.push({
+            id: `vona-${v.uuid}`,
+            sortMs: v.issued_utc ? Date.parse(v.issued_utc) || 0 : 0,
+            dateKey: timeMeta.dateKey,
+            dateLabel: timeMeta.dateLabel,
+            periodKey: timeMeta.periodKey,
+            periodLabel: timeMeta.periodLabel,
+            reporter: "VONA Penerbangan • MAGMA Indonesia",
+            timestampLabel: `Terbit ${timeMeta.timeLabel}`,
+            title: `Gunung Api ${v.volcano}`,
+            badgeText: `VONA ${v.cu_code ?? "INFO"}`,
+            badgeClass:
+              v.cu_code?.toUpperCase() === "RED"
+                ? "bg-red-600 text-white"
+                : v.cu_code?.toUpperCase() === "ORANGE"
+                  ? "bg-orange-600 text-white"
+                  : "bg-amber-600 text-white",
+            summary: desc,
+            detailLines: [desc, v.vas ? `Status Abu (VAS): ${v.vas}` : ""].filter(Boolean),
+            broadcastHeading: `VONA Gunung ${v.volcano}`,
+            broadcastSub: `Kode Penerbangan ${v.cu_code ?? "—"} • MAGMA`,
+            broadcastSentences: [
+              `Pemberitahuan VONA untuk Gunung ${v.volcano} dengan kode warna ${v.cu_code ?? "tidak tersedia"}.`,
+              desc,
+            ],
+            mapAction: matchedVolcano
+              ? {
+                  label: "Lihat di Peta",
+                  onClick: () =>
+                    selectOfficialVolcano(
+                      matchedVolcano.ga_code,
+                      [matchedVolcano.ga_lon_gapi, matchedVolcano.ga_lat_gapi],
+                      true
+                    ),
+                }
+              : undefined,
+          });
+        }
+      }
+    }
+
+    if (activeTab === "earthquake") {
+      const quakeList: MagmaEarthquake[] = canUseQuakeBackendFilter
+        ? unwrapPageItems(earthquakesFilterEnv?.data)
+        : earthquakesEnv?.data?.data ?? [];
+
+      const qSearch = applied.quakeSearch.trim().toLowerCase();
+
+      for (const q of quakeList) {
+        if (applied.tsunami === "yes" && !q.berpotensi_tsunami) continue;
+        if (applied.tsunami === "no" && q.berpotensi_tsunami) continue;
+        if (qSearch) {
+          const hay = `${q.judul} ${q.kota_terdekat ?? ""} ${q.deskripsi ?? ""}`.toLowerCase();
+          if (!hay.includes(qSearch)) continue;
+        }
+
+        const timeMeta = extractReportDateAndWibPeriod(q.local_datetime);
+        const descText = stripHtmlToText(q.deskripsi ?? "");
+        const recText = stripHtmlToText(q.rekomendasi ?? "");
+        const magStr = Number.isFinite(q.magnitude) ? `M${q.magnitude!.toFixed(1)}` : "Gempa";
+        const depthStr = Number.isFinite(q.kedalaman) ? `${q.kedalaman} km` : "—";
+
+        items.push({
+          id: `quake-${q.id}`,
+          sortMs: q.local_datetime ? Date.parse(q.local_datetime) || 0 : 0,
+          dateKey: timeMeta.dateKey,
+          dateLabel: timeMeta.dateLabel,
+          periodKey: timeMeta.periodKey,
+          periodLabel: timeMeta.periodLabel,
+          reporter: "Kajian Gempa Bumi • PVMBG",
+          timestampLabel: q.local_datetime
+            ? `Terjadi ${timeMeta.timeLabel}`
+            : "Waktu kejadian tidak tersedia",
+          title: q.judul,
+          badgeText: `${magStr} • ${depthStr}`,
+          badgeClass:
+            (q.magnitude ?? 0) >= 6
+              ? "bg-red-700 text-white"
+              : "bg-red-100 text-red-900",
+          summary:
+            [q.kota_terdekat ? `Lokasi terdekat: ${q.kota_terdekat}.` : "", descText]
+              .filter(Boolean)
+              .join(" ") || "Kajian geologi gempa bumi resmi dari MAGMA Indonesia.",
+          detailLines: [
+            q.kota_terdekat ? `Kota Terdekat: ${q.kota_terdekat}` : "",
+            `Status Tsunami: ${q.berpotensi_tsunami ? "Berpotensi Tsunami" : "Tidak Berpotensi Tsunami"}`,
+            descText ? `Kajian Teknis: ${descText}` : "",
+            recText ? `Rekomendasi PVMBG: ${recText}` : "",
+          ].filter(Boolean),
+          broadcastHeading: q.judul,
+          broadcastSub: `Kajian Gempa MAGMA • ${magStr}`,
+          broadcastSentences: buildOfficialQuakeBroadcast(q),
+          mapAction:
+            Number.isFinite(q.longitude) && Number.isFinite(q.latitude)
+              ? {
+                  label: "Lihat di Peta",
+                  onClick: () => selectOfficialQuake(q.id, [q.longitude!, q.latitude!], true),
+                }
+              : undefined,
+        });
+      }
+    }
+
+    if (activeTab === "press") {
+      const pressList = pressEnv?.data?.data ?? [];
+      for (const p of pressList) {
+        const rawTime = p.date ?? null;
+        const timeMeta = extractReportDateAndWibPeriod(rawTime);
+        const volcanoLabel = p.volcano?.name ?? "PVMBG";
+
+        items.push({
+          id: `press-${p.id}`,
+          sortMs: rawTime ? Date.parse(rawTime) || 0 : 0,
+          dateKey: timeMeta.dateKey,
+          dateLabel: timeMeta.dateLabel,
+          periodKey: timeMeta.periodKey,
+          periodLabel: timeMeta.periodLabel,
+          reporter: `${volcanoLabel} • ${p.author ?? "PVMBG"}`,
+          timestampLabel: `Diterbitkan ${timeMeta.timeLabel}`,
+          title: p.title,
+          badgeText: p.letter_number ? `Laporan Khusus • ${p.letter_number}` : "Laporan Khusus",
+          badgeClass: "bg-slate-900 text-white",
+          summary: "Klik Lihat Detail untuk membaca isi lengkap Laporan Khusus PVMBG.",
+          detailLines: [],
+          broadcastHeading: p.title,
+          broadcastSub: "Laporan Khusus • MAGMA Indonesia, PVMBG",
+          broadcastSentences: [
+            `Laporan Khusus MAGMA Indonesia PVMBG berjudul ${p.title}.`,
+            "Silakan buka detail laporan untuk membaca keterangan resmi lengkapnya.",
+          ],
+          pressRoute: p.route,
+        });
+      }
+    }
+
+    // Apply client-side date range & WIB 6-hour period filtering uniformly
+    return items
+      .filter((item) => {
+        if (applied.startDate && item.dateKey !== "unknown" && item.dateKey < applied.startDate) {
+          return false;
+        }
+        if (applied.endDate && item.dateKey !== "unknown" && item.dateKey > applied.endDate) {
+          return false;
+        }
+        if (
+          activeTab === "volcano" &&
+          applied.wibPeriod !== "all" &&
+          item.periodKey !== applied.wibPeriod
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.sortMs - a.sortMs);
+  }, [
+    activeTab,
+    applied,
+    canUseVolcanoBackendFilter,
+    canUseQuakeBackendFilter,
+    reportsEnv,
+    reportsFilterEnv,
+    eruptionsEnv,
+    eruptionsFilterEnv,
+    aviationEnv,
+    capEruptionEnv,
+    earthquakesEnv,
+    earthquakesFilterEnv,
+    pressEnv,
+    volcanoByCode,
+    selectOfficialVolcano,
+    selectOfficialQuake,
+  ]);
+
+  // Group timeline items by Indonesian date header
+  const groupedTimeline = useMemo(() => {
+    const groups: { dateKey: string; dateLabel: string; items: TimelineItem[] }[] = [];
+    const indexByDate = new Map<string, number>();
+
+    for (const item of timelineItems) {
+      const existingIdx = indexByDate.get(item.dateKey);
+      if (existingIdx !== undefined) {
+        groups[existingIdx].items.push(item);
+      } else {
+        indexByDate.set(item.dateKey, groups.length);
+        groups.push({
+          dateKey: item.dateKey,
+          dateLabel: item.dateLabel,
+          items: [item],
+        });
+      }
+    }
+    return groups;
+  }, [timelineItems]);
+
+  const activeEnvelopes = [
+    reportsEnv,
+    reportsFilterEnv,
+    eruptionsEnv,
+    eruptionsFilterEnv,
+    aviationEnv,
+    capFeedEnv,
+    capEruptionEnv,
+    earthquakesEnv,
+    earthquakesFilterEnv,
+    pressEnv,
+  ].filter(Boolean);
+
+  const anyStale = activeEnvelopes.some((env) => env?.stale);
+  const latestFetchedAt = activeEnvelopes.find((env) => env?.fetched_at)?.fetched_at ?? null;
+  const isFetchingActive =
+    (activeTab === "volcano" &&
+      (fetchingReports ||
+        fetchingEruptions ||
+        fetchingAviation ||
+        fetchingReportsFilter ||
+        fetchingEruptionsFilter)) ||
+    (activeTab === "earthquake" && (fetchingQuakes || fetchingQuakesFilter)) ||
+    (activeTab === "press" && fetchingPress);
+
+  const tabs: { id: NewsTab; label: string; icon: typeof Flame }[] = [
+    { id: "volcano", label: "Gunung Api & Erupsi", icon: Flame },
+    { id: "earthquake", label: "Gempa Bumi", icon: Activity },
+    { id: "press", label: "Laporan Khusus", icon: FileText },
   ];
 
-  const hasAnyOfficial =
-    Boolean(capFeed || capEruption || eruptions || aviation || earthquakes || pressReleases);
+  const handleToggleDetail = (item: TimelineItem) => {
+    const nextOpen = expandedItemId === item.id ? null : item.id;
+    setExpandedItemId(nextOpen);
+    if (item.pressRoute) {
+      setExpandedPressRoute(nextOpen ? item.pressRoute : null);
+    }
+  };
 
   return (
     <div className="space-y-4">
-      {/* Summary & Attribution Strip */}
+      {/* 1. Segmented Tabs + Single Official Attribution Banner */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-xs font-extrabold text-[#c2410c] uppercase tracking-wide">
-              Berita & Peringatan Resmi MAGMA Indonesia, PVMBG
-            </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Ringkasan aktivitas terkini gunung api dan gempa bumi. SuaraBumi bukan kanal peringatan resmi PVMBG.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Kategori Info Terkini"
+            className="inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setExpandedItemId(null);
+                    setExpandedPressRoute(null);
+                  }}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[#141920] text-white"
+                      : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
-          {stats?.data && (
-            <div className="flex items-center gap-2 text-xs font-mono-tabular">
-              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] font-bold">
-                VAR 7h: {stats.data.var ?? "—"}
+
+          {statsEnv?.data && (
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">
+              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] text-slate-800 font-bold">
+                7 Hari · VAR {statsEnv.data.var ?? 0}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] font-bold">
-                VEN: {stats.data.ven ?? "—"}
+              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] text-slate-800 font-bold">
+                VEN {statsEnv.data.ven ?? 0}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] font-bold">
-                VONA: {stats.data.vona ?? "—"}
+              <span className="px-2.5 py-1 rounded-lg bg-[#f4f6f8] text-slate-800 font-bold">
+                VONA {statsEnv.data.vona ?? 0}
               </span>
             </div>
           )}
         </div>
 
-        {/* Clean Filter Pills */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 text-xs font-bold">
-          {filterTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-full cursor-pointer transition-colors ${
-                filter === tab.id
-                  ? tab.id === "demo"
-                    ? "bg-[#c2410c] text-white"
-                    : "bg-[#141920] text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+          <p>
+            Sumber: <strong className="text-slate-900">MAGMA Indonesia, PVMBG</strong> •{" "}
+            {anyStale
+              ? "Status: Data lama (arsip cache)"
+              : latestFetchedAt
+                ? `Diperbarui ${formatWibDateTime(latestFetchedAt)}`
+                : "Menunggu sinkronisasi backend"}
+          </p>
+          <p className="text-slate-600">
+            SuaraBumi bukan kanal peringatan resmi PVMBG.
+          </p>
         </div>
       </div>
 
-      {!hasAnyOfficial && filter !== "demo" && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 text-sm text-slate-600">
-          Berita resmi MAGMA belum tersedia saat ini. Anda masih dapat membuka tab{" "}
-          <strong>Simulasi Prediksi (Demo)</strong> untuk melihat skenario simulasi.
-        </div>
-      )}
-
-      {/* 1. PERINGATAN AKTIF CAP */}
-      {(filter === "all" || filter === "alerts") && capEruption && (
-        <article className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${
-                  capEruption.stale
-                    ? "bg-amber-100 text-amber-900"
-                    : capEruption.active
-                    ? "bg-[#dc2626] text-white"
-                    : "bg-slate-200 text-slate-800"
-                }`}
-              >
-                <BellRing className="w-3.5 h-3.5" />
-                {capEruption.stale
-                  ? "DATA LAMA"
-                  : capEruption.active
-                  ? "PERINGATAN AKTIF"
-                  : "ARSIP LAPORAN"}
-              </span>
-              <span className="text-slate-600 font-semibold">
-                {capEruption.data.sent_at
-                  ? formatWibDateTime(capEruption.data.sent_at)
-                  : formatWibDateTime(capEruption.fetched_at)}
-              </span>
+      {/* 2. MAGMA-style 2-Column Layout: Sticky Left Filter + Right Chronological Timeline */}
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-5 items-start">
+        {/* Left Sticky Filter Card */}
+        <aside
+          aria-label="Filter Data Laporan"
+          className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:sticky lg:top-4"
+        >
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+            <Filter className="w-4 h-4 text-[#c2410c]" />
+            <div>
+              <h2 className="text-sm font-extrabold text-[#141920]">Filter Data Laporan</h2>
+              <p className="text-xs text-slate-500">
+                {activeTab === "volcano"
+                  ? "Saring laporan aktivitas & erupsi"
+                  : activeTab === "earthquake"
+                    ? "Saring kajian gempa bumi PVMBG"
+                    : "Saring Laporan Khusus PVMBG"}
+              </p>
             </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                onSelectPresenterScript(
-                  capEruption.data.headline ?? "Peringatan Erupsi MAGMA",
-                  `${capEruption.source} • ${capEruption.data.status ?? "Resmi"}`,
-                  [
-                    `Berita resmi MAGMA Indonesia PVMBG: ${capEruption.data.headline ?? "Laporan Erupsi"}.`,
-                    stripHtmlToText(capEruption.data.description) ||
-                      "Laporan letusan tercatat oleh pos pengamatan PVMBG.",
-                    capEruption.data.recommendation
-                      ? `Rekomendasi resmi: ${stripHtmlToText(capEruption.data.recommendation).split("\n")[0]}`
-                      : "Ikuti arahan resmi petugas di lapangan.",
-                  ]
-                )
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#141920] text-xs font-bold cursor-pointer"
-            >
-              <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-              <span>Bacakan Berita</span>
-            </button>
           </div>
 
-          <h2 className="text-base font-extrabold text-[#141920]">
-            {capEruption.data.headline}
-          </h2>
-
-          {capEruption.data.description && (
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              {stripHtmlToText(capEruption.data.description)}
-            </p>
-          )}
-
-          {Number(capEruption.data.parameters.ash_height_m) > 0 && (
-            <p className="text-xs font-bold text-[#c2410c]">
-              Tinggi kolom abu di atas puncak: {capEruption.data.parameters.ash_height_m} meter
-            </p>
-          )}
-
-          {capEruption.data.recommendation && (
-            <div className="rounded-xl bg-[#f4f6f8] p-3 text-xs text-slate-800 whitespace-pre-line">
-              <strong>Rekomendasi resmi:</strong>{" "}
-              {stripHtmlToText(capEruption.data.recommendation)}
-            </div>
-          )}
-
-          <p className="text-[11px] text-slate-500">
-            {capEruption.source} • Diambil {formatWibDateTime(capEruption.fetched_at)} •{" "}
-            {capEruption.disclaimer}
-          </p>
-        </article>
-      )}
-
-      {/* Feed CAP Ringkas saat filter alerts */}
-      {filter === "alerts" && capFeed && (
-        <div className="space-y-2.5">
-          {capFeed.data.entries.slice(0, 8).map((entry, idx) => (
-            <article
-              key={entry.id ?? idx}
-              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
-                <span className="font-bold text-[#c2410c]">
-                  {capFeed.stale ? "Arsip Feed MAGMA" : "Feed Resmi MAGMA"}
-                </span>
-                <span>{formatWibDateTime(entry.updated_at)}</span>
+          {activeTab === "volcano" && (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="filter-volcano-select"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Pilih Gunung Api
+                </label>
+                <select
+                  id="filter-volcano-select"
+                  value={draft.volcanoCode}
+                  onChange={(e) => setDraft((d) => ({ ...d, volcanoCode: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                >
+                  <option value="">Semua Gunung Api</option>
+                  {sortedVolcanoOptions.map((v) => (
+                    <option key={v.ga_code} value={v.ga_code}>
+                      {v.ga_nama_gapi} ({v.ga_code})
+                    </option>
+                  ))}
+                </select>
               </div>
-              <h3 className="text-sm font-extrabold text-[#141920]">{entry.title}</h3>
-              {entry.summary && (
-                <p className="text-xs text-slate-700 leading-relaxed">{entry.summary}</p>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
 
-      {/* 2. LETUSAN (VEN) & ABU PENERBANGAN (VONA) */}
-      {(filter === "all" || filter === "eruptions") && (eruptionItems.length > 0 || aviationItems.length > 0) && (
-        <div className="space-y-3">
-          {eruptionItems.slice(0, filter === "eruptions" ? 8 : 3).map((e) => {
-            const descText =
-              typeof e.deskripsi === "string"
-                ? stripHtmlToText(e.deskripsi)
-                : [e.deskripsi?.visual, e.deskripsi?.instrumental].filter(Boolean).join(" ");
-            return (
-              <article
-                key={e.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-[#9a3412]">
-                      <Flame className="w-3.5 h-3.5" />
-                      Laporan Letusan (VEN)
-                    </span>
-                    {e.tingkat_aktivitas && (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">
-                        {e.tingkat_aktivitas}
-                      </span>
-                    )}
-                    <span className="text-slate-600">
-                      {e.local_datetime ? `${e.local_datetime} ${e.time_zone ?? "WIB"}` : formatWibDateTime(e.iso_datetime)}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectPresenterScript(
-                        `Laporan Letusan Gunung ${e.nama_gunung_api}`,
-                        `${e.tingkat_aktivitas ?? "MAGMA Indonesia, PVMBG"}`,
-                        [
-                          `Laporan letusan resmi Gunung ${e.nama_gunung_api}, ${e.tingkat_aktivitas ?? ""}.`,
-                          descText || "Erupsi terekam pada seismograf pos pengamatan PVMBG.",
-                          e.rekomendasi
-                            ? `Rekomendasi: ${stripHtmlToText(e.rekomendasi).split("\n")[0]}`
-                            : "Patuhi radius aman yang ditetapkan PVMBG.",
-                        ]
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-                    <span>Bacakan</span>
-                  </button>
-                </div>
-
-                <h3 className="text-sm sm:text-base font-extrabold text-[#141920]">
-                  Gunung {e.nama_gunung_api}
-                </h3>
-                {descText && <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">{descText}</p>}
-                {e.rekomendasi && (
-                  <p className="text-xs text-slate-700 bg-[#f4f6f8] rounded-xl p-2.5 whitespace-pre-line">
-                    <strong>Rekomendasi resmi:</strong> {stripHtmlToText(e.rekomendasi)}
-                  </p>
-                )}
-                <p className="text-[11px] text-slate-500">
-                  {eruptions?.source ?? "MAGMA Indonesia, PVMBG"} •{" "}
-                  {eruptions?.stale ? "Data lama (arsip cache)" : `Diambil ${formatWibDateTime(eruptions?.fetched_at)}`} •{" "}
-                  {eruptions?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi."}
-                </p>
-              </article>
-            );
-          })}
-
-          {aviationItems.slice(0, filter === "eruptions" ? 6 : 2).map((v) => (
-            <article
-              key={v.uuid}
-              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-[#141920]">
-                  <Wind className="w-3.5 h-3.5 text-[#c2410c]" />
-                  VONA Penerbangan • Kode {v.cu_code ?? "—"}
+              <div>
+                <span className="block text-xs font-bold text-slate-700 mb-1">
+                  Jenis Laporan
                 </span>
-                <span className="text-slate-600">{formatWibDateTime(v.issued_utc)}</span>
-              </div>
-              <h3 className="text-sm font-extrabold text-[#141920]">Gunung {v.volcano}</h3>
-              <p className="text-xs text-slate-700">
-                {v.description ?? v.vas ?? "Deskripsi tinggi dan arah abu tidak tersedia pada entri VONA ini."}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {aviation?.source ?? "MAGMA Indonesia, PVMBG"} •{" "}
-                {aviation?.stale ? "Data lama (arsip cache)" : `Diambil ${formatWibDateTime(aviation?.fetched_at)}`} ·{" "}
-                {aviation?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi PVMBG."}
-              </p>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {/* 3. KAJIAN GEMPA BUMI */}
-      {(filter === "all" || filter === "earthquakes") && quakeItems.length > 0 && (
-        <div className="space-y-3">
-          {quakeItems.slice(0, filter === "earthquakes" ? 8 : 3).map((q) => (
-            <article
-              key={q.id}
-              className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-[#991b1b]">
-                    <Activity className="w-3.5 h-3.5" />
-                    {Number.isFinite(q.magnitude) ? `M${q.magnitude!.toFixed(1)}` : "Gempa"} •{" "}
-                    {Number.isFinite(q.kedalaman) ? `${q.kedalaman} km` : "—"}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                    {q.berpotensi_tsunami ? "Berpotensi Tsunami" : "Tidak Berpotensi Tsunami"}
-                  </span>
-                  <span className="text-slate-600">
-                    {q.local_datetime ? `${q.local_datetime} ${q.time_zone ?? "WIB"}` : "Waktu tidak tersedia"}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectPresenterScript(
-                        q.judul,
-                        `Kajian Gempa MAGMA • M${q.magnitude?.toFixed(1) ?? "—"}`,
-                        buildOfficialQuakeBroadcast(q)
-                      )
-                    }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-                    <span>Bacakan</span>
-                  </button>
-                  {Number.isFinite(q.longitude) && Number.isFinite(q.latitude) && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: "all", label: "Semua" },
+                      { id: "var", label: "Aktivitas (VAR)" },
+                      { id: "ven", label: "Letusan (VEN)" },
+                      { id: "vona", label: "Penerbangan" },
+                    ] as const
+                  ).map((opt) => (
                     <button
+                      key={opt.id}
                       type="button"
-                      onClick={() => selectOfficialQuake(q.id, [q.longitude!, q.latitude!], true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span>Peta</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <h3 className="text-sm sm:text-base font-extrabold text-[#141920]">{q.judul}</h3>
-              {q.kota_terdekat && (
-                <p className="text-xs font-semibold text-slate-600">Lokasi: {q.kota_terdekat}</p>
-              )}
-              {q.deskripsi && (
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-4">
-                  {stripHtmlToText(q.deskripsi)}
-                </p>
-              )}
-              <p className="text-[11px] text-slate-500">
-                {earthquakes?.source ?? "MAGMA Indonesia, PVMBG"} •{" "}
-                {earthquakes?.stale ? "Data lama (arsip cache)" : `Diambil ${formatWibDateTime(earthquakes?.fetched_at)}`} •{" "}
-                {earthquakes?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi."}
-              </p>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {(filter === "all" || filter === "earthquakes") && (
-        <OfficialMagmaData section="earthquakes" includeMagma={false} />
-      )}
-
-      {/* 4. KLARIFIKASI HOAKS & LAPORAN KHUSUS */}
-      {(filter === "all" || filter === "press") && pressItems.length > 0 && (
-        <div className="space-y-3">
-          {pressItems.slice(0, filter === "press" ? 10 : 3).map((item) => {
-            const isExpanded = expandedPressRoute === item.route;
-            const detailData =
-              isExpanded && pressDetail?.data?.data?.route === item.route
-                ? pressDetail.data.data
-                : null;
-            const detailText = stripHtmlToText(detailData?.content);
-
-            return (
-              <article
-                key={item.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1d4ed8]">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Klarifikasi & Laporan Khusus
-                    </span>
-                    {item.letter_number && (
-                      <span className="text-slate-600 font-mono-tabular">{item.letter_number}</span>
-                    )}
-                    <span className="text-slate-600">{formatWibDateTime(item.date)}</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedPressRoute(isExpanded ? null : item.route)
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#141920] text-xs font-bold cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-[#1d4ed8]" />
-                    <span>{isExpanded ? "Tutup Isi" : "Baca Lengkap"}</span>
-                  </button>
-                </div>
-
-                <div className="flex gap-3 items-start">
-                  {item.thumbnail && (
-                    <img
-                      src={item.thumbnail}
-                      alt={item.title}
-                      loading="lazy"
-                      className="w-20 h-16 rounded-lg object-cover border border-slate-200 shrink-0 hidden sm:block"
-                    />
-                  )}
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#141920]">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-600">
-                      {item.volcano?.name ? `Gunung ${item.volcano.name} • ` : ""}
-                      {item.author ? `Penulis: ${item.author}` : "PVMBG"}
-                    </p>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="rounded-xl bg-[#f4f6f8] p-3.5 space-y-2 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
-                    {loadingPressDetail && !detailData ? (
-                      <span>Memuat isi laporan resmi…</span>
-                    ) : detailText ? (
-                      <>
-                        <div>{detailText}</div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onSelectPresenterScript(
-                              item.title,
-                              "Laporan Khusus MAGMA Indonesia, PVMBG",
-                              [
-                                `Klarifikasi dan laporan khusus MAGMA Indonesia PVMBG: ${item.title}.`,
-                                ...detailText.split("\n\n").slice(0, 2),
-                              ]
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141920] text-white text-xs font-bold cursor-pointer"
-                        >
-                          <Newspaper className="w-3.5 h-3.5" />
-                          <span>Bacakan Ringkasan di Presenter</span>
-                        </button>
-                      </>
-                    ) : (
-                      <span>Isi detail laporan tidak tersedia.</span>
-                    )}
-                  </div>
-                )}
-
-                <p className="text-[11px] text-slate-500">
-                  {pressReleases?.source ?? "MAGMA Indonesia, PVMBG"} •{" "}
-                  {pressReleases?.stale
-                    ? "Data lama (arsip cache)"
-                    : `Diambil ${formatWibDateTime(pressReleases?.fetched_at)}`} •{" "}
-                  {pressReleases?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi."}
-                </p>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 5. SIMULASI PREDIKSI (DEMO) */}
-      {filter === "demo" && (
-        <div className="space-y-3">
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs font-bold text-amber-900">
-            Bagian ini adalah skenario simulasi & prediksi demo SuaraBumi (bukan data atau peringatan resmi MAGMA Indonesia, PVMBG).
-          </div>
-          {(demoFeed ?? []).map((item) => {
-            const isOngoing = item.timing === "ongoing";
-            return (
-              <article
-                key={item.id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-2 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${
-                        isOngoing
-                          ? "bg-red-50 text-[#b91c1c]"
-                          : "bg-amber-50 text-amber-900"
+                      onClick={() => setDraft((d) => ({ ...d, volcanoKind: opt.id }))}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        draft.volcanoKind === opt.id
+                          ? "bg-[#c2410c] text-white"
+                          : "bg-[#f4f6f8] text-slate-700 hover:bg-slate-200"
                       }`}
                     >
-                      {isOngoing ? (
-                        <Radio className="w-3 h-3" />
-                      ) : (
-                        <Clock className="w-3 h-3" />
-                      )}
-                      {isOngoing ? "SIMULASI TERJADI" : "PREDIKSI DEMO 24J"}
-                    </span>
-                    <span className="text-slate-600 font-semibold">{item.timeWindow}</span>
-                  </div>
-                  <h3 className="text-base font-extrabold text-[#141920]">{item.title}</h3>
-                  <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#c2410c]" />
-                    <span>Wilayah: {item.region}</span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {item.summary}
-                  </p>
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "earthquake" && (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="filter-quake-search"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Cari Wilayah / Kata Kunci
+                </label>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="filter-quake-search"
+                    type="text"
+                    value={draft.quakeSearch}
+                    onChange={(e) => setDraft((d) => ({ ...d, quakeSearch: e.target.value }))}
+                    placeholder="Contoh: Sunda, Maluku..."
+                    className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] pl-8 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-tsunami"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Potensi Tsunami
+                </label>
+                <select
+                  id="filter-tsunami"
+                  value={draft.tsunami}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, tsunami: e.target.value as TsunamiFilter }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                >
+                  <option value="all">Semua Kejadian</option>
+                  <option value="yes">Berpotensi Tsunami</option>
+                  <option value="no">Tidak Berpotensi Tsunami</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "press" && (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="filter-press-volcano"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Pilih Gunung Api
+                </label>
+                <select
+                  id="filter-press-volcano"
+                  value={draft.volcanoCode}
+                  onChange={(e) => setDraft((d) => ({ ...d, volcanoCode: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                >
+                  <option value="">Semua Gunung Api</option>
+                  {sortedVolcanoOptions.map((v) => (
+                    <option key={v.ga_code} value={v.ga_code}>
+                      {v.ga_nama_gapi} ({v.ga_code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-press-search"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Cari Topik / Judul
+                </label>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="filter-press-search"
+                    type="text"
+                    value={draft.pressSearch}
+                    onChange={(e) => setDraft((d) => ({ ...d, pressSearch: e.target.value }))}
+                    placeholder="Kata kunci laporan..."
+                    className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] pl-8 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Shared Date Filters for Volcano & Earthquake */}
+          {activeTab !== "press" && (
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="filter-start-date"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Pilih Tanggal Awal
+                </label>
+                <input
+                  id="filter-start-date"
+                  type="date"
+                  value={draft.startDate}
+                  max={todayUtc}
+                  onChange={(e) => setDraft((d) => ({ ...d, startDate: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-mono-tabular text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-end-date"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
+                  Pilih Tanggal Akhir
+                </label>
+                <input
+                  id="filter-end-date"
+                  type="date"
+                  value={draft.endDate}
+                  max={todayUtc}
+                  onChange={(e) => setDraft((d) => ({ ...d, endDate: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-mono-tabular text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === "volcano" && (
+            <div>
+              <label
+                htmlFor="filter-wib-period"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Periode Waktu (WIB)
+              </label>
+              <select
+                id="filter-wib-period"
+                value={draft.wibPeriod}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    wibPeriod: e.target.value as AppliedFilterState["wibPeriod"],
+                  }))
+                }
+                className="w-full rounded-xl border border-slate-200 bg-[#f4f6f8] px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c2410c]"
+              >
+                <option value="all">Semua Periode Waktu</option>
+                {WIB_PERIOD_OPTIONS.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={resetFilter}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Set Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={applyFilter}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#141920] hover:bg-slate-800 px-3 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              <span>Terapkan Filter</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Right Chronological Timeline */}
+        <section aria-label="Linimasa Laporan Resmi" className="space-y-5">
+          {isFetchingActive && timelineItems.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">
+              Memuat data laporan resmi MAGMA Indonesia...
+            </div>
+          ) : groupedTimeline.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-900">
+                Belum ada laporan yang cocok dengan filter saat ini.
+              </p>
+              <p className="text-xs text-slate-600">
+                Ubah rentang tanggal, periode waktu, atau klik Set Ulang untuk menampilkan laporan terbaru.
+              </p>
+            </div>
+          ) : (
+            groupedTimeline.map((group) => (
+              <div key={group.dateKey} className="space-y-3">
+                {/* Date Header Pill */}
+                <div className="inline-flex items-center gap-2 rounded-xl bg-slate-200/80 px-3.5 py-1.5 text-xs font-bold text-slate-900">
+                  <Calendar className="w-3.5 h-3.5 text-[#c2410c]" />
+                  <span>{group.dateLabel}</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    startEarthquakeSimulation(item.targetSimulation.quakeId);
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer shrink-0 transition-colors"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Demo Simulasi di Peta</span>
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                {/* Vertical Timeline Rail */}
+                <div className="relative ml-2 sm:ml-3 pl-5 sm:pl-6 border-l-2 border-slate-200 space-y-4">
+                  {group.items.map((item) => {
+                    const isExpanded = expandedItemId === item.id;
+                    const pressDetailHtml =
+                      item.pressRoute && expandedPressRoute === item.pressRoute
+                        ? pressDetailEnv?.data?.data?.content
+                        : null;
+
+                    return (
+                      <article
+                        key={item.id}
+                        className="relative bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5"
+                      >
+                        {/* Timeline Node Dot */}
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[27px] sm:-left-[31px] top-5 w-3 h-3 rounded-full bg-[#c2410c] ring-4 ring-[#f4f6f8]"
+                        />
+
+                        {/* Reporter + Period Badge + Timestamp */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#c2410c] truncate">
+                              {item.reporter}
+                            </p>
+                            <p className="text-xs text-slate-500 font-mono-tabular">
+                              {item.timestampLabel}
+                            </p>
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold font-mono-tabular text-slate-700">
+                            <Clock className="w-3 h-3 text-slate-500" />
+                            <span>{item.periodLabel}</span>
+                          </span>
+                        </div>
+
+                        {/* Title + Status / Magnitude Pill */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-base font-extrabold text-[#141920]">
+                            {item.title}
+                          </h3>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold font-mono-tabular ${item.badgeClass}`}
+                          >
+                            {item.badgeText}
+                          </span>
+                        </div>
+
+                        {/* Summary */}
+                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-3">
+                          {item.summary}
+                        </p>
+
+                        {/* Action Row */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onSelectPresenterScript(
+                                  item.broadcastHeading,
+                                  item.broadcastSub,
+                                  item.broadcastSentences
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
+                            >
+                              <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
+                              <span>Bacakan</span>
+                            </button>
+
+                            {item.mapAction && (
+                              <button
+                                type="button"
+                                onClick={item.mapAction.onClick}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141920] hover:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                              >
+                                <MapPin className="w-3.5 h-3.5" />
+                                <span>{item.mapAction.label}</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleDetail(item)}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#c2410c] hover:underline cursor-pointer"
+                          >
+                            <span>{isExpanded ? "Tutup Detail" : "Lihat Detail"}</span>
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Inline Expanded Detail */}
+                        {isExpanded && (
+                          <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-700 leading-relaxed">
+                            {item.pressRoute ? (
+                              fetchingPressDetail ? (
+                                <p className="text-slate-500">Memuat isi lengkap laporan...</p>
+                              ) : (
+                                <p className="whitespace-pre-line">
+                                  {stripHtmlToText(pressDetailHtml) ||
+                                    "Isi lengkap laporan khusus belum tersedia."}
+                                </p>
+                              )
+                            ) : item.detailLines.length > 0 ? (
+                              item.detailLines.map((line, idx) => (
+                                <p key={idx}>{line}</p>
+                              ))
+                            ) : (
+                              <p>{item.summary}</p>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      </div>
     </div>
   );
 }

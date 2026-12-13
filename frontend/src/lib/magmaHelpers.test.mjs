@@ -5,6 +5,7 @@ import {
   buildOfficialQuakeBroadcast,
   buildOfficialVolcanoBroadcast,
   deriveVolcanoSimCapability,
+  extractReportDateAndWibPeriod,
   stripHtmlToText,
 } from "./magmaHelpers.ts";
 
@@ -126,4 +127,29 @@ test("official broadcast builders produce dynamic MAGMA sentences without mock d
   });
   assert.match(locLines.join(" "), /MAGELANG/);
   assert.match(locLines.join(" "), /MERAPI/);
+});
+
+test("extractReportDateAndWibPeriod groups timestamps into WIB date key, Indonesian label, and 6-hour period", () => {
+  const early = extractReportDateAndWibPeriod("2026-12-12T05:05:16+07:00");
+  assert.equal(early.dateKey, "2026-12-12");
+  assert.equal(early.periodKey, "00:00-06:00");
+  assert.equal(early.periodLabel, "00:00–06:00 WIB");
+  assert.match(early.dateLabel, /12 Desember 2026/);
+
+  // 2026-12-12T12:00:00Z -> 19:00 WIB -> 18:00-24:00
+  const evening = extractReportDateAndWibPeriod("2026-12-12T12:00:00Z");
+  assert.equal(evening.dateKey, "2026-12-12");
+  assert.equal(evening.periodKey, "18:00-24:00");
+  assert.equal(evening.periodLabel, "18:00–24:00 WIB");
+
+  // Date-only string defaults to 00:00-06:00
+  const dateOnly = extractReportDateAndWibPeriod("2026-12-11");
+  assert.equal(dateOnly.dateKey, "2026-12-11");
+  assert.equal(dateOnly.periodKey, "00:00-06:00");
+  assert.match(dateOnly.dateLabel, /11 Desember 2026/);
+
+  // Invalid / missing
+  const missing = extractReportDateAndWibPeriod(undefined);
+  assert.equal(missing.dateKey, "unknown");
+  assert.equal(missing.periodKey, "unknown");
 });

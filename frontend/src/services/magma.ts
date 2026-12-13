@@ -358,6 +358,51 @@ export function getMagmaVolcanoHistory<T extends MagmaVarReport | MagmaVen>(
   return getMagmaResource<MagmaPage<T> | T[]>(`${kind}/filter?${query}`);
 }
 
+export function getMagmaReportsFilter(params: {
+  code: string;
+  startDate: string;
+  endDate: string;
+  page?: number;
+}) {
+  return getMagmaVolcanoHistory<MagmaVarReport>(
+    "reports",
+    params.code,
+    params.startDate,
+    params.endDate,
+    params.page ?? 1
+  );
+}
+
+export function getMagmaEruptionsFilter(params: {
+  code: string;
+  startDate: string;
+  endDate: string;
+  page?: number;
+}) {
+  return getMagmaVolcanoHistory<MagmaVen>(
+    "eruptions",
+    params.code,
+    params.startDate,
+    params.endDate,
+    params.page ?? 1
+  );
+}
+
+export function getMagmaEarthquakesFilter(params: {
+  startDate: string;
+  endDate: string;
+  search?: string;
+  page?: number;
+}) {
+  const qs = new URLSearchParams({
+    start_date: params.startDate,
+    end_date: params.endDate,
+    page: String(params.page ?? 1),
+  });
+  if (params.search?.trim()) qs.set("search", params.search.trim());
+  return getMagmaResource<MagmaPage<MagmaEarthquake> | MagmaEarthquake[]>(`earthquakes/filter?${qs}`);
+}
+
 export function getMagmaPressReleases(params?: {
   page?: number;
   limit?: number;
