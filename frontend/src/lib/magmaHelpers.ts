@@ -4,6 +4,7 @@ import type {
   MagmaVarReport,
   MagmaVolcano,
 } from "../services/magma.ts";
+import type { VolcanoForecast } from "../services/simulations.ts";
 
 export type VolcanoSimCapability = "eruption" | "quake" | "both" | "none";
 
@@ -263,31 +264,68 @@ export function deriveVolcanoSimCapability(
   };
 }
 
+const LEVEL_PUBLIC_GUIDANCE: Record<number, string> = {
+  1: "Kondisi ini tergolong normal dan aman untuk aktivitas harian masyarakat di luar area kawah aktif.",
+  2: "Artinya terdapat peningkatan aktivitas vulkanik; warga dan wisatawan diminta tidak mendekati kawah sesuai radius larangan.",
+  3: "Artinya aktivitas gunung api meningkat signifikan; warga sekitar lereng diminta meningkatkan kewaspadaan dan menjauhi zona bahaya.",
+  4: "Artinya aktivitas berada pada tingkat tertinggi dan berpotensi erupsi besar; segera ikuti arahan evakuasi resmi dari PVMBG dan BPBD.",
+};
+
 export function buildOfficialVolcanoBroadcast(
   volcano: MagmaVolcano,
-  report?: MagmaVarReport | null
+  report?: MagmaVarReport | null,
+  forecast?: VolcanoForecast | null
 ): string[] {
   const levelName = getLevelLabel(volcano.ga_status);
+  const region = [volcano.ga_kab_gapi, volcano.ga_prov_gapi].filter(Boolean).join(", ");
+  const elevText = Number.isFinite(volcano.ga_elev_gapi) ? ` dengan ketinggian ${Math.round(volcano.ga_elev_gapi!)} meter di atas permukaan laut` : "";
   const lines: string[] = [
-    `Laporan resmi MAGMA Indonesia PVMBG untuk Gunung ${volcano.ga_nama_gapi} di ${volcano.ga_prov_gapi}.`,
-    `Status aktivitas saat ini berada pada Level ${volcano.ga_status} ${levelName}.`,
+    `Laporan resmi MAGMA Indonesia PVMBG untuk Gunung ${volcano.ga_nama_gapi} di ${region || volcano.ga_prov_gapi}${elevText}.`,
+    `Status aktivitas saat ini berada pada Level ${volcano.ga_status} ${levelName}. ${LEVEL_PUBLIC_GUIDANCE[volcano.ga_status] ?? ""}`.trim(),
   ];
 
   const visual = stripHtmlToText(report?.laporan_terakhir?.visual?.deskripsi);
   if (visual) {
-    lines.push(visual.split("\n")[0]);
+    const cleanVisual = visual.split("\n").slice(0, 2).join(" ");
+    lines.push(`Kondisi visual terkini: ${cleanVisual}`);
   }
 
   const climate = stripHtmlToText(report?.laporan_terakhir?.klimatologi?.deskripsi);
   if (climate) {
-    lines.push(climate.split("\n")[0]);
+    lines.push(`Kondisi cuaca di sekitar gunung: ${climate.split("\n")[0]}`);
+  }
+
+  const rawSeismic = report?.laporan_terakhir?.gempa?.deskripsi;
+  const seismicText = Array.isArray(rawSeismic) ? rawSeismic.join("\n") : rawSeismic;
+  const seismic = stripHtmlToText(seismicText);
+  if (seismic) {
+    const firstLines = seismic.split("\n").filter(Boolean).slice(0, 2).join(". ");
+    lines.push(`Data kegempaan terkini mencatat: ${firstLines}.`);
+  }
+
+  if (forecast) {
+    const expected = Math.round(forecast.forecast.expected_events);
+    const lo = Math.round(forecast.forecast.interval80[0]);
+    const hi = Math.round(forecast.forecast.interval80[1]);
+    const mean7 = Math.round(forecast.baselines.mean7);
+    const trend =
+      expected > mean7 * 1.15
+        ? "cenderung meningkat dibanding rata-rata tujuh hari terakhir"
+        : expected < mean7 * 0.85
+          ? "cenderung menurun dibanding rata-rata tujuh hari terakhir"
+          : "relatif stabil dibanding rata-rata tujuh hari terakhir";
+    lines.push(
+      `Berdasarkan prakiraan eksperimen model LSTM untuk dua puluh empat jam ke depan, diperkirakan terjadi sekitar ${expected} kejadian gempa vulkanik dengan rentang delapan puluh persen antara ${lo} hingga ${hi} kejadian, atau ${trend} yaitu ${mean7} kejadian.`
+    );
+    lines.push("Perlu diingat, prakiraan LSTM ini bersifat eksperimen pendukung dan bukan status peringatan resmi PVMBG.");
   }
 
   const rec = stripHtmlToText(report?.laporan_terakhir?.rekomendasi);
   if (rec) {
-    lines.push(`Rekomendasi resmi: ${rec.split("\n")[0]}`);
+    const recSummary = rec.split("\n").filter(Boolean).slice(0, 2).join(" ");
+    lines.push(`Rekomendasi resmi untuk masyarakat: ${recSummary}`);
   } else {
-    lines.push("SuaraBumi menyajikan informasi peringatan sebagai rujukan. Ikuti arahan resmi PVMBG dan BPBD setempat.");
+    lines.push("SuaraBumi menyajikan informasi peringatan sebagai rujukan. Ikuti selalu arahan resmi PVMBG dan BPBD setempat.");
   }
 
   return lines;

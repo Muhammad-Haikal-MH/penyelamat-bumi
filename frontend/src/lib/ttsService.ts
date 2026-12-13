@@ -19,6 +19,28 @@ export interface TtsPlaybackCallbacks {
  * Mendukung HTML5 Media API (siap untuk stream audio VoiceStudio FastAPI),
  * Web Speech API (id-ID), dan fallback caption-timer tersinkronisasi.
  */
+function splitSpeechChunks(text: string, maxLen = 160): string[] {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return [clean];
+  const parts: string[] = [];
+  let rest = clean;
+  while (rest.length > maxLen) {
+    let cut = -1;
+    for (const sep of [". ", "; ", ", ", " "]) {
+      const idx = rest.lastIndexOf(sep, maxLen);
+      if (idx > 40) {
+        cut = idx + sep.length;
+        break;
+      }
+    }
+    if (cut <= 0) cut = maxLen;
+    parts.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts.length ? parts : [clean];
+}
+
 export class IndonesianBroadcastTts {
   private cancelled = false;
   private fallbackTimer: ReturnType<typeof setInterval> | null = null;
@@ -227,7 +249,26 @@ export class IndonesianBroadcastTts {
     }
 
     callbacks.onSentenceChange(index);
-    const utter = new SpeechSynthesisUtterance(sentences[index]);
+    const chunks = splitSpeechChunks(sentences[index]);
+    this.speakChunks(chunks, 0, sentences, index, rate, voice, callbacks);
+  }
+
+  private speakChunks(
+    chunks: string[],
+    chunkIdx: number,
+    sentences: string[],
+    index: number,
+    rate: number,
+    voice: SpeechSynthesisVoice | undefined,
+    callbacks: TtsPlaybackCallbacks
+  ) {
+    if (this.cancelled) return;
+    if (chunkIdx >= chunks.length) {
+      this.speakIndex(sentences, index + 1, rate, voice, callbacks);
+      return;
+    }
+
+    const utter = new SpeechSynthesisUtterance(chunks[chunkIdx]);
     utter.lang = "id-ID";
     utter.rate = rate;
     if (voice) utter.voice = voice;
@@ -241,20 +282,21 @@ export class IndonesianBroadcastTts {
     }, 115);
 
     let finished = false;
+    const words = chunks[chunkIdx].trim().split(/\s+/).filter(Boolean).length;
     const estimatedMs = Math.max(
-      2600,
-      Math.round((sentences[index].split(/\s+/).length * 420) / rate)
+      6000,
+      Math.round((words * 850) / rate)
     );
 
-    // Watchdog in case browser speechSynthesis stalls silently
+    // Watchdog in case browser speechSynthesis stalls silently (never cut off while actively speaking).
     const watchdog = setTimeout(() => {
-      if (!finished && !this.cancelled) {
+      if (!finished && !this.cancelled && !window.speechSynthesis.speaking) {
         finished = true;
         if (this.pulseTimer) clearInterval(this.pulseTimer);
         window.speechSynthesis.cancel();
         this.runTimedFallback(sentences, index, rate, callbacks);
       }
-    }, estimatedMs + 3500);
+    }, estimatedMs + 6000);
 
     utter.onboundary = () => {
       if (!this.cancelled) callbacks.onPulseWord(0.85);
@@ -267,7 +309,7 @@ export class IndonesianBroadcastTts {
       if (this.pulseTimer) clearInterval(this.pulseTimer);
       callbacks.onPulseWord(0);
       if (!this.cancelled) {
-        this.speakIndex(sentences, index + 1, rate, voice, callbacks);
+        this.speakChunks(chunks, chunkIdx + 1, sentences, index, rate, voice, callbacks);
       }
     };
 

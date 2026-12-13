@@ -118,3 +118,30 @@ export function zoneBounds(collection: ZoneCollection): [[number, number], [numb
   }
   return Number.isFinite(minLon) ? [[minLon, minLat], [maxLon, maxLat]] : null;
 }
+
+/**
+ * Builds concentric yellow (outer) and red (inner) hazard zones for all volcanoes
+ * with activity status above Normal (ga_status >= 2).
+ */
+export function allVolcanoHazardZones(
+  volcanoes: Array<{ ga_nama_gapi: string; ga_status: number; ga_lon_gapi: number; ga_lat_gapi: number }>,
+): ZoneCollection {
+  const yellowFeatures: ZoneFeature[] = [];
+  const redFeatures: ZoneFeature[] = [];
+  for (const v of volcanoes) {
+    if (v.ga_status < 2 || !Number.isFinite(v.ga_lon_gapi) || !Number.isFinite(v.ga_lat_gapi)) continue;
+    const redKm = v.ga_status >= 4 ? 5.0 : v.ga_status === 3 ? 4.0 : 2.5;
+    const yellowKm = v.ga_status >= 4 ? 8.0 : v.ga_status === 3 ? 6.5 : 5.0;
+    yellowFeatures.push({
+      type: "Feature",
+      properties: { zone: "yellow", label: `${v.ga_nama_gapi} · Yellow Zone (${yellowKm} km)` },
+      geometry: { type: "Polygon", coordinates: [circleRing(v.ga_lon_gapi, v.ga_lat_gapi, yellowKm, 40)] },
+    });
+    redFeatures.push({
+      type: "Feature",
+      properties: { zone: "red", label: `${v.ga_nama_gapi} · Red Zone (${redKm} km)` },
+      geometry: { type: "Polygon", coordinates: [circleRing(v.ga_lon_gapi, v.ga_lat_gapi, redKm, 40)] },
+    });
+  }
+  return { type: "FeatureCollection", features: [...yellowFeatures, ...redFeatures] };
+}

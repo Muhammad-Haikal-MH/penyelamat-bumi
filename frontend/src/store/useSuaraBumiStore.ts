@@ -236,6 +236,7 @@ export const useSuaraBumiStore = create<SuaraBumiState>((set) => ({
       selectedOfficialQuakeId: null,
       selectedBmkgQuake: null,
       impactEvent: null,
+      riskRoute: null,
       activeNavTab: "map",
       panelContext: "volcano-detail",
       isPanelOpen: openPanel,

@@ -60,7 +60,15 @@ export interface RiskExitResult {
   disclaimer: string;
 }
 
-export type RiskRouteView = RiskRouteResult | RiskExitResult;
+export interface VolcanoSchematicRoute {
+  kind: "volcano-schematic";
+  simulation: true;
+  label: string;
+  scenario: { area_id: string };
+  routes: Record<"shortest" | "risk_aware", Pick<RiskRouteLine, "geometry">>;
+}
+
+export type RiskRouteView = RiskRouteResult | RiskExitResult | VolcanoSchematicRoute;
 
 export interface RiskRouteRequest {
   area_id: string;

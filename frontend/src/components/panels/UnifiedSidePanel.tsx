@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
+import { getVolcanoForecast } from "@/services/simulations";
 import {
   Activity,
   AlertCircle,
@@ -110,6 +112,15 @@ export default function UnifiedSidePanel() {
   const useDetailReport = Boolean(fromSingle && (!volcanoReportDetail?.stale || !fromFeed || officialReports?.stale));
   const officialVarReport = officialVolcano ? (useDetailReport ? fromSingle : fromFeed) : null;
   const varSource = useDetailReport ? volcanoReportDetail : officialReports;
+
+  const volcanoForecastQuery = useQuery({
+    queryKey: ["suarabumi", "forecast", officialVolcano?.ga_code],
+    queryFn: () => getVolcanoForecast(officialVolcano!.ga_code),
+    enabled: panelContext === "volcano-detail" && Boolean(officialVolcano?.ga_code),
+    networkMode: "always",
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
 
   const setVolcanoZones = useSuaraBumiStore((s) => s.setVolcanoZones);
   const volcanoZones = useSuaraBumiStore((s) => s.volcanoZones);
@@ -245,8 +256,11 @@ export default function UnifiedSidePanel() {
           title: `Gunung ${officialVolcano.ga_nama_gapi}`,
           subtitle: `${officialVolcano.ga_prov_gapi}`,
           sentences: officialVolcanoes?.stale || varSource?.stale
-            ? [`Ini arsip MAGMA Indonesia PVMBG untuk Gunung ${officialVolcano.ga_nama_gapi}. Data diambil ${formatWibDateTime(officialVolcanoes?.stale ? officialVolcanoes.fetched_at : varSource?.fetched_at)} dan bukan informasi terkini.`]
-            : buildOfficialVolcanoBroadcast(officialVolcano, officialVarReport),
+            ? [
+                `Ini arsip MAGMA Indonesia PVMBG untuk Gunung ${officialVolcano.ga_nama_gapi}. Data diambil ${formatWibDateTime(officialVolcanoes?.stale ? officialVolcanoes.fetched_at : varSource?.fetched_at)} dan bukan informasi terkini.`,
+                ...buildOfficialVolcanoBroadcast(officialVolcano, officialVarReport, volcanoForecastQuery.data).slice(1),
+              ]
+            : buildOfficialVolcanoBroadcast(officialVolcano, officialVarReport, volcanoForecastQuery.data),
         };
       }
       return {
@@ -362,6 +376,7 @@ export default function UnifiedSidePanel() {
     impactEvent,
     officialVolcano,
     officialVarReport,
+    volcanoForecastQuery.data,
     officialVolcanoes?.stale,
     officialVolcanoes?.fetched_at,
     varSource?.stale,

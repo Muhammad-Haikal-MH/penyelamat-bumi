@@ -16,8 +16,9 @@ import {
   isScenarioThreatened,
   resolveActiveScenario,
 } from "@/lib/geoUtils";
-import { quakeZonesFromContours, zoneBounds, type ZoneCollection } from "@/lib/hazardZones";
+import { allVolcanoHazardZones, quakeZonesFromContours, zoneBounds, type ZoneCollection } from "@/lib/hazardZones";
 import { formatWibDateTime } from "@/lib/magmaHelpers";
+import { buildVolcanoSimulationRoute } from "@/lib/volcanoSimRoute";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
 export default function SuaraBumiMap() {
@@ -54,11 +55,16 @@ export default function SuaraBumiMap() {
   const selectedLocationId = useSuaraBumiStore((s) => s.selectedLocationId);
   const customGpsScenario = useSuaraBumiStore((s) => s.customGpsScenario);
   const liveExitRoute = useSuaraBumiStore((s) => s.liveExitRoute);
-  const riskRoute = useSuaraBumiStore((s) => s.riskRoute);
+  const storedRiskRoute = useSuaraBumiStore((s) => s.riskRoute);
+  const panelContext = useSuaraBumiStore((s) => s.panelContext);
+  const selectedOfficialVolcanoCode = useSuaraBumiStore((s) => s.selectedOfficialVolcanoCode);
   const selectedQuakeId = useSuaraBumiStore((s) => s.selectedQuakeId);
   const focusedMapTarget = useSuaraBumiStore((s) => s.focusedMapTarget);
   const mapPitchMode = useSuaraBumiStore((s) => s.mapPitchMode);
   const isPanelOpen = useSuaraBumiStore((s) => s.isPanelOpen);
+  const selectedVolcano = officialVolcanoes?.data?.find((v) => v.ga_code === selectedOfficialVolcanoCode);
+  const markerRoute = useMemo(() => selectedVolcano ? buildVolcanoSimulationRoute(selectedVolcano) : null, [selectedVolcano]);
+  const riskRoute = !isPanelOpen ? null : panelContext === "volcano-detail" ? markerRoute : panelContext === "route" ? storedRiskRoute : null;
   const toggleMapPitchMode = useSuaraBumiStore((s) => s.toggleMapPitchMode);
   const reducedMotion = useSuaraBumiStore((s) => s.accessibility.reducedMotion);
   const selectOfficialVolcano = useSuaraBumiStore((s) => s.selectOfficialVolcano);
@@ -122,7 +128,10 @@ export default function SuaraBumiMap() {
   );
 
   const showEvacuationRoute =
-    !impactEvent && layers.evacuationRoute && isScenarioThreatened(activeScenario);
+    (panelContext === "route" || panelContext === "location") &&
+    !impactEvent &&
+    layers.evacuationRoute &&
+    isScenarioThreatened(activeScenario);
 
   const latestStateRef = useRef({
     layers,
@@ -396,7 +405,11 @@ export default function SuaraBumiMap() {
       if (riskLines.length) {
         const all = riskLines.flatMap((line) => line.geometry.coordinates);
         const bounds = all.reduce((b, c) => b.extend(c as [number, number]), new maplibregl.LngLatBounds(all[0] as [number, number], all[0] as [number, number]));
-        map.fitBounds(bounds, { padding: 80, duration: 900, maxZoom: 13 });
+        map.fitBounds(bounds, {
+          padding: isPanelOpen && window.innerWidth >= 1024 ? { left: 50, right: 460, top: 90, bottom: 80 } : 55,
+          duration: reducedMotion ? 0 : 650,
+          maxZoom: 13,
+        });
       }
     }
 
@@ -448,13 +461,13 @@ export default function SuaraBumiMap() {
     // Rebuild Google Maps-style Shelter & Floating ETA Badges ONLY when active location is threatened
     routeMarkersRef.current.forEach((m) => m.remove());
     routeMarkersRef.current = [];
-    if (riskRoute) {
+    if (riskRoute && !("kind" in riskRoute)) {
       const safeCoords = "routes" in riskRoute
         ? riskRoute.routes.risk_aware.geometry.coordinates
         : riskRoute.route.geometry.coordinates;
-      const safeLengthKm = ("routes" in riskRoute
-        ? riskRoute.routes.risk_aware.length_m
-        : riskRoute.route.length_m) / 1000;
+      const safeLengthKm = "routes" in riskRoute
+        ? ("length_m" in riskRoute.routes.risk_aware ? riskRoute.routes.risk_aware.length_m / 1000 : null)
+        : riskRoute.route.length_m / 1000;
       const startCoord = safeCoords[0] as [number, number] | undefined;
       const endCoord = safeCoords[safeCoords.length - 1] as [number, number] | undefined;
       const safeMid = safeCoords[Math.floor(safeCoords.length / 2)] as [number, number] | undefined;
@@ -487,7 +500,7 @@ export default function SuaraBumiMap() {
         const safeBadge = document.createElement("div");
         safeBadge.style.cssText =
           "padding:4px 9px;border-radius:8px;background:#ffffff;color:#14532d;border:2px solid #16a34a;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.25);white-space:nowrap;";
-        safeBadge.textContent = `Diperbolehkan • ${safeLengthKm.toFixed(1)} km`;
+        safeBadge.textContent = safeLengthKm !== null ? `Alternatif simulasi • ${safeLengthKm.toFixed(1)} km` : "Contoh memutar (bukan jalur jalan)";
         routeMarkersRef.current.push(
           new maplibregl.Marker({ element: safeBadge, anchor: "left", offset: [12, 0] })
             .setLngLat(safeMid)
@@ -497,7 +510,7 @@ export default function SuaraBumiMap() {
 
       if ("routes" in riskRoute) {
         const blockedCoords = riskRoute.routes.shortest.geometry.coordinates;
-        const blockedLengthKm = riskRoute.routes.shortest.length_m / 1000;
+        const blockedLengthKm = "length_m" in riskRoute.routes.shortest ? riskRoute.routes.shortest.length_m / 1000 : null;
         const blockedMid = blockedCoords[Math.floor(blockedCoords.length / 2)] as [number, number] | undefined;
         const routesDiffer =
           blockedCoords.length !== safeCoords.length ||
@@ -506,7 +519,7 @@ export default function SuaraBumiMap() {
           const blockedBadge = document.createElement("div");
           blockedBadge.style.cssText =
             "padding:4px 9px;border-radius:8px;background:#fef2f2;color:#991b1b;border:2px solid #dc2626;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.25);white-space:nowrap;";
-          blockedBadge.textContent = `Terkendala (Dilarang) • ${blockedLengthKm.toFixed(1)} km`;
+          blockedBadge.textContent = blockedLengthKm !== null ? `Paparan simulasi • ${blockedLengthKm.toFixed(1)} km` : "Contoh melintas (bukan jalur jalan)";
           routeMarkersRef.current.push(
             new maplibregl.Marker({ element: blockedBadge, anchor: "right", offset: [-12, 0] })
               .setLngLat(blockedMid)
@@ -615,13 +628,12 @@ export default function SuaraBumiMap() {
           event.stopPropagation();
           popupRef.current?.remove();
           const coords: [number, number] = [volcano.ga_lon_gapi, volcano.ga_lat_gapi];
-          selectOfficialVolcano(volcano.ga_code, coords, true);
-          map.flyTo({
-            center: coords,
-            zoom: 10.5,
-            pitch: latestStateRef.current.reducedMotion ? 0 : 62,
-            duration: latestStateRef.current.reducedMotion ? 0 : 850,
-          });
+          const state = useSuaraBumiStore.getState();
+          if (state.isPanelOpen && state.panelContext === "route") {
+            useSuaraBumiStore.setState({ selectedOfficialVolcanoCode: volcano.ga_code, impactEvent: null, riskRoute: buildVolcanoSimulationRoute(volcano) });
+          } else {
+            selectOfficialVolcano(volcano.ga_code, coords, true);
+          }
         });
         officialMarkersRef.current.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([volcano.ga_lon_gapi, volcano.ga_lat_gapi]).addTo(map));
       }
@@ -1173,6 +1185,12 @@ export default function SuaraBumiMap() {
     };
   }, [impactEvent, trajectory.data, feltRegions.data, usgsContours.data, impactStep, mapReady, sourcesReadyTick, reducedMotion]);
 
+  const allVolcanoZones = useMemo<ZoneCollection | null>(() => {
+    if (!hasOfficialVolcanoes || !layers.volcanoes || !officialVolcanoes?.data) return null;
+    const zones = allVolcanoHazardZones(officialVolcanoes.data);
+    return zones.features.length ? zones : null;
+  }, [hasOfficialVolcanoes, officialVolcanoes, layers.volcanoes]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -1182,32 +1200,34 @@ export default function SuaraBumiMap() {
     };
     try {
       remove();
-      const zones: ZoneCollection | null = quakeZones ?? (volcanoZones ? volcanoZones.collection : null);
+      const zones: ZoneCollection | null = quakeZones ?? (volcanoZones ? volcanoZones.collection : allVolcanoZones);
       if (!zones) return;
       const colorMatch = ["match", ["get", "zone"], "red", "#dc2626", "#facc15"] as unknown as maplibregl.ExpressionSpecification;
       map.addSource("hazard-zone", { type: "geojson", data: zones as unknown as GeoJSON.FeatureCollection });
       map.addLayer({ id: "hazard-zone-fill", source: "hazard-zone", type: "fill", paint: { "fill-color": colorMatch, "fill-opacity": 0.42 } });
       map.addLayer({ id: "hazard-zone-outline", source: "hazard-zone", type: "line", paint: { "line-color": colorMatch, "line-width": 2, "line-opacity": 0.9 } });
-      const bounds = zoneBounds(zones);
-      if (bounds && !impactEvent) map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 80, bottom: 100 } : 55, maxZoom: 11, duration: reducedMotion ? 0 : 600 });
+      if (quakeZones || volcanoZones) {
+        const bounds = zoneBounds(zones);
+        if (bounds && !impactEvent) map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 80, bottom: 100 } : 55, maxZoom: 11, duration: reducedMotion ? 0 : 600 });
+      }
     } catch {
       const retry = window.setTimeout(() => setSourcesReadyTick((t) => t + 1), 750);
       return () => window.clearTimeout(retry);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quakeZones, volcanoZones, mapReady, sourcesReadyTick]);
+  }, [quakeZones, volcanoZones, allVolcanoZones, mapReady, sourcesReadyTick]);
 
   // Fly to focused location
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !focusedMapTarget) return;
+    if (!map || !mapReady || !focusedMapTarget || (riskRoute && "kind" in riskRoute)) return;
     map.flyTo({
       center: focusedMapTarget,
       zoom: 11.4,
       pitch: mapPitchMode === "3d" ? 60 : 0,
       duration: reducedMotion ? 0 : 850,
     });
-  }, [focusedMapTarget, mapReady, mapPitchMode, reducedMotion]);
+  }, [focusedMapTarget, mapReady, mapPitchMode, reducedMotion, riskRoute]);
 
   const handleZoomIn = () => {
     mapRef.current?.zoomIn({ duration: 240 });
@@ -1269,12 +1289,14 @@ export default function SuaraBumiMap() {
         aria-label="Peta 3D Geospasial SuaraBumi 360 derajat"
       />
 
-      {mapReady && (quakeZones || volcanoZones) && (
+      {mapReady && (quakeZones || volcanoZones || allVolcanoZones) && (
         <div role="status" className="absolute left-3 bottom-24 z-10 max-w-[260px] rounded-xl bg-white/95 border border-slate-200 px-3 py-2 text-[11px] text-slate-700 shadow-lg space-y-1">
-          <p className="font-extrabold text-[#141920]">{quakeZones ? "Zona guncangan (ShakeMap USGS)" : "Zona dari rekomendasi PVMBG"}</p>
-          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-red-600" />{quakeZones ? "Terdampak paling kuat (MMI 7+)" : "Paling berbahaya (radius larangan)"}</p>
-          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-yellow-400" />{quakeZones ? "Terdampak (MMI 5–6)" : "Terdampak (sektor perluasan)"}</p>
-          <p className="text-slate-500">Dari data resmi, bukan prakiraan SuaraBumi. Bukan kanal peringatan resmi.</p>
+          <p className="font-extrabold text-[#141920]">
+            {quakeZones ? "Zona guncangan (ShakeMap USGS)" : volcanoZones ? "Zona dari rekomendasi PVMBG" : "Zona bahaya gunung Level II–IV (Ilustrasi)"}
+          </p>
+          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-red-600" />{quakeZones ? "Terdampak paling kuat (MMI 7+)" : volcanoZones ? "Paling berbahaya (radius larangan)" : "Red Zone (bahaya inti kawah)"}</p>
+          <p className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-yellow-400" />{quakeZones ? "Terdampak (MMI 5–6)" : volcanoZones ? "Terdampak (sektor perluasan)" : "Yellow Zone (area waspada luar)"}</p>
+          <p className="text-slate-500">{quakeZones || volcanoZones ? "Dari data resmi, bukan prakiraan SuaraBumi. Bukan kanal peringatan resmi." : "Ilustrasi zona berdasarkan status MAGMA (selain Normal). Bukan kanal peringatan resmi."}</p>
         </div>
       )}
 
