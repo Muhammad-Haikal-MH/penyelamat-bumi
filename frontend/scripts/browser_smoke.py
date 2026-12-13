@@ -75,7 +75,7 @@ try:
     print("end_date", js(f'({set_date})("[aria-label=\\"Tanggal akhir riwayat gunung\\"]","2026-07-14")'))
     print("start_date", js(f'({set_date})("[aria-label=\\"Tanggal mulai riwayat gunung\\"]","2026-07-14")'))
     try:
-        eruption_button = wait_for('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Demo erupsi di peta"))?.textContent || null', 20)
+        eruption_button = wait_for('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Lihat pergerakan abu di peta"))?.textContent || null', 20)
     except TimeoutError:
         print("history_status", js('document.body.innerText.slice(-1600)'))
         print("ven_direct", js('fetch("http://127.0.0.1:8000/api/magma/eruptions/filter?code=SMR&start_date=2026-07-14&end_date=2026-07-14&page=1").then(r=>({status:r.status,ok:r.ok})).catch(e=>({error:String(e)}))'))
@@ -83,7 +83,7 @@ try:
         print("volcano_direct", js('fetch("http://127.0.0.1:8000/api/magma/volcanoes").then(r=>({status:r.status,ok:r.ok})).catch(e=>({error:String(e)}))'))
         raise
     print("eruption_button", eruption_button)
-    js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Demo erupsi di peta")).click()')
+    js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Lihat pergerakan abu di peta")).click()')
     print("eruption_impact_banner", wait_for('document.body.innerText.includes("Rekonstruksi kejadian historis")', 15))
     time.sleep(5)
     print("eruption_trajectory_visible", js('document.body.innerText.includes("Estimasi lintasan parcel angin 4 jam")'))
@@ -94,7 +94,7 @@ try:
     if quake:
         wait_for('document.body.innerText.includes("Riwayat gempa sekitar titik")', 15)
         print("quake_sidebar", True)
-        js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Demo guncangan di peta")).click()')
+        js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Lihat guncangan di peta")).click()')
         print("quake_impact_banner", wait_for('document.body.innerText.includes("Titik episentrum kejadian") || document.body.innerText.includes("Kontur MMI") || document.body.innerText.includes("Legenda MMI")', 15))
         screenshot("suarabumi_quake_browser.png")
     js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.trim()==="Info Terkini")?.click()')
@@ -103,7 +103,7 @@ try:
     print("clicked_bmkg_felt", felt_clicked)
     if felt_clicked:
         wait_for('document.body.innerText.includes("Riwayat gempa sekitar titik")', 15)
-        js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Demo guncangan di peta")).click()')
+        js('Array.from(document.querySelectorAll("button")).find(x=>x.textContent.includes("Lihat guncangan di peta")).click()')
         print("bmkg_mmi_visible", wait_for('document.body.innerText.includes("Legenda MMI")', 15))
         screenshot("suarabumi_bmkg_mmi_browser.png")
     print("clicked_tangkuban", js('(()=>{const x=Array.from(document.querySelectorAll("[data-marker-kind=official-volcano]")).find(x=>(x.getAttribute("aria-label")||"").includes("Tangkuban Parahu"));if(x){x.click();return true}return false})()'))

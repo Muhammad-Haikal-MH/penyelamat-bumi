@@ -30,4 +30,6 @@ Sumber: [MAGMA Indonesia, PVMBG](https://magma.esdm.go.id/), [BMKG Data Gempa](h
 
 SuaraBumi bukan kanal peringatan resmi PVMBG/BMKG. Jangan tampilkan data cache `stale: true` sebagai informasi terkini. Sebelum pengumpulan, keluarkan Postman Collection JSON, `.env`, SQLite state/token/cache, dan log dari ZIP.
 
+Audit UI peta: ringkasan kejadian dipindah ke bawah navbar agar tidak menutup kontrol aksesibilitas/suara/legenda di kiri bawah. CTA sidebar mengarahkan pengguna ke riwayat dan tombol visualisasi kejadian. Visualisasi kejadian tetap memakai garis lintasan angin, kontur MMI USGS, atau marker wilayah BMKG sesuai data yang tersedia.
+
 Pemeriksaan `python backend/check_submission.py` pada direktori kerja saat ini sengaja gagal karena `backend/.env`, ekspor Postman Collection, dan `backend/.state/magma.sqlite3` masih dipakai untuk pengembangan lokal. Ketiganya diabaikan Git, tetapi harus dikeluarkan dari arsip final. Jalankan `python backend/check_submission.py --archive <nama-arsip.zip>` sebelum menyerahkan ZIP.
