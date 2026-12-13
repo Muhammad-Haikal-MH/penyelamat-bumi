@@ -580,6 +580,8 @@ export default function SuaraBumiMap() {
       remove("impact-trajectory-samples");
       remove("impact-trajectory-head");
       remove("impact-trajectory-line");
+      remove("impact-wind-particles");
+      remove("impact-ash-plume-puffs");
       remove("impact-ash-plume-outer");
       remove("impact-ash-plume");
       remove("impact-ash-column");
@@ -600,59 +602,205 @@ export default function SuaraBumiMap() {
         map.addLayer({ id: "impact-ash-column", source: "impact-ash-column", type: "fill-extrusion", paint: { "fill-extrusion-color": "#475569", "fill-extrusion-height": impactEvent.plumeHeightM, "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.58 } });
       }
 
-      if (impactEvent?.kind === "eruption" && trajectory.data?.trajectory?.geometry?.coordinates) {
-        const all = trajectory.data.trajectory.geometry.coordinates;
-        const coordinates = all.slice(0, Math.max(1, Math.min(all.length, impactStep + 1)));
-        const lineData = {
-          type: "Feature" as const,
-          properties: {},
-          geometry: {
-            type: "LineString" as const,
-            coordinates: coordinates.length === 1 ? [coordinates[0], coordinates[0]] : coordinates,
-          },
+      const hasTrajectoryCoords =
+        impactEvent?.kind === "eruption" &&
+        Boolean(trajectory.data?.trajectory?.geometry?.coordinates?.length);
+      const hasObservedBearing =
+        impactEvent?.kind === "eruption" &&
+        impactEvent.observedBearing !== null &&
+        Number.isFinite(impactEvent.observedBearing);
+
+      if (impactEvent?.kind === "eruption" && (hasTrajectoryCoords || hasObservedBearing)) {
+        const poly: number[][] = hasTrajectoryCoords
+          ? (() => {
+              const all = trajectory.data!.trajectory.geometry.coordinates;
+              const visible = all.slice(0, Math.max(1, Math.min(all.length, impactStep + 1)));
+              return visible.length >= 2
+                ? visible
+                : [all[0], [all[0][0] + (all[1]?.[0] ?? all[0][0] + 0.08) - all[0][0], all[0][1] + (all[1]?.[1] ?? all[0][1] + 0.04) - all[0][1]]];
+            })()
+          : (() => {
+              // Fallback plume along official MAGMA observed bearing when Open-Meteo wind is unavailable
+              const rad = (impactEvent.observedBearing! * Math.PI) / 180;
+              const lengthDeg = 0.14;
+              const dLon = Math.sin(rad) * lengthDeg;
+              const dLat = Math.cos(rad) * lengthDeg;
+              return [
+                [impactEvent.longitude, impactEvent.latitude],
+                [impactEvent.longitude + dLon * 0.5, impactEvent.latitude + dLat * 0.5],
+                [impactEvent.longitude + dLon, impactEvent.latitude + dLat],
+              ];
+            })();
+
+        // Interpolate [lon, lat] and perpendicular normal along the trajectory (t in 0..1)
+        const sampleAlong = (tRaw: number) => {
+          const t = Math.max(0, Math.min(1, tRaw));
+          const maxSeg = poly.length - 1;
+          const scaled = t * maxSeg;
+          const idx = Math.min(maxSeg - 1, Math.floor(scaled));
+          const localT = scaled - idx;
+          const a = poly[idx];
+          const b = poly[idx + 1];
+          const lon = a[0] + (b[0] - a[0]) * localT;
+          const lat = a[1] + (b[1] - a[1]) * localT;
+          const dx = b[0] - a[0];
+          const dy = b[1] - a[1];
+          const len = Math.hypot(dx, dy) || 1;
+          return { lon, lat, nx: -dy / len, ny: dx / len, spread: len * maxSeg };
         };
 
-        // Soft drifting ash/wind corridor behind the moving head
-        map.addSource("impact-ash-plume-outer", { type: "geojson", data: lineData });
+        // 1. Layered Gaussian Ash Plume (dense near crater -> wide & fading downwind)
+        const puffFeatures: GeoJSON.Feature<GeoJSON.Point>[] = [];
+        const puffCount = 34;
+        for (let i = 0; i < puffCount; i++) {
+          const t = i / (puffCount - 1);
+          const { lon, lat, nx, ny } = sampleAlong(t);
+          // Central spine puff
+          puffFeatures.push({
+            type: "Feature",
+            properties: {
+              t,
+              opacity: Number((0.56 * (1 - t * 0.78) + 0.08).toFixed(3)),
+              radiusBase: Number((14 + t * 44).toFixed(1)),
+              tier: t < 0.22 ? 0 : t < 0.55 ? 1 : 2,
+            },
+            geometry: { type: "Point", coordinates: [lon, lat] },
+          });
+          // Soft lateral widening puffs forming a realistic smoke cone
+          if (i % 2 === 0) {
+            const latOffsetDeg = (0.008 + t * 0.055) * (i % 4 === 0 ? 1 : -1);
+            puffFeatures.push({
+              type: "Feature",
+              properties: {
+                t,
+                opacity: Number((0.28 * (1 - t * 0.72) + 0.04).toFixed(3)),
+                radiusBase: Number((16 + t * 50).toFixed(1)),
+                tier: t < 0.18 ? 1 : 2,
+              },
+              geometry: {
+                type: "Point",
+                coordinates: [lon + nx * latOffsetDeg, lat + ny * latOffsetDeg],
+              },
+            });
+          }
+        }
+
+        map.addSource("impact-ash-plume-puffs", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: puffFeatures },
+        });
         map.addLayer({
-          id: "impact-ash-plume-outer",
-          source: "impact-ash-plume-outer",
-          type: "line",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": "#64748b", "line-width": 44, "line-opacity": 0.22, "line-blur": 14 },
+          id: "impact-ash-plume-puffs",
+          source: "impact-ash-plume-puffs",
+          type: "circle",
+          paint: {
+            "circle-radius": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              5, ["*", ["get", "radiusBase"], 0.45],
+              8, ["*", ["get", "radiusBase"], 0.95],
+              11, ["*", ["get", "radiusBase"], 1.8],
+            ],
+            "circle-color": [
+              "match",
+              ["get", "tier"],
+              0, "#334155",
+              1, "#64748b",
+              "#94a3b8",
+            ],
+            "circle-opacity": ["get", "opacity"],
+            "circle-blur": 1,
+          },
         });
 
-        map.addSource("impact-ash-plume", { type: "geojson", data: lineData });
+        // Subtle warm volcanic core right above the crater
+        map.addSource("impact-ash-plume", {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Point", coordinates: poly[0] },
+          },
+        });
         map.addLayer({
           id: "impact-ash-plume",
           source: "impact-ash-plume",
-          type: "line",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": "#fb923c", "line-width": 18, "line-opacity": 0.34, "line-blur": 6 },
-        });
-
-        map.addSource("impact-trajectory-line", { type: "geojson", data: lineData });
-        map.addLayer({
-          id: "impact-trajectory-line",
-          source: "impact-trajectory-line",
-          type: "line",
-          layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": "#ea580c", "line-width": 4, "line-opacity": 0.92, "line-dasharray": [2, 1.4] },
-        });
-
-        map.addSource("impact-trajectory-head", {
-          type: "geojson",
-          data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: coordinates[coordinates.length - 1] } },
-        });
-        map.addLayer({
-          id: "impact-trajectory-head",
-          source: "impact-trajectory-head",
           type: "circle",
-          paint: { "circle-radius": 9, "circle-color": "#f97316", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 10, 9, 26, 12, 46],
+            "circle-color": "#c2410c",
+            "circle-opacity": 0.42,
+            "circle-blur": 0.9,
+          },
         });
 
-        const sampleFeatures = trajectory.data.samples
-          .slice(0, Math.max(1, Math.min(trajectory.data.samples.length, impactStep + 1)))
+        // 2. Drifting Wind Streamline Particles (Windy-style advection)
+        const particleCount = 26;
+        const seeds = Array.from({ length: particleCount }, (_, i) => ({
+          phase: i / particleCount,
+          lane: ((i % 5) - 2) * 0.42,
+          speed: 0.09 + (i % 3) * 0.025,
+          size: 2.6 + (i % 4) * 0.7,
+        }));
+
+        const buildParticles = (elapsedSec: number): GeoJSON.FeatureCollection<GeoJSON.Point> => ({
+          type: "FeatureCollection",
+          features: seeds.map((s) => {
+            const t = (s.phase + elapsedSec * s.speed) % 1;
+            const { lon, lat, nx, ny } = sampleAlong(t);
+            const wobble = Math.sin(elapsedSec * 1.4 + s.phase * Math.PI * 6) * (0.004 + t * 0.012);
+            const lateral = s.lane * (0.008 + t * 0.085) + wobble;
+            const alpha = Math.sin(t * Math.PI) * 0.78;
+            return {
+              type: "Feature",
+              properties: {
+                alpha: Number(Math.max(0.05, alpha).toFixed(3)),
+                size: s.size,
+              },
+              geometry: {
+                type: "Point",
+                coordinates: [lon + nx * lateral, lat + ny * lateral],
+              },
+            };
+          }),
+        });
+
+        map.addSource("impact-wind-particles", {
+          type: "geojson",
+          data: buildParticles(0),
+        });
+        map.addLayer({
+          id: "impact-wind-particles",
+          source: "impact-wind-particles",
+          type: "circle",
+          paint: {
+            "circle-radius": ["get", "size"],
+            "circle-color": "#f8fafc",
+            "circle-opacity": ["get", "alpha"],
+            "circle-blur": 0.45,
+          },
+        });
+
+        if (!reducedMotion) {
+          let rafId = 0;
+          const startMs = performance.now();
+          let lastUpdate = 0;
+          const tick = (now: number) => {
+            if (now - lastUpdate > 50) {
+              lastUpdate = now;
+              const src = map.getSource("impact-wind-particles") as maplibregl.GeoJSONSource | undefined;
+              if (src) src.setData(buildParticles((now - startMs) / 1000));
+            }
+            rafId = window.requestAnimationFrame(tick);
+          };
+          rafId = window.requestAnimationFrame(tick);
+          cleanupHandlers.push(() => window.cancelAnimationFrame(rafId));
+        }
+
+        // 3. Subtle clickable sample nodes along the trajectory (when Open-Meteo samples exist)
+        const sampleFeatures = (trajectory.data?.samples ?? [])
+          .slice(0, Math.max(1, Math.min((trajectory.data?.samples ?? []).length, impactStep + 1)))
           .map((s, idx) => ({
             type: "Feature" as const,
             properties: {
@@ -673,7 +821,12 @@ export default function SuaraBumiMap() {
           id: "impact-trajectory-samples",
           source: "impact-trajectory-samples",
           type: "circle",
-          paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#ea580c", "circle-stroke-width": 2, "circle-opacity": 0.92 },
+          paint: {
+            "circle-radius": 5,
+            "circle-color": "rgba(255,255,255,0.65)",
+            "circle-stroke-color": "#c2410c",
+            "circle-stroke-width": 1.6,
+          },
         });
 
         const onSampleClick = (ev: maplibregl.MapLayerMouseEvent) => {
@@ -919,9 +1072,25 @@ export default function SuaraBumiMap() {
         <p>{impactEvent.source} · {impactEvent.time ? new Date(impactEvent.time).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "Waktu tidak tersedia"}</p>
         {impactEvent.kind === "eruption" ? <>
           <p>{impactEvent.volcano} · tinggi kolom {impactEvent.plumeHeightM ?? "tidak tersedia"} m di atas puncak. Kolom 3D skematis; lebar simbol bukan sebaran abu.</p>
-          {trajectory.data ? <><p className="rounded-lg bg-slate-100 px-3 py-2 text-slate-800">Estimasi lintasan parcel angin 4 jam, Open-Meteo · diambil {new Date(trajectory.data.fetched_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}{trajectory.data.stale ? " · data lama/arsip" : ""}. Bukan deposisi atau wilayah pasti terdampak.</p>
-            <label className="block rounded-lg bg-orange-50 px-3 py-2 font-bold text-orange-950">Lihat pergerakan: +{impactStep} jam<input aria-label="Waktu lintasan abu" type="range" min={0} max={trajectory.data.samples.length - 1} value={impactStep} onChange={(event) => setImpactStep(Number(event.target.value))} className="mt-2 w-full accent-orange-700" /></label></>
-            : <p>{trajectory.isFetching ? "Menghitung dari angin saat kejadian…" : trajectory.isError ? "Angin historis belum tersedia. " : "Tinggi atau waktu kejadian belum lengkap. "}{impactEvent.observedBearing !== null ? "Panah menunjukkan arah abu teramati MAGMA, tanpa estimasi jarak." : "Arah abu teramati tidak tersedia."}</p>}
+          {trajectory.data ? <>
+            <p className="rounded-lg bg-slate-100 px-3 py-2 text-slate-800">Ilustrasi kabut asap & aliran angin 4 jam (Open-Meteo) · diambil {new Date(trajectory.data.fetched_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}{trajectory.data.stale ? " · data lama/arsip" : ""}. Bukan peta ketebalan abu aktual di permukaan.</p>
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600">
+              <span>Pekat (dekat kawah)</span>
+              <span className="h-2.5 flex-1 rounded-full bg-gradient-to-r from-[#334155] via-[#64748b] to-[#cbd5e1]/40" />
+              <span>Tipis</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setImpactStep((s) => (s >= trajectory.data!.samples.length - 1 ? 0 : s + 1))}
+                className="inline-flex items-center justify-center rounded-lg bg-[#c2410c] hover:bg-[#9a3412] px-3 py-2 text-xs font-bold text-white cursor-pointer shrink-0"
+              >
+                Lihat Pergerakan Angin (+{impactStep} jam)
+              </button>
+            </div>
+            <input aria-label="Waktu lintasan abu" type="range" min={0} max={trajectory.data.samples.length - 1} value={impactStep} onChange={(event) => setImpactStep(Number(event.target.value))} className="w-full accent-orange-700" />
+          </>
+            : <p>{trajectory.isFetching ? "Menghitung dari angin saat kejadian…" : trajectory.isError ? "Angin historis belum tersedia. " : "Tinggi atau waktu kejadian belum lengkap. "}{impactEvent.observedBearing !== null ? "Menampilkan ilustrasi kabut asap searah abu teramati MAGMA (tanpa estimasi jarak angin historis)." : "Arah abu teramati tidak tersedia."}</p>}
         </> : <>
           {usgsContours.data?.data.geojson.features.length ? <p>Kontur MMI USGS ShakeMap v{usgsContours.data.data.product_version ?? "?"} · diperbarui {usgsContours.data.data.product_updated_at ? new Date(usgsContours.data.data.product_updated_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "waktu tidak tersedia"}{usgsContours.data.stale ? " · data lama/arsip" : ""}.{usgsContours.data.match ? ` Kecocokan: selisih waktu ${usgsContours.data.match.time_difference_seconds} detik, jarak ${usgsContours.data.match.distance_km} km.` : ""} Kontur adalah estimasi model, bukan batas dampak pasti.</p>
           : feltRegions.data?.regions.length ? <><p>{feltRegions.data.stale ? "Data lama/arsip" : "Laporan BMKG"} · diambil {new Date(feltRegions.data.fetched_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}. Titik adalah koordinat acuan wilayah Laravel Nusa/Peta Nusa, bukan kontur intensitas.</p>{feltRegions.data.unmatched.length > 0 && <p>Wilayah belum tercocokkan: {feltRegions.data.unmatched.join(", ")}.</p>}</>

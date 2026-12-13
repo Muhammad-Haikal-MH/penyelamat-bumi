@@ -1073,7 +1073,7 @@ export default function UnifiedSidePanel() {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 px-3.5 py-2 font-bold text-white cursor-pointer"
                         >
                           <Waves className="w-3.5 h-3.5" />
-                          <span>Demo Guncangan di Peta</span>
+                          <span>Lihat Guncangan Gempa</span>
                         </button>
                       )}
 
