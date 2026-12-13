@@ -14,7 +14,6 @@ import { USER_LOCATION_SCENARIOS } from "@/data/mockGeohazard";
 import { useMagmaCapFeedQuery, useMagmaVolcanoesQuery } from "@/hooks/useDisasterQueries";
 import { isScenarioThreatened, resolveActiveScenario } from "@/lib/geoUtils";
 import { getLevelLabel } from "@/lib/magmaHelpers";
-import MapLegendWidget from "@/components/shell/MapLegendWidget";
 import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 
 interface BrowserSpeechRecognition {
@@ -414,43 +413,18 @@ export default function AccessibilityWidget() {
         </div>
       )}
 
-      {/* Sticky Bottom-Left Accessibility + Voice Pill */}
+      {/* Sticky Bottom-Left Accessibility Pill */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => updateAccessibility({ isOpen: !a11y.isOpen })}
           aria-expanded={a11y.isOpen}
-          aria-label="Buka Widget Aksesibilitas dan Suara"
+          aria-label="Buka Widget Aksesibilitas"
           className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-xs font-bold shadow-[0_10px_24px_rgba(15,23,42,0.34)] cursor-pointer transition-colors"
         >
           <Accessibility className="w-4 h-4" />
           <span>Aksesibilitas</span>
         </button>
-
-        <button
-          type="button"
-          onClick={handleReadPageAloud}
-          title="Bacakan ringkasan status keselamatan"
-          aria-label={
-            readingPage ? "Hentikan pembacaan suara" : "Bacakan informasi keselamatan"
-          }
-          className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-bold shadow-lg cursor-pointer transition-colors ${
-            readingPage
-              ? "bg-[#dc2626] text-white"
-              : "bg-[#141920] hover:bg-slate-800 text-white"
-          }`}
-        >
-          {readingPage ? (
-            <VolumeX className="w-4 h-4" />
-          ) : (
-            <Volume2 className="w-4 h-4 text-orange-400" />
-          )}
-          <span className="hidden sm:inline">
-            {readingPage ? "Stop Suara" : "Suara"}
-          </span>
-        </button>
-
-        <MapLegendWidget />
       </div>
     </div>
   );

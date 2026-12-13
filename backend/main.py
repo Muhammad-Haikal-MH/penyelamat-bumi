@@ -30,7 +30,16 @@ load_dotenv(BACKEND_DIR / ".env")
 app = FastAPI(title="SuaraBumi API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.environ["FRONTEND_ORIGIN"]] if os.getenv("FRONTEND_ORIGIN") else ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=(
+        [origin.strip() for origin in os.environ["FRONTEND_ORIGIN"].split(",") if origin.strip()]
+        if os.getenv("FRONTEND_ORIGIN")
+        else [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
+        ]
+    ),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

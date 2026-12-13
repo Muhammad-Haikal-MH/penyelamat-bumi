@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useDragControls } from "motion/react";
 import {
   Activity,
   AlertCircle,
@@ -62,6 +62,7 @@ import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 import { VolcanoLevel } from "@/types/disaster";
 
 export default function UnifiedSidePanel() {
+  const dragControls = useDragControls();
   const [volcanoTab, setVolcanoTab] = useState<
     "ringkasan" | "visual" | "kegempaan" | "riwayat" | "simulasi"
   >("ringkasan");
@@ -373,61 +374,25 @@ export default function UnifiedSidePanel() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-        ) : (
+        ) : activeSimulation ? (
           <div className="pointer-events-auto ml-auto w-full lg:w-auto inline-flex items-center justify-between lg:justify-start gap-2.5 rounded-full bg-[#ffffff]/95 text-[#141920] px-3.5 py-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.2)]">
             <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  activeSimulation ? "bg-[#c2410c]" : "bg-[#15803d]"
-                }`}
-              />
+              <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-[#c2410c]" />
               <span className="text-xs sm:text-sm font-bold truncate max-w-[210px] sm:max-w-[300px]">
-                {activeSimulation
-                  ? "Simulasi & Pewarnaan inaRISK Aktif"
-                  : highestOfficialVolcano
-                  ? `${officialVolcanoes?.data.length} Gunung Api Resmi MAGMA`
-                  : "Peta Pantauan Gunung & Gempa"}
+                Simulasi & Pewarnaan inaRISK Aktif
               </span>
             </div>
-            {activeSimulation ? (
-              <button
-                type="button"
-                data-primary-action="true"
-                onClick={stopSimulation}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Tutup Simulasi</span>
-              </button>
-            ) : highestOfficialVolcano ? (
-              <button
-                type="button"
-                data-primary-action="true"
-                onClick={() =>
-                  selectOfficialVolcano(
-                    highestOfficialVolcano.ga_code,
-                    [highestOfficialVolcano.ga_lon_gapi, highestOfficialVolcano.ga_lat_gapi],
-                    true
-                  )
-                }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
-              >
-                <span>G. {highestOfficialVolcano.ga_nama_gapi}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-primary-action="true"
-                onClick={() => selectNavTab("updates")}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
-              >
-                <span>Buka Info Terkini</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <button
+              type="button"
+              data-primary-action="true"
+              onClick={stopSimulation}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141920] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Tutup Simulasi</span>
+            </button>
           </div>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -437,14 +402,36 @@ export default function UnifiedSidePanel() {
       initial={{ opacity: 0, x: 18 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.18, ease: "easeOut" }}
+      drag="y"
+      dragListener={false}
+      dragControls={dragControls}
+      dragConstraints={{ top: 0, bottom: 320 }}
+      dragElastic={{ top: 0, bottom: 0.25 }}
+      dragSnapToOrigin
+      onDragEnd={(_, info) => {
+        if (window.innerWidth < 768 && (info.offset.y > 100 || info.velocity.y > 450)) {
+          closePanel();
+        }
+      }}
       aria-label="Panel Presenter dan Detail Informasi Kebencanaan"
-      className="fixed z-30 bottom-[58px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[520px] lg:w-[560px] max-h-[76vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
+      className="fixed z-40 md:z-30 bottom-[52px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[520px] lg:w-[560px] max-h-[80vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
     >
-      <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#ffffff]">
-        <span className="w-10 h-1 rounded-full bg-slate-300" />
+      <div
+        onPointerDown={(e) => {
+          if (window.innerWidth < 768) dragControls.start(e);
+        }}
+        className="md:hidden flex flex-col items-center justify-center pt-2.5 pb-1.5 bg-[#ffffff] touch-none cursor-grab active:cursor-grabbing"
+        aria-label="Tarik ke bawah untuk menutup panel"
+      >
+        <span className="w-12 h-1.5 rounded-full bg-slate-300" />
       </div>
 
-      <div className="bg-[#ffffff] px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+      <div
+        onPointerDown={(e) => {
+          if (window.innerWidth < 768) dragControls.start(e);
+        }}
+        className="bg-[#ffffff] px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 touch-none md:touch-auto"
+      >
         <div className="flex items-center gap-2 min-w-0">
           <span
             style={{ backgroundColor: contextMeta.badgeBg, color: contextMeta.badgeText }}

@@ -323,24 +323,24 @@ export default function DirectoryPortal() {
       const latestEntry = capFeed?.data?.entries?.[0];
       if (latestEntry?.title) {
         return {
-          heading: "Buletin Info Terkini MAGMA",
+          heading: "Dengarkan Kabar Terkini",
           sub: capFeed?.stale
-            ? "Arsip cache laporan resmi PVMBG"
-            : "Laporan resmi terbaru MAGMA Indonesia, PVMBG",
+            ? "Ringkasan dari arsip tersimpan — putar untuk mendengar"
+            : "Ringkasan santai dari presenter agar Anda tetap waspada",
           sentences: [
-            "Selamat datang di Info Terkini SuaraBumi bersumber dari MAGMA Indonesia PVMBG.",
+            "Halo, berikut kabar kebencanaan terkini untuk Anda.",
             latestEntry.title,
             latestEntry.summary ??
-              "Pilih salah satu berita di sebelah kiri untuk mendengarkan ringkasan laporan resminya.",
+              "Silakan telusuri laporan di samping sesuai tanggal atau kategori yang Anda butuhkan.",
           ],
         };
       }
       return {
-        heading: "Buletin Info Terkini SuaraBumi",
-        sub: "Ringkasan berita kebencanaan resmi MAGMA Indonesia, PVMBG",
+        heading: "Dengarkan Kabar Terkini",
+        sub: "Ringkasan santai dari presenter agar Anda tetap waspada",
         sentences: [
-          "Selamat datang di Info Terkini SuaraBumi.",
-          "Pilih tab Gunung Api dan Erupsi, Gempa Bumi, atau Laporan Khusus lalu klik Bacakan untuk mendengarkan ringkasannya.",
+          "Halo, selamat datang di SuaraBumi.",
+          "Pilih tab Gunung Api dan Erupsi, Gempa Bumi, atau Laporan Khusus untuk melihat kabar terbaru.",
         ],
       };
     }
@@ -351,8 +351,8 @@ export default function DirectoryPortal() {
         [...volcanoes].sort((a, b) => b.ga_status - a.ga_status)[0];
       const report = reportsList.find((r) => r.gunung_api.code === picked.ga_code);
       return {
-        heading: `Gunung ${picked.ga_nama_gapi}`,
-        sub: `Level ${picked.ga_status} ${getLevelLabel(picked.ga_status)} • MAGMA Indonesia, PVMBG`,
+        heading: `Dengarkan Kondisi Gunung ${picked.ga_nama_gapi}`,
+        sub: `Status Level ${picked.ga_status} (${getLevelLabel(picked.ga_status)})`,
         sentences: buildOfficialVolcanoBroadcast(picked, report),
       };
     }
@@ -360,15 +360,15 @@ export default function DirectoryPortal() {
     if (dirTab === "earthquakes" && unifiedQuakes.length > 0) {
       const q = unifiedQuakes[0];
       return {
-        heading: q.title,
-        sub: `Gempa Tektonik (${q.sourceLabel}) • M${q.magnitude?.toFixed(1) ?? "—"}`,
+        heading: "Dengarkan Info Gempa Terbaru",
+        sub: `${q.title} • M${q.magnitude?.toFixed(1) ?? "—"}`,
         sentences: q.broadcastSentences,
       };
     }
 
     return {
-      heading: `Simulasi Demo: ${activeDemoVolcano.name}`,
-      sub: `Skenario Riset LSTM & Sebaran Abu (Bukan Data Resmi MAGMA)`,
+      heading: "Dengarkan Penjelasan Simulasi",
+      sub: `Contoh edukatif: ${activeDemoVolcano.name} (bukan data aktual)`,
       sentences: activeDemoVolcano.broadcastScript,
     };
   }, [
@@ -391,11 +391,11 @@ export default function DirectoryPortal() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: "easeOut" }}
       aria-label="Pusat Informasi Terkini dan Data Gunung Api serta Gempa Tektonik"
-      className="fixed inset-0 z-20 bg-[#f4f6f8] text-[#141920] pt-[122px] lg:pt-[76px] pb-[64px] overflow-y-auto"
+      className="fixed inset-0 z-20 bg-[#f4f6f8] text-[#141920] pt-[118px] lg:pt-[76px] pb-[60px] overflow-y-auto lg:overflow-hidden"
     >
-      <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-4 space-y-5">
+      <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-3 lg:py-3.5 space-y-4 lg:space-y-3 lg:h-full lg:flex lg:flex-col">
         {/* Top Portal Header */}
-        <div className="bg-white rounded-2xl border border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
           <div>
             <h1 className="text-lg sm:text-xl font-extrabold text-[#141920] flex items-center gap-2">
               {activeNavTab === "updates" ? (
@@ -410,10 +410,10 @@ export default function DirectoryPortal() {
                 </>
               )}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
               {activeNavTab === "updates"
-                ? "Berita dan peringatan resmi dari MAGMA Indonesia, PVMBG disajikan rapi dalam linimasa kronologis."
-                : "Pantau status gunung api (erupsi & kegempaan vulkanik) serta kejadian gempa tektonik dari BMKG dan PVMBG."}
+                ? "Ikuti kabar gunung api, gempa bumi, dan laporan khusus dalam linimasa yang mudah dibaca."
+                : "Pantau kondisi gunung api (erupsi & kegempaan vulkanik) serta gempa tektonik di Indonesia."}
             </p>
           </div>
 
@@ -431,9 +431,9 @@ export default function DirectoryPortal() {
           </button>
         </div>
 
-        {/* 2-Column Layout: Virtual Presenter ALWAYS first on mobile & sticky right on desktop */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-4 space-y-4">
+        {/* 2-Column Layout: Presenter ALWAYS first on mobile & fixed right on desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+          <aside className="lg:col-span-4 lg:order-2 lg:h-full lg:overflow-y-auto space-y-4">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
               <div>
                 <h2 className="text-sm font-extrabold text-[#141920] flex items-center gap-1.5">
@@ -449,7 +449,7 @@ export default function DirectoryPortal() {
             </div>
           </aside>
 
-          <div className="lg:col-span-8 lg:order-1 space-y-4">
+          <div className="lg:col-span-8 lg:order-1 space-y-4 lg:space-y-3 lg:h-full lg:flex lg:flex-col lg:min-h-0 lg:overflow-hidden">
             {activeNavTab === "updates" && (
               <NewsUpdatesView
                 onSelectPresenterScript={(heading, sub, sentences) =>
@@ -461,7 +461,7 @@ export default function DirectoryPortal() {
             {activeNavTab === "directory" && (
               <>
                 {/* Segmented Tabs + Single Attribution Banner */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5 shrink-0">
                   <div
                     role="tablist"
                     aria-label="Kategori Data Kebencanaan"
@@ -551,9 +551,9 @@ export default function DirectoryPortal() {
 
                 {/* SUB-TAB 1: GUNUNG API & ERUPSI */}
                 {dirTab === "volcanoes" && (
-                  <div className="space-y-4">
+                  <div className="space-y-4 lg:space-y-3 lg:flex-1 lg:flex lg:flex-col lg:min-h-0 lg:overflow-hidden">
                     {/* 4 Summary KPI Cards (1-click level filters) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
                       {[4, 3, 2, 1].map((lvl) => {
                         const meta = VOLCANO_LEVEL_META[lvl as VolcanoLevel];
                         const countFromSummary = statusLevels?.data?.latest?.find(
@@ -594,11 +594,11 @@ export default function DirectoryPortal() {
                       })}
                     </div>
 
-                    {/* 2-Column Filter + List */}
-                    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
+                    {/* 2-Column Filter + Scrollable List */}
+                    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start lg:flex-1 lg:min-h-0 lg:overflow-hidden">
                       <aside
                         aria-label="Filter Data Gunung Api"
-                        className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:sticky lg:top-4"
+                        className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:max-h-full lg:overflow-y-auto"
                       >
                         <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                           <Filter className="w-4 h-4 text-[#c2410c]" />
@@ -665,10 +665,10 @@ export default function DirectoryPortal() {
                         </button>
                       </aside>
 
-                      <div className="space-y-3">
+                      <div className="space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1.5 lg:pb-4">
                         {volcanoes.length === 0 ? (
                           <div className="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-600">
-                            Data resmi gunung api MAGMA belum tersedia. Periksa koneksi backend dan muat ulang untuk melihat laporan resmi.
+                            Data gunung api belum tersedia saat ini. Periksa koneksi backend lalu muat ulang halaman.
                           </div>
                         ) : filteredVolcanoes.length === 0 ? (
                           <div className="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-600">
@@ -835,24 +835,6 @@ export default function DirectoryPortal() {
                                         <span>Demo Gempa</span>
                                       </button>
                                     )}
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setCustomPresenter({
-                                          heading: `Gunung ${v.ga_nama_gapi}`,
-                                          sub: `Level ${level} ${meta.label} • MAGMA Indonesia, PVMBG`,
-                                          sentences: buildOfficialVolcanoBroadcast(
-                                            v,
-                                            report
-                                          ),
-                                        })
-                                      }
-                                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#141920] text-xs font-bold cursor-pointer ml-auto"
-                                    >
-                                      <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-                                      <span>Bacakan</span>
-                                    </button>
                                   </div>
                                 </article>
                               );
@@ -866,9 +848,9 @@ export default function DirectoryPortal() {
 
                 {/* SUB-TAB 2: GEMPA TEKTONIK (BMKG + MAGMA PVMBG) */}
                 {dirTab === "earthquakes" && (
-                  <div className="space-y-4">
+                  <div className="space-y-4 lg:space-y-3 lg:flex-1 lg:flex lg:flex-col lg:min-h-0 lg:overflow-hidden">
                     {/* 4 Summary KPI Cards */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -941,11 +923,11 @@ export default function DirectoryPortal() {
                       </button>
                     </div>
 
-                    {/* 2-Column Filter + List */}
-                    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
+                    {/* 2-Column Filter + Scrollable List */}
+                    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start lg:flex-1 lg:min-h-0 lg:overflow-hidden">
                       <aside
                         aria-label="Filter Gempa Tektonik"
-                        className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:sticky lg:top-4"
+                        className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:max-h-full lg:overflow-y-auto"
                       >
                         <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                           <Filter className="w-4 h-4 text-[#c2410c]" />
@@ -1034,7 +1016,7 @@ export default function DirectoryPortal() {
                         </button>
                       </aside>
 
-                      <div className="space-y-3">
+                      <div className="space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1.5 lg:pb-4">
                         {filteredQuakes.length === 0 ? (
                           <div className="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-600">
                             Belum ada data gempa tektonik yang cocok dengan filter saat ini.
@@ -1098,25 +1080,6 @@ export default function DirectoryPortal() {
 
                               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setCustomPresenter({
-                                        heading: q.title,
-                                        sub: `${q.sourceLabel} • ${
-                                          q.magnitude !== null
-                                            ? `M${q.magnitude.toFixed(1)}`
-                                            : "Gempa Tektonik"
-                                        }`,
-                                        sentences: q.broadcastSentences,
-                                      })
-                                    }
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#141920] text-xs font-bold cursor-pointer"
-                                  >
-                                    <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-                                    <span>Bacakan</span>
-                                  </button>
-
                                   {q.coords && (
                                     <button
                                       type="button"

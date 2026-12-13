@@ -887,7 +887,7 @@ export default function SuaraBumiMap() {
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div className="relative isolate z-0 w-full h-full">
       {!mapReady && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#1c242e] text-slate-200">
           <div className="flex flex-col items-center gap-2">

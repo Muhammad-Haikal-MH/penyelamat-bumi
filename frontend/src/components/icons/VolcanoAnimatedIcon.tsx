@@ -187,7 +187,7 @@ export function createUserLocationMarkerNode(locationName: string): HTMLButtonEl
     background: transparent;
     padding: 0;
     cursor: pointer;
-    z-index: 30;
+    z-index: 10;
   `;
 
   btn.innerHTML = `

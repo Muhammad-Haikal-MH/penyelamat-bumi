@@ -671,9 +671,9 @@ export default function NewsUpdatesView({
   };
 
   return (
-    <div className="space-y-4">
-      {/* 1. Segmented Tabs + Single Official Attribution Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+    <div className="space-y-4 lg:h-full lg:flex lg:flex-col lg:min-h-0 lg:space-y-3">
+      {/* 1. Segmented Tabs + Single Attribution Banner */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -726,23 +726,23 @@ export default function NewsUpdatesView({
           <p>
             Sumber: <strong className="text-slate-900">MAGMA Indonesia, PVMBG</strong> •{" "}
             {anyStale
-              ? "Status: Data lama (arsip cache)"
+              ? "Data lama (arsip cache)"
               : latestFetchedAt
                 ? `Diperbarui ${formatWibDateTime(latestFetchedAt)}`
-                : "Menunggu sinkronisasi backend"}
+                : "Menyinkronkan data..."}
           </p>
           <p className="text-slate-600">
-            SuaraBumi bukan kanal peringatan resmi PVMBG.
+            Bukan kanal peringatan resmi PVMBG.
           </p>
         </div>
       </div>
 
-      {/* 2. MAGMA-style 2-Column Layout: Sticky Left Filter + Right Chronological Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-5 items-start">
+      {/* 2. 2-Column Layout: Sticky Left Filter + Scrollable Middle Timeline */}
+      <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-4 items-start lg:flex-1 lg:min-h-0 lg:overflow-hidden">
         {/* Left Sticky Filter Card */}
         <aside
           aria-label="Filter Data Laporan"
-          className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 lg:sticky lg:top-4"
+          className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3.5 lg:max-h-full lg:overflow-y-auto"
         >
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
             <Filter className="w-4 h-4 text-[#c2410c]" />
@@ -991,11 +991,14 @@ export default function NewsUpdatesView({
           </div>
         </aside>
 
-        {/* Right Chronological Timeline */}
-        <section aria-label="Linimasa Laporan Resmi" className="space-y-5">
+        {/* Right Chronological Timeline (Scrollable Area Only on Desktop) */}
+        <section
+          aria-label="Linimasa Laporan"
+          className="space-y-5 lg:h-full lg:overflow-y-auto lg:pr-1.5 lg:pb-4"
+        >
           {isFetchingActive && timelineItems.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">
-              Memuat data laporan resmi MAGMA Indonesia...
+              Memuat data laporan...
             </div>
           ) : groupedTimeline.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
@@ -1072,26 +1075,11 @@ export default function NewsUpdatesView({
                         {/* Action Row */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                           <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onSelectPresenterScript(
-                                  item.broadcastHeading,
-                                  item.broadcastSub,
-                                  item.broadcastSentences
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
-                            >
-                              <Volume2 className="w-3.5 h-3.5 text-[#c2410c]" />
-                              <span>Bacakan</span>
-                            </button>
-
                             {item.mapAction && (
                               <button
                                 type="button"
                                 onClick={item.mapAction.onClick}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141920] hover:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#141920] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
                               >
                                 <MapPin className="w-3.5 h-3.5" />
                                 <span>{item.mapAction.label}</span>

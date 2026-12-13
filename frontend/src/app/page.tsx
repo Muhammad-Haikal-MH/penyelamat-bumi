@@ -23,7 +23,9 @@ export default function HomePage() {
   return (
     <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#141920]">
       <main className="relative flex-1 min-h-0">
-        <SuaraBumiMap />
+        <div className="relative w-full h-full z-0 isolate">
+          <SuaraBumiMap />
+        </div>
 
         <FloatingPillNavbar />
         <DirectoryPortal />
