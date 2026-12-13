@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   Compass,
   CornerUpLeft,
   CornerUpRight,
+  ExternalLink,
   Flame,
   MapPin,
   Navigation,
@@ -25,13 +26,17 @@ import {
 import LstmForecastChart from "@/components/charts/LstmForecastChart";
 import LiveExitRoutePanel from "@/components/panels/LiveExitRoutePanel";
 import EventHistory from "@/components/panels/EventHistory";
-import { VolcanoAnimatedSvg } from "@/components/icons/VolcanoAnimatedIcon";
+import {
+  TectonicQuakeSvg,
+  VolcanoAnimatedSvg,
+} from "@/components/icons/VolcanoAnimatedIcon";
 import VirtualPresenter3D from "@/components/presenter/VirtualPresenter3D";
 import {
   VOLCANO_LEVEL_META,
   VOLCANOES,
 } from "@/data/mockGeohazard";
 import {
+  useMagmaAviationQuery,
   useMagmaEarthquakesQuery,
   useMagmaHelicordersQuery,
   useMagmaReportsQuery,
@@ -57,6 +62,13 @@ import { useSuaraBumiStore } from "@/store/useSuaraBumiStore";
 import { VolcanoLevel } from "@/types/disaster";
 
 export default function UnifiedSidePanel() {
+  const [volcanoTab, setVolcanoTab] = useState<
+    "ringkasan" | "visual" | "kegempaan" | "riwayat" | "simulasi"
+  >("ringkasan");
+  const [quakeTab, setQuakeTab] = useState<
+    "ringkasan" | "shakemap" | "analisis" | "riwayat"
+  >("ringkasan");
+
   const activeNavTab = useSuaraBumiStore((s) => s.activeNavTab);
   const selectNavTab = useSuaraBumiStore((s) => s.selectNavTab);
   const isPanelOpen = useSuaraBumiStore((s) => s.isPanelOpen);
@@ -92,6 +104,17 @@ export default function UnifiedSidePanel() {
   const { data: officialHelicorders } = useMagmaHelicordersQuery(
     isPanelOpen && panelContext === "volcano-detail" && Boolean(selectedOfficialVolcanoCode)
   );
+  const { data: officialAviation } = useMagmaAviationQuery(
+    isPanelOpen && panelContext === "volcano-detail" && Boolean(selectedOfficialVolcanoCode)
+  );
+
+  useEffect(() => {
+    setVolcanoTab("ringkasan");
+  }, [selectedOfficialVolcanoCode]);
+
+  useEffect(() => {
+    setQuakeTab("ringkasan");
+  }, [selectedOfficialQuakeId, selectedBmkgQuake?.id]);
 
   const officialVolcano = useMemo(() => {
     if (!selectedOfficialVolcanoCode || !Array.isArray(officialVolcanoes?.data)) return null;
@@ -121,6 +144,20 @@ export default function UnifiedSidePanel() {
     if (!officialVolcano || !Array.isArray(items)) return [];
     return items.filter((item) => item.volcano_code === officialVolcano.ga_code && item.preview?.url);
   }, [officialHelicorders, officialVolcano]);
+
+  const matchingVona = useMemo(() => {
+    const items = officialAviation?.data?.data;
+    if (!officialVolcano || !Array.isArray(items)) return null;
+    const code = officialVolcano.ga_code.toLowerCase();
+    const name = officialVolcano.ga_nama_gapi.toLowerCase();
+    return (
+      items.find(
+        (v) =>
+          v.code_id?.toLowerCase() === code ||
+          v.volcano?.toLowerCase().includes(name)
+      ) ?? null
+    );
+  }, [officialAviation, officialVolcano]);
 
   const activeScenario = useMemo(
     () => resolveActiveScenario(selectedLocationId, customGpsScenario),
@@ -401,7 +438,7 @@ export default function UnifiedSidePanel() {
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.18, ease: "easeOut" }}
       aria-label="Panel Presenter dan Detail Informasi Kebencanaan"
-      className="fixed z-30 bottom-[58px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[424px] max-h-[72vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
+      className="fixed z-30 bottom-[58px] left-2 right-2 md:left-auto md:top-[76px] md:bottom-[64px] md:right-3 md:w-[520px] lg:w-[560px] max-h-[76vh] md:max-h-none rounded-2xl bg-[#f4f6f8] text-[#141920] shadow-[0_18px_44px_rgba(15,23,42,0.34)] flex flex-col overflow-hidden"
     >
       <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#ffffff]">
         <span className="w-10 h-1 rounded-full bg-slate-300" />
@@ -442,210 +479,419 @@ export default function UnifiedSidePanel() {
           <p className="text-amber-900">Riwayat dan demo adalah arsip/visualisasi kejadian terpilih. SuaraBumi bukan kanal peringatan resmi PVMBG/BMKG.</p>
         </section>}
 
-        {/* 2A. VOLCANO DETAIL */}
+        {/* 2A. VOLCANO DETAIL (TABBED & WIDER) */}
         {panelContext === "volcano-detail" && officialVolcano && (
-          <div className="space-y-3">
-            <div className="bg-white rounded-xl p-3.5 space-y-3 border border-slate-200">
-              <div className="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                {officialVolcanoes?.source ?? "MAGMA Indonesia, PVMBG"} • Diambil{" "}
-                {formatWibDateTime(officialVolcanoes?.fetched_at)} •{" "}
-                {officialVolcanoes?.stale ? "Cache lama, bukan data terkini" : "Data terkini"} •{" "}
-                {officialVolcanoes?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi."}
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            {/* Attribution strip */}
+            <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-1">
+              <span>
+                <strong className="text-slate-900">
+                  {officialVolcanoes?.source ?? "MAGMA Indonesia, PVMBG"}
+                </strong>{" "}
+                •{" "}
+                {officialVolcanoes?.stale
+                  ? "Data lama (arsip cache)"
+                  : `Diambil ${formatWibDateTime(officialVolcanoes?.fetched_at)}`}
+              </span>
+              <span>Bukan kanal peringatan resmi.</span>
+            </div>
+
+            {/* Header & 2-Column Metadata Grid (MAGMA-inspired) */}
+            <div className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <VolcanoAnimatedSvg
+                    level={
+                      ([1, 2, 3, 4].includes(officialVolcano.ga_status)
+                        ? officialVolcano.ga_status
+                        : 1) as VolcanoLevel
+                    }
+                    size={44}
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-base font-extrabold text-[#141920] truncate">
+                      Gunung {officialVolcano.ga_nama_gapi}
+                    </h2>
+                    <p className="text-xs text-slate-600">
+                      {[officialVolcano.ga_kab_gapi, officialVolcano.ga_prov_gapi]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    backgroundColor:
+                      VOLCANO_LEVEL_META[
+                        ([1, 2, 3, 4].includes(officialVolcano.ga_status)
+                          ? officialVolcano.ga_status
+                          : 1) as VolcanoLevel
+                      ].color,
+                    color: officialVolcano.ga_status === 2 ? "#141920" : "#ffffff",
+                  }}
+                  className="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0"
+                >
+                  Lv {officialVolcano.ga_status} {getLevelLabel(officialVolcano.ga_status)}
+                </span>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <VolcanoAnimatedSvg
-                  level={
-                    ([1, 2, 3, 4].includes(officialVolcano.ga_status)
-                      ? officialVolcano.ga_status
-                      : 1) as VolcanoLevel
-                  }
-                  size={42}
-                />
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2.5 border-t border-slate-100 text-xs">
                 <div>
-                  <div className="text-sm font-extrabold text-[#141920]">
-                    Gunung {officialVolcano.ga_nama_gapi}
+                  <div className="text-slate-500">Laporan Terakhir</div>
+                  <div className="font-bold text-slate-900 font-mono-tabular">
+                    {officialVarReport?.laporan_terakhir.tanggal ??
+                      officialVolcano.since?.date ??
+                      "—"}
                   </div>
-                  <div className="text-xs text-slate-600">
-                    {[officialVolcano.ga_kab_gapi, officialVolcano.ga_prov_gapi]
-                      .filter(Boolean)
-                      .join(", ")}
+                </div>
+                <div>
+                  <div className="text-slate-500">VONA Penerbangan</div>
+                  <div className="font-bold text-[#c2410c]">
+                    {matchingVona?.cu_code
+                      ? `Aktif (${matchingVona.cu_code})`
+                      : officialVolcano.has_vona
+                        ? "Tercatat"
+                        : "Nihil"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500">Ketinggian</div>
+                  <div className="font-bold text-slate-900 font-mono-tabular">
                     {officialVolcano.ga_elev_gapi
-                      ? ` • ${officialVolcano.ga_elev_gapi.toLocaleString("id-ID")} mdpl`
-                      : ""}
+                      ? `${officialVolcano.ga_elev_gapi.toLocaleString("id-ID")} mdpl`
+                      : "—"}
                   </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 bg-[#f4f6f8] rounded-xl p-2.5 text-center text-xs">
-                <div>
-                  <div className="font-extrabold text-[#141920]">
-                    Lv {officialVolcano.ga_status} {getLevelLabel(officialVolcano.ga_status)}
-                  </div>
-                  <div className="text-slate-600">Status Resmi</div>
                 </div>
                 <div>
-                  <div className="font-mono-tabular font-extrabold text-[#141920]">
-                    {officialVolcano.since?.date ?? "—"}
+                  <div className="text-slate-500">Koordinat</div>
+                  <div className="font-bold text-slate-900 font-mono-tabular">
+                    {officialVolcano.ga_lat_gapi.toFixed(3)}, {officialVolcano.ga_lon_gapi.toFixed(3)}
                   </div>
-                  <div className="text-slate-600">Berlaku Sejak</div>
                 </div>
-                <div>
-                  <div className="font-extrabold text-[#c2410c]">
-                    {officialVolcano.has_vona ? "Aktif" : "Nihil"}
-                  </div>
-                  <div className="text-slate-600">VONA Terkini</div>
-                </div>
-              </div>
-
-              {officialVarReport ? (
-                <div className="space-y-2.5 text-xs pt-1 border-t border-slate-100">
-                  {officialVarReport.laporan_terakhir.tanggal && (
-                    <div className="text-slate-600 font-semibold">
-                      Laporan Aktivitas (VAR) tanggal {officialVarReport.laporan_terakhir.tanggal}
-                      {officialVarReport.laporan_terakhir.dibuat_oleh
-                        ? ` • Pelapor: ${officialVarReport.laporan_terakhir.dibuat_oleh}`
+                {(officialVarReport?.laporan_terakhir.dibuat_oleh ||
+                  officialVarReport?.laporan_terakhir.noticenumber) && (
+                  <div className="col-span-2">
+                    <div className="text-slate-500">Pelapor & Nomor Laporan</div>
+                    <div className="font-semibold text-slate-800">
+                      {officialVarReport.laporan_terakhir.dibuat_oleh ?? "Pos Pengamatan PVMBG"}
+                      {officialVarReport.laporan_terakhir.noticenumber
+                        ? ` • ${officialVarReport.laporan_terakhir.noticenumber}`
                         : ""}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Horizontal Scrollable Category Tabs */}
+            <div
+              role="tablist"
+              aria-label="Kategori Detail Gunung Api"
+              className="flex items-center gap-1 overflow-x-auto px-3 border-b border-slate-200 bg-slate-50/70"
+            >
+              {(
+                [
+                  { id: "ringkasan", label: "Ringkasan" },
+                  { id: "visual", label: "Visual & Cuaca" },
+                  { id: "kegempaan", label: "Kegempaan" },
+                  { id: "riwayat", label: "Riwayat" },
+                  { id: "simulasi", label: "Simulasi (Demo)" },
+                ] as const
+              ).map((t) => {
+                const active = volcanoTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    onClick={() => setVolcanoTab(t.id)}
+                    className={`whitespace-nowrap px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#c2410c] text-[#c2410c]"
+                        : "border-transparent text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tab Content */}
+            <div className="p-4 text-xs space-y-3">
+              {volcanoTab === "ringkasan" && (
+                <>
+                  {volcanoCapability && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg font-bold ${
+                          volcanoCapability.capability === "eruption" ||
+                          volcanoCapability.capability === "both" ||
+                          officialVolcano.has_vona
+                            ? "bg-orange-100 text-orange-900"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        Erupsi/Abu:{" "}
+                        {officialVolcano.has_vona
+                          ? "VONA Aktif"
+                          : volcanoCapability.capability === "eruption" ||
+                              volcanoCapability.capability === "both"
+                            ? "Tercatat"
+                            : "Tenang"}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg font-bold ${
+                          volcanoCapability.capability === "quake" ||
+                          volcanoCapability.capability === "both"
+                            ? "bg-amber-100 text-amber-900"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        Gempa Vulkanik:{" "}
+                        {volcanoCapability.capability === "quake" ||
+                        volcanoCapability.capability === "both"
+                          ? "Tercatat"
+                          : "Tenang"}
+                      </span>
                     </div>
                   )}
 
-                  {officialVarReport.laporan_terakhir.visual?.deskripsi && (
+                  {officialVarReport?.laporan_terakhir.rekomendasi ? (
+                    <div className="space-y-1">
+                      <div className="font-extrabold text-[#141920] text-sm">
+                        Rekomendasi Resmi PVMBG
+                      </div>
+                      <p className="text-slate-800 leading-relaxed whitespace-pre-line bg-slate-50 rounded-xl p-3">
+                        {stripHtmlToText(officialVarReport.laporan_terakhir.rekomendasi)}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-slate-600">
+                      Memuat rekomendasi resmi laporan aktivitas (VAR)…
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    {(officialVarReport?.share?.url || officialVolcano.url) && (
+                      <a
+                        href={officialVarReport?.share?.url ?? officialVolcano.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141920] hover:bg-slate-800 text-white font-bold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Buka di MAGMA</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => selectNavTab("directory")}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#141920] font-bold cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Semua Gunung Api</span>
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {volcanoTab === "visual" && (
+                <div className="space-y-3">
+                  {officialVarReport?.laporan_terakhir.visual?.deskripsi && (
                     <div>
-                      <div className="font-extrabold text-[#141920]">Pengamatan Visual</div>
-                      <p className="text-slate-700 leading-relaxed mt-0.5">
+                      <div className="font-extrabold text-[#141920] mb-0.5">
+                        Pengamatan Visual
+                      </div>
+                      <p className="text-slate-700 leading-relaxed">
                         {stripHtmlToText(officialVarReport.laporan_terakhir.visual.deskripsi)}
                       </p>
                     </div>
                   )}
 
-                  {officialVarReport.laporan_terakhir.klimatologi?.deskripsi && (
-                    <div>
-                      <div className="font-extrabold text-[#141920] flex items-center gap-1">
+                  {officialVarReport?.laporan_terakhir.klimatologi?.deskripsi && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <div className="font-extrabold text-[#141920] flex items-center gap-1 mb-0.5">
                         <Compass className="w-3.5 h-3.5 text-[#c2410c]" />
                         <span>Cuaca & Arah Angin</span>
                       </div>
-                      <p className="text-slate-700 leading-relaxed mt-0.5">
-                        {stripHtmlToText(officialVarReport.laporan_terakhir.klimatologi.deskripsi)}
+                      <p className="text-slate-700 leading-relaxed">
+                        {stripHtmlToText(
+                          officialVarReport.laporan_terakhir.klimatologi.deskripsi
+                        )}
                       </p>
                     </div>
                   )}
 
-                  {Array.isArray(officialVarReport.laporan_terakhir.gempa?.deskripsi) &&
-                    officialVarReport.laporan_terakhir.gempa.deskripsi.length > 0 && (
-                      <details className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                        <summary className="font-extrabold text-[#141920] cursor-pointer">
-                          Catatan Kegempaan ({officialVarReport.laporan_terakhir.gempa.deskripsi.length} jenis tercatat)
-                        </summary>
-                        <ul className="mt-1.5 list-disc pl-4 space-y-1 text-slate-700">
-                          {officialVarReport.laporan_terakhir.gempa.deskripsi.map((line, i) => (
-                            <li key={i}>{stripHtmlToText(line)}</li>
-                          ))}
-                        </ul>
-                      </details>
+                  {matchingVona && (
+                    <div className="pt-2 border-t border-slate-100 space-y-1">
+                      <div className="font-extrabold text-[#c2410c]">
+                        Detail VONA Penerbangan · Kode {matchingVona.cu_code ?? "—"}
+                      </div>
+                      {(matchingVona.vch_summit || matchingVona.vch_asl) && (
+                        <p className="text-slate-700 font-mono-tabular">
+                          Tinggi kolom abu:{" "}
+                          {matchingVona.vch_summit
+                            ? `${matchingVona.vch_summit} m di atas puncak`
+                            : "—"}
+                          {matchingVona.vch_asl
+                            ? ` (${matchingVona.vch_asl} mdpl)`
+                            : ""}
+                        </p>
+                      )}
+                      {matchingVona.description && (
+                        <p className="text-slate-700 leading-relaxed">
+                          {stripHtmlToText(matchingVona.description)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {(officialVarReport?.laporan_terakhir.visual?.foto ||
+                    matchingVisuals.length > 0) && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <div className="font-extrabold text-[#141920] inline-flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5 text-[#c2410c]" />
+                        <span>Foto Visual & CCTV Pos Pengamatan</span>
+                      </div>
+                      {officialVarReport?.laporan_terakhir.visual?.foto && (
+                        <img
+                          src={officialVarReport.laporan_terakhir.visual.foto}
+                          alt={`Visual Gunung ${officialVolcano.ga_nama_gapi}`}
+                          loading="lazy"
+                          className="w-full h-44 object-cover rounded-xl bg-slate-100"
+                        />
+                      )}
+                      {matchingVisuals.slice(0, 2).map((vis) => (
+                        <div key={vis.id} className="space-y-1">
+                          <div className="text-slate-600 font-semibold">
+                            {vis.sensor} Stasiun {vis.station} ({formatWibDateTime(vis.captured_at)})
+                          </div>
+                          {vis.urls?.[0] && (
+                            <img
+                              src={vis.urls[0]}
+                              alt={`Pantauan ${vis.sensor} Gunung ${vis.volcano_name}`}
+                              loading="lazy"
+                              className="w-full h-44 object-cover rounded-xl bg-slate-100"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {!officialVarReport?.laporan_terakhir.visual?.deskripsi &&
+                    !officialVarReport?.laporan_terakhir.klimatologi?.deskripsi &&
+                    !matchingVona &&
+                    matchingVisuals.length === 0 && (
+                      <p className="text-slate-600">
+                        Data pengamatan visual dan cuaca belum tersedia untuk gunung ini.
+                      </p>
                     )}
+                </div>
+              )}
 
-                  {officialVarReport.laporan_terakhir.rekomendasi && (
-                    <div>
-                      <div className="font-extrabold text-[#141920]">Rekomendasi VAR PVMBG · {formatWibDateTime(officialVarReport.laporan_terakhir.tanggal)}</div>
-                      <p className="text-slate-800 bg-slate-100 rounded-lg p-2.5 mt-1 leading-relaxed whitespace-pre-line font-medium">
-                        {stripHtmlToText(officialVarReport.laporan_terakhir.rekomendasi)}
-                      </p>
+              {volcanoTab === "kegempaan" && (
+                <div className="space-y-3">
+                  {Array.isArray(officialVarReport?.laporan_terakhir.gempa?.deskripsi) &&
+                  officialVarReport.laporan_terakhir.gempa.deskripsi.length > 0 ? (
+                    <div className="space-y-1.5">
+                      <div className="font-extrabold text-[#141920]">
+                        Catatan Kegempaan Vulkanik (VAR)
+                      </div>
+                      <ul className="list-disc pl-4 space-y-1 text-slate-700 leading-relaxed">
+                        {officialVarReport.laporan_terakhir.gempa.deskripsi.map((line, i) => (
+                          <li key={i}>{stripHtmlToText(line)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="text-slate-600">
+                      Belum ada catatan kegempaan vulkanik pada laporan terbaru.
+                    </p>
+                  )}
+
+                  {officialVarReport?.laporan_terakhir.gempa?.grafik && (
+                    <div className="pt-2 border-t border-slate-100 space-y-1">
+                      <div className="font-extrabold text-[#141920]">
+                        Grafik Kegempaan Laporan
+                      </div>
+                      <img
+                        src={officialVarReport.laporan_terakhir.gempa.grafik}
+                        alt={`Grafik kegempaan Gunung ${officialVolcano.ga_nama_gapi}`}
+                        loading="lazy"
+                        className="w-full rounded-xl bg-slate-50"
+                      />
+                    </div>
+                  )}
+
+                  {matchingHelicorders.length > 0 && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      {matchingHelicorders.slice(0, 2).map((heli) => (
+                        <div key={heli.id} className="space-y-1">
+                          <div className="font-semibold text-slate-700">
+                            Seismogram Helicorder • {heli.scnl}
+                          </div>
+                          {heli.preview?.url && (
+                            <img
+                              src={heli.preview.url}
+                              alt={`Seismogram ${heli.volcano_name} stasiun ${heli.station}`}
+                              loading="lazy"
+                              className="w-full h-36 object-contain rounded-xl bg-white"
+                            />
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-xs text-slate-600">Memuat rincian laporan aktivitas (VAR) resmi…</p>
               )}
 
-              {(matchingVisuals.length > 0 || matchingHelicorders.length > 0) && (
-                <details className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs">
-                  <summary className="font-extrabold text-[#141920] cursor-pointer inline-flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-[#c2410c]" />
-                    <span>Foto Pos Pengamatan & Seismogram (MAGMA)</span>
-                  </summary>
-                  <div className="mt-2.5 space-y-2.5">
-                    {matchingVisuals.slice(0, 2).map((vis) => (
-                      <div key={vis.id} className="space-y-1">
-                        <div className="font-bold text-slate-700">
-                          {vis.sensor} Stasiun {vis.station} ({formatWibDateTime(vis.captured_at)})
-                        </div>
-                        {vis.urls?.[0] && (
-                          <img
-                            src={vis.urls[0]}
-                            alt={`Pantauan ${vis.sensor} Gunung ${vis.volcano_name}`}
-                            loading="lazy"
-                            className="w-full h-36 object-cover rounded-lg border border-slate-200 bg-slate-200"
-                          />
-                        )}
-                      </div>
-                    ))}
-                    {matchingHelicorders.slice(0, 1).map((heli) => (
-                      <div key={heli.id} className="space-y-1">
-                        <div className="font-bold text-slate-700">
-                          Seismogram Helicorder • {heli.scnl}
-                        </div>
-                        {heli.preview?.url && (
-                          <img
-                            src={heli.preview.url}
-                            alt={`Seismogram ${heli.volcano_name} stasiun ${heli.station}`}
-                            loading="lazy"
-                            className="w-full h-28 object-contain rounded-lg border border-slate-200 bg-white"
-                          />
-                        )}
-                      </div>
-                    ))}
+              {volcanoTab === "riwayat" && (
+                <EventHistory
+                  key={officialVolcano.ga_code}
+                  kind="volcano"
+                  code={officialVolcano.ga_code}
+                  latitude={officialVolcano.ga_lat_gapi}
+                  longitude={officialVolcano.ga_lon_gapi}
+                />
+              )}
+
+              {volcanoTab === "simulasi" && (
+                <div className="space-y-3">
+                  <div className="rounded-xl bg-amber-50 p-3 text-amber-900 space-y-1">
+                    <div className="font-extrabold">
+                      Modul Riset & Demo — Bukan Status Resmi
+                    </div>
+                    <p>
+                      {volcanoCapability?.reason ??
+                        "Status aktivitas MAGMA tidak memprediksi bahwa gempa atau erupsi akan terjadi."}
+                    </p>
                   </div>
-                </details>
-              )}
-            </div>
 
-            {/* Keep official activity separate from research/demo impact models. */}
-            {volcanoCapability && (
-              <div className="bg-white rounded-xl p-3.5 space-y-2.5 border border-slate-200">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#141920]">
-                    Aktivitas Tercatat — Bukan Prediksi
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
-                    Bukan Status Resmi
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{volcanoCapability.reason}</p>
-                <p className="text-xs text-amber-900 bg-amber-50 rounded-lg p-2.5">
-                  Belum ada peta sebaran abu untuk laporan ini. Status aktivitas MAGMA tidak memprediksi bahwa gempa atau erupsi akan terjadi.
-                </p>
-
-                {matchedDemoForOfficial && (
-                  <details className="pt-2 border-t border-slate-100">
-                    <summary className="text-xs font-extrabold text-slate-700 cursor-pointer inline-flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#c2410c]" />
-                      <span>Lihat Prediksi LSTM 24j (Studi Kasus Demo)</span>
-                    </summary>
-                    <div className="mt-2">
+                  {matchedDemoForOfficial ? (
+                    <div className="space-y-1.5">
+                      <div className="font-extrabold text-[#141920] inline-flex items-center gap-1.5">
+                        <TrendingUp className="w-3.5 h-3.5 text-[#c2410c]" />
+                        <span>Forecasting Kegempaan LSTM 24j (Studi Kasus Demo)</span>
+                      </div>
                       <LstmForecastChart
                         series={matchedDemoForOfficial.lstmForecast}
                         volcanoName={matchedDemoForOfficial.name}
-                        height={150}
+                        height={170}
                       />
                     </div>
-                  </details>
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => selectNavTab("directory")}
-              className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[#141920] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Lihat Semua Gunung Api (MAGMA)</span>
-            </button>
+                  ) : (
+                    <p className="text-slate-600">
+                      Studi kasus grafik LSTM demo tidak tersedia untuk gunung ini.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-
-        {panelContext === "volcano-detail" && officialVolcano && (
-          <EventHistory key={officialVolcano.ga_code} kind="volcano" code={officialVolcano.ga_code} latitude={officialVolcano.ga_lat_gapi} longitude={officialVolcano.ga_lon_gapi} />
         )}
 
         {/* 2A UNAVAILABLE STATE */}
@@ -658,97 +904,269 @@ export default function UnifiedSidePanel() {
           </div>
         )}
 
-        {/* 2B. EARTHQUAKE DETAIL */}
-        {panelContext === "earthquake" && officialQuake && (
-          <div className="space-y-3">
-            <div className="bg-white rounded-xl p-3.5 space-y-3 border border-slate-200">
-              <div className="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                {officialEarthquakes?.source ?? "MAGMA Indonesia, PVMBG"} • Diambil{" "}
-                {formatWibDateTime(officialEarthquakes?.fetched_at)} •{" "}
-                {officialEarthquakes?.stale ? "Cache lama, bukan data terkini" : "Data terkini"} •{" "}
-                {officialEarthquakes?.disclaimer ?? "SuaraBumi bukan kanal peringatan resmi."}
+        {/* 2B. EARTHQUAKE DETAIL (TABBED & WIDER) */}
+        {panelContext === "earthquake" && (officialQuake || selectedBmkgQuake) && (() => {
+          const isBmkg = Boolean(selectedBmkgQuake);
+          const sourceName = isBmkg ? "BMKG" : (officialEarthquakes?.source ?? "MAGMA Indonesia, PVMBG");
+          const magVal = isBmkg ? selectedBmkgQuake!.magnitude : officialQuake?.magnitude ?? null;
+          const depthVal = isBmkg ? selectedBmkgQuake!.depth_km : officialQuake?.kedalaman ?? null;
+          const tsunamiText = isBmkg
+            ? selectedBmkgQuake!.potential ?? "Tidak berpotensi tsunami"
+            : officialQuake?.berpotensi_tsunami
+              ? "Berpotensi Tsunami"
+              : "Tidak Berpotensi Tsunami";
+          const quakeTitle = isBmkg
+            ? selectedBmkgQuake!.region ?? "Gempa Tektonik BMKG"
+            : officialQuake!.judul;
+          const quakeTime = isBmkg
+            ? selectedBmkgQuake!.datetime
+              ? formatWibDateTime(selectedBmkgQuake!.datetime)
+              : "Waktu tidak tersedia"
+            : officialQuake?.local_datetime
+              ? `${officialQuake.local_datetime} ${officialQuake.time_zone ?? "WIB"}`
+              : "Waktu tidak tersedia";
+          const latVal = isBmkg ? selectedBmkgQuake!.latitude : officialQuake?.latitude;
+          const lonVal = isBmkg ? selectedBmkgQuake!.longitude : officialQuake?.longitude;
+          const imageUrl = isBmkg ? selectedBmkgQuake!.shakemap_url : officialQuake?.thumbnail;
+          const imageCaption = isBmkg
+            ? "Peta guncangan ShakeMap resmi BMKG."
+            : `Peta kajian resmi PVMBG untuk ${quakeTitle}.`;
+
+          return (
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              {/* Attribution strip */}
+              <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-1">
+                <span>
+                  <strong className="text-slate-900">{sourceName}</strong> • {quakeTime}
+                </span>
+                <span>Bukan kanal peringatan resmi.</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 bg-[#f4f6f8] rounded-xl p-2.5 text-center text-xs font-mono-tabular">
-                <div>
-                  <div className="font-extrabold text-[#dc2626]">
-                    {Number.isFinite(officialQuake.magnitude) ? `M${officialQuake.magnitude!.toFixed(1)}` : "—"}
+              {/* Header & 2-Column Metadata Grid */}
+              <div className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <TectonicQuakeSvg size={44} variant={isBmkg ? "bmkg" : "magma"} />
+                  <div className="min-w-0">
+                    <h2 className="text-base font-extrabold text-[#141920]">
+                      {quakeTitle}
+                    </h2>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Gempa Tektonik •{" "}
+                      {isBmkg
+                        ? "Data Real-time BMKG"
+                        : officialQuake?.kota_terdekat ?? officialQuake?.lokasi ?? "Indonesia"}
+                    </p>
                   </div>
-                  <div className="text-slate-600">Magnitudo</div>
                 </div>
-                <div>
-                  <div className="font-extrabold text-[#141920]">
-                    {Number.isFinite(officialQuake.kedalaman) ? `${officialQuake.kedalaman} km` : "—"}
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2.5 border-t border-slate-100 text-xs">
+                  <div>
+                    <div className="text-slate-500">Magnitudo</div>
+                    <div className="font-extrabold text-[#dc2626] font-mono-tabular">
+                      {Number.isFinite(magVal) ? `M${magVal!.toFixed(1)}` : "—"}
+                    </div>
                   </div>
-                  <div className="text-slate-600">Kedalaman</div>
-                </div>
-                <div>
-                  <div className="font-extrabold text-[#141920]">
-                    {officialQuake.berpotensi_tsunami ? "Waspada" : "Tidak"}
+                  <div>
+                    <div className="text-slate-500">Kedalaman</div>
+                    <div className="font-bold text-slate-900 font-mono-tabular">
+                      {Number.isFinite(depthVal) ? `${depthVal} km` : "—"}
+                    </div>
                   </div>
-                  <div className="text-slate-600">Tsunami</div>
+                  <div>
+                    <div className="text-slate-500">Status Tsunami</div>
+                    <div className="font-bold text-slate-900">{tsunamiText}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Koordinat Episentrum</div>
+                    <div className="font-bold text-slate-900 font-mono-tabular">
+                      {Number.isFinite(latVal) && Number.isFinite(lonVal)
+                        ? `${latVal!.toFixed(3)}, ${lonVal!.toFixed(3)}`
+                        : "—"}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {(officialQuake.kota_terdekat || officialQuake.lokasi) && (
-                <div className="text-xs text-slate-700 font-semibold">
-                  Lokasi: {officialQuake.kota_terdekat ?? officialQuake.lokasi}
-                </div>
-              )}
+              {/* Horizontal Scrollable Category Tabs */}
+              <div
+                role="tablist"
+                aria-label="Kategori Detail Gempa Tektonik"
+                className="flex items-center gap-1 overflow-x-auto px-3 border-b border-slate-200 bg-slate-50/70"
+              >
+                {(
+                  [
+                    { id: "ringkasan", label: "Ringkasan" },
+                    { id: "shakemap", label: "ShakeMap" },
+                    { id: "analisis", label: "Analisis" },
+                    { id: "riwayat", label: "Riwayat" },
+                  ] as const
+                ).map((t) => {
+                  const active = quakeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => setQuakeTab(t.id)}
+                      className={`whitespace-nowrap px-3 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                        active
+                          ? "border-[#c2410c] text-[#c2410c]"
+                          : "border-transparent text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-              {Number.isFinite(officialQuake.latitude) && Number.isFinite(officialQuake.longitude) && <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: officialQuake.id, latitude: officialQuake.latitude!, longitude: officialQuake.longitude!, time: officialQuake.local_datetime ? (officialQuake.local_datetime.includes("T") ? officialQuake.local_datetime : officialQuake.local_datetime.replace(" ", "T") + "+07:00") : null, source: "MAGMA Indonesia, PVMBG", magnitude: officialQuake.magnitude ?? null })} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Demo guncangan di peta</button>}
+              {/* Tab Content */}
+              <div className="p-4 text-xs space-y-3">
+                {quakeTab === "ringkasan" && (
+                  <>
+                    {isBmkg && selectedBmkgQuake!.felt_mmi && (
+                      <div>
+                        <div className="font-extrabold text-[#141920] mb-0.5">
+                          Wilayah Dirasakan (MMI)
+                        </div>
+                        <p className="text-slate-700 leading-relaxed">
+                          {selectedBmkgQuake!.felt_mmi}
+                        </p>
+                      </div>
+                    )}
 
-              {officialQuake.thumbnail && (
-                <img
-                  src={officialQuake.thumbnail}
-                  alt={`Peta kajian ${officialQuake.judul}`}
-                  loading="lazy"
-                  className="w-full h-40 object-cover rounded-lg border border-slate-200 bg-slate-100"
-                />
-              )}
+                    {!isBmkg && officialQuake?.rekomendasi && (
+                      <div>
+                        <div className="font-extrabold text-[#141920] mb-0.5">
+                          Rekomendasi Resmi PVMBG
+                        </div>
+                        <p className="text-slate-800 bg-slate-50 rounded-xl p-3 leading-relaxed whitespace-pre-line">
+                          {stripHtmlToText(officialQuake.rekomendasi)}
+                        </p>
+                      </div>
+                    )}
 
-              {officialQuake.deskripsi && (
-                <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                  <div className="font-extrabold text-[#141920] mb-0.5">Analisis Geologi Resmi</div>
-                  {stripHtmlToText(officialQuake.deskripsi)}
-                </div>
-              )}
+                    <p className="rounded-xl bg-amber-50 p-2.5 text-amber-900">
+                      Ini data gempa tektonik yang telah terjadi, bukan prediksi gempa berikutnya.
+                    </p>
 
-              {officialQuake.rekomendasi && (
-                <div className="text-xs text-slate-800 bg-slate-100 rounded-lg p-2.5 leading-relaxed whitespace-pre-line">
-                  <div className="font-extrabold text-[#141920] mb-0.5">Rekomendasi Resmi PVMBG</div>
-                  {stripHtmlToText(officialQuake.rekomendasi)}
-                </div>
-              )}
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                      {Number.isFinite(latVal) && Number.isFinite(lonVal) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isBmkg
+                              ? startImpactEvent({
+                                  kind: "earthquake",
+                                  id: selectedBmkgQuake!.id,
+                                  latitude: selectedBmkgQuake!.latitude,
+                                  longitude: selectedBmkgQuake!.longitude,
+                                  time: selectedBmkgQuake!.datetime,
+                                  source: "BMKG",
+                                  magnitude: selectedBmkgQuake!.magnitude,
+                                  feltMmi: selectedBmkgQuake!.felt_mmi,
+                                })
+                              : startImpactEvent({
+                                  kind: "earthquake",
+                                  id: officialQuake!.id,
+                                  latitude: officialQuake!.latitude!,
+                                  longitude: officialQuake!.longitude!,
+                                  time: officialQuake!.local_datetime
+                                    ? officialQuake!.local_datetime.includes("T")
+                                      ? officialQuake!.local_datetime
+                                      : officialQuake!.local_datetime.replace(" ", "T") + "+07:00"
+                                    : null,
+                                  source: "MAGMA Indonesia, PVMBG",
+                                  magnitude: officialQuake!.magnitude ?? null,
+                                })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 px-3.5 py-2 font-bold text-white cursor-pointer"
+                        >
+                          <Waves className="w-3.5 h-3.5" />
+                          <span>Demo Guncangan di Peta</span>
+                        </button>
+                      )}
 
-              <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
-                Ini kajian gempa yang telah terjadi, bukan prediksi gempa berikutnya. Demo menampilkan kontur ShakeMap USGS atau titik MMI wilayah BMKG jika tersedia; lingkaran dampak buatan tidak ditampilkan.
-              </p>
+                      {!isBmkg && officialQuake?.share?.url && (
+                        <a
+                          href={officialQuake.share.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#141920] hover:bg-slate-800 px-3 py-2 font-bold text-white"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Buka di MAGMA</span>
+                        </a>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {quakeTab === "shakemap" && (
+                  <div className="space-y-2">
+                    {imageUrl ? (
+                      <figure className="space-y-1.5">
+                        <img
+                          src={imageUrl}
+                          alt={imageCaption}
+                          loading="lazy"
+                          className="w-full rounded-xl bg-slate-100"
+                        />
+                        <figcaption className="text-slate-600">{imageCaption}</figcaption>
+                      </figure>
+                    ) : (
+                      <p className="text-slate-600">
+                        Gambar ShakeMap belum tersedia untuk kejadian gempa ini.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {quakeTab === "analisis" && (
+                  <div className="space-y-2.5">
+                    {!isBmkg && officialQuake?.deskripsi ? (
+                      <>
+                        <div className="font-extrabold text-[#141920]">
+                          Analisis Geologi Resmi PVMBG
+                        </div>
+                        <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                          {stripHtmlToText(officialQuake.deskripsi)}
+                        </p>
+                      </>
+                    ) : isBmkg ? (
+                      <div className="space-y-1.5 text-slate-700">
+                        <p>
+                          <strong>Wilayah:</strong> {selectedBmkgQuake!.region ?? "—"}
+                        </p>
+                        <p>
+                          <strong>Potensi:</strong> {selectedBmkgQuake!.potential ?? "—"}
+                        </p>
+                        <p>
+                          <strong>Skala MMI Dirasakan:</strong>{" "}
+                          {selectedBmkgQuake!.felt_mmi ?? "Tidak dilaporkan"}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-slate-600">
+                        Uraian analisis geologi belum tersedia untuk kejadian ini.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {quakeTab === "riwayat" && (
+                  <EventHistory
+                    key={isBmkg ? selectedBmkgQuake!.id : officialQuake!.id}
+                    kind="earthquake"
+                    latitude={latVal}
+                    longitude={lonVal}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        )}
-
-        {panelContext === "earthquake" && officialQuake && (
-          <EventHistory kind="earthquake" latitude={officialQuake.latitude} longitude={officialQuake.longitude} />
-        )}
-
-        {panelContext === "earthquake" && selectedBmkgQuake && (
-          <div className="space-y-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs space-y-2">
-              <p className="text-slate-600">Sumber: BMKG · {selectedBmkgQuake.datetime ? formatWibDateTime(selectedBmkgQuake.datetime) : "Waktu tidak tersedia"} · SuaraBumi bukan kanal peringatan resmi BMKG atau PVMBG.</p>
-              <p className="font-bold text-slate-900">M{selectedBmkgQuake.magnitude.toFixed(1)} · kedalaman {selectedBmkgQuake.depth_km} km</p>
-              <p>{selectedBmkgQuake.region ?? "Wilayah tidak tersedia"} · {selectedBmkgQuake.latitude}, {selectedBmkgQuake.longitude}</p>
-              {selectedBmkgQuake.potential && <p>{selectedBmkgQuake.potential}</p>}
-              {selectedBmkgQuake.felt_mmi && <p>Wilayah dirasakan: {selectedBmkgQuake.felt_mmi}</p>}
-              <button type="button" onClick={() => startImpactEvent({ kind: "earthquake", id: selectedBmkgQuake.id, latitude: selectedBmkgQuake.latitude, longitude: selectedBmkgQuake.longitude, time: selectedBmkgQuake.datetime, source: "BMKG", magnitude: selectedBmkgQuake.magnitude, feltMmi: selectedBmkgQuake.felt_mmi })} className="rounded-lg bg-blue-700 px-3 py-2 font-bold text-white">Demo guncangan di peta</button>
-              {selectedBmkgQuake.shakemap_url && <figure className="space-y-1">
-                <img src={selectedBmkgQuake.shakemap_url} alt={`ShakeMap resmi BMKG untuk ${selectedBmkgQuake.region ?? "gempa"}`} loading="lazy" className="w-full rounded border border-slate-200" />
-                <figcaption className="text-slate-600">Peta guncangan resmi BMKG.</figcaption>
-              </figure>}
-            </div>
-            <EventHistory key={selectedBmkgQuake.id} kind="earthquake" latitude={selectedBmkgQuake.latitude} longitude={selectedBmkgQuake.longitude} />
-          </div>
-        )}
+          );
+        })()}
 
         {panelContext === "earthquake" && !officialQuake && !selectedBmkgQuake && (
           <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-2 text-xs text-slate-700">

@@ -558,59 +558,279 @@ export default function SuaraBumiMap() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
+    const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: number) => {
+      const rad = Math.PI / 180;
+      const dLat = (bLat - aLat) * rad;
+      const dLon = (bLon - aLon) * rad;
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+    };
+    const remove = (id: string) => {
+      if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(id)) map.removeSource(id);
+    };
+
+    let cleanupHandlers: (() => void)[] = [];
+
     try {
-    const remove = (id: string) => { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); };
-    remove("impact-trajectory-head");
-    remove("impact-trajectory-line");
-    remove("impact-ash-column");
-    remove("impact-mmi-label");
-    remove("impact-mmi-point");
-    remove("impact-usgs-contours");
-    if (impactEvent?.kind === "eruption" && impactEvent.plumeHeightM !== null && impactEvent.plumeHeightM > 0) {
-      const radiusM = 75;
-      const latitudeScale = radiusM / 111_320;
-      const longitudeScale = radiusM / (111_320 * Math.cos(impactEvent.latitude * Math.PI / 180));
-      const ring = Array.from({ length: 17 }, (_, index) => {
-        const angle = 2 * Math.PI * index / 16;
-        return [impactEvent.longitude + Math.cos(angle) * longitudeScale, impactEvent.latitude + Math.sin(angle) * latitudeScale];
-      });
-      map.addSource("impact-ash-column", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } } });
-      map.addLayer({ id: "impact-ash-column", source: "impact-ash-column", type: "fill-extrusion", paint: { "fill-extrusion-color": "#475569", "fill-extrusion-height": impactEvent.plumeHeightM, "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.58 } });
-    }
-    if (impactEvent?.kind === "eruption" && trajectory.data?.trajectory?.geometry?.coordinates) {
-      const all = trajectory.data.trajectory.geometry.coordinates;
-      const coordinates = all.slice(0, Math.max(1, Math.min(all.length, impactStep + 1)));
-      map.addSource("impact-trajectory-line", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coordinates.length === 1 ? [coordinates[0], coordinates[0]] : coordinates } } });
-      map.addLayer({ id: "impact-trajectory-line", source: "impact-trajectory-line", type: "line", paint: { "line-color": "#ea580c", "line-width": 5, "line-opacity": 0.85, "line-dasharray": [2, 1] } });
-      map.addSource("impact-trajectory-head", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: coordinates[coordinates.length - 1] } } });
-      map.addLayer({ id: "impact-trajectory-head", source: "impact-trajectory-head", type: "circle", paint: { "circle-radius": 8, "circle-color": "#f97316", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
-    }
-    if (impactEvent?.kind === "earthquake" && feltRegions.data?.regions.length && !usgsContours.data?.data.geojson.features.length) {
-      const features = feltRegions.data.regions.map((region) => ({ type: "Feature" as const, properties: { name: region.name, mmi: region.mmi, value: region.mmi_max }, geometry: { type: "Point" as const, coordinates: [region.longitude, region.latitude] } }));
-      map.addSource("impact-mmi-point", { type: "geojson", data: { type: "FeatureCollection", features } });
-      map.addLayer({ id: "impact-mmi-point", source: "impact-mmi-point", type: "circle", paint: { "circle-radius": 15, "circle-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"], "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-opacity": 0.9 } });
-      map.addSource("impact-mmi-label", { type: "geojson", data: { type: "FeatureCollection", features } });
-      map.addLayer({ id: "impact-mmi-label", source: "impact-mmi-label", type: "symbol", layout: { "text-field": ["concat", ["get", "mmi"], " ", ["get", "name"]], "text-size": 11, "text-offset": [0, 2.2], "text-allow-overlap": false }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 2 } });
-      if (!usgsContours.data?.data.geojson.features.length) {
+      remove("impact-trajectory-samples");
+      remove("impact-trajectory-head");
+      remove("impact-trajectory-line");
+      remove("impact-ash-plume-outer");
+      remove("impact-ash-plume");
+      remove("impact-ash-column");
+      remove("impact-mmi-label");
+      remove("impact-mmi-point");
+      remove("impact-mmi-heatmap");
+      remove("impact-usgs-contours");
+
+      if (impactEvent?.kind === "eruption" && impactEvent.plumeHeightM !== null && impactEvent.plumeHeightM > 0) {
+        const radiusM = 75;
+        const latitudeScale = radiusM / 111_320;
+        const longitudeScale = radiusM / (111_320 * Math.cos(impactEvent.latitude * Math.PI / 180));
+        const ring = Array.from({ length: 17 }, (_, index) => {
+          const angle = 2 * Math.PI * index / 16;
+          return [impactEvent.longitude + Math.cos(angle) * longitudeScale, impactEvent.latitude + Math.sin(angle) * latitudeScale];
+        });
+        map.addSource("impact-ash-column", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } } });
+        map.addLayer({ id: "impact-ash-column", source: "impact-ash-column", type: "fill-extrusion", paint: { "fill-extrusion-color": "#475569", "fill-extrusion-height": impactEvent.plumeHeightM, "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.58 } });
+      }
+
+      if (impactEvent?.kind === "eruption" && trajectory.data?.trajectory?.geometry?.coordinates) {
+        const all = trajectory.data.trajectory.geometry.coordinates;
+        const coordinates = all.slice(0, Math.max(1, Math.min(all.length, impactStep + 1)));
+        const lineData = {
+          type: "Feature" as const,
+          properties: {},
+          geometry: {
+            type: "LineString" as const,
+            coordinates: coordinates.length === 1 ? [coordinates[0], coordinates[0]] : coordinates,
+          },
+        };
+
+        // Soft drifting ash/wind corridor behind the moving head
+        map.addSource("impact-ash-plume-outer", { type: "geojson", data: lineData });
+        map.addLayer({
+          id: "impact-ash-plume-outer",
+          source: "impact-ash-plume-outer",
+          type: "line",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#64748b", "line-width": 44, "line-opacity": 0.22, "line-blur": 14 },
+        });
+
+        map.addSource("impact-ash-plume", { type: "geojson", data: lineData });
+        map.addLayer({
+          id: "impact-ash-plume",
+          source: "impact-ash-plume",
+          type: "line",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#fb923c", "line-width": 18, "line-opacity": 0.34, "line-blur": 6 },
+        });
+
+        map.addSource("impact-trajectory-line", { type: "geojson", data: lineData });
+        map.addLayer({
+          id: "impact-trajectory-line",
+          source: "impact-trajectory-line",
+          type: "line",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#ea580c", "line-width": 4, "line-opacity": 0.92, "line-dasharray": [2, 1.4] },
+        });
+
+        map.addSource("impact-trajectory-head", {
+          type: "geojson",
+          data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: coordinates[coordinates.length - 1] } },
+        });
+        map.addLayer({
+          id: "impact-trajectory-head",
+          source: "impact-trajectory-head",
+          type: "circle",
+          paint: { "circle-radius": 9, "circle-color": "#f97316", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 },
+        });
+
+        const sampleFeatures = trajectory.data.samples
+          .slice(0, Math.max(1, Math.min(trajectory.data.samples.length, impactStep + 1)))
+          .map((s, idx) => ({
+            type: "Feature" as const,
+            properties: {
+              step: idx,
+              timeUtc: s.time_utc,
+              speedKmh: s.wind?.wind_speed_kmh ?? null,
+              dirDeg: s.wind?.wind_direction_toward_deg ?? null,
+              distKm: haversineKm(impactEvent.latitude, impactEvent.longitude, s.latitude, s.longitude),
+            },
+            geometry: { type: "Point" as const, coordinates: [s.longitude, s.latitude] },
+          }));
+
+        map.addSource("impact-trajectory-samples", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: sampleFeatures },
+        });
+        map.addLayer({
+          id: "impact-trajectory-samples",
+          source: "impact-trajectory-samples",
+          type: "circle",
+          paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#ea580c", "circle-stroke-width": 2, "circle-opacity": 0.92 },
+        });
+
+        const onSampleClick = (ev: maplibregl.MapLayerMouseEvent) => {
+          const f = ev.features?.[0];
+          if (!f || !f.properties) return;
+          const timeUtc = String(f.properties.timeUtc ?? "");
+          const timeLabel = timeUtc && !Number.isNaN(Date.parse(timeUtc))
+            ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(timeUtc))
+            : timeUtc;
+          const speed = Number.isFinite(Number(f.properties.speedKmh)) ? `${Number(f.properties.speedKmh).toFixed(1)} km/j` : "—";
+          const dir = Number.isFinite(Number(f.properties.dirDeg)) ? `${Math.round(Number(f.properties.dirDeg))}°` : "—";
+          const dist = Number.isFinite(Number(f.properties.distKm)) ? `${Number(f.properties.distKm).toFixed(1)} km` : "—";
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" })
+            .setLngLat(ev.lngLat)
+            .setHTML(`
+              <div style="font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#141920;line-height:1.4;">
+                <div style="font-weight:800;margin-bottom:4px;color:#c2410c;">Titik Lintasan Abu (Open-Meteo)</div>
+                <div><strong>Waktu:</strong> ${escapeHtml(timeLabel)} WIB</div>
+                <div><strong>Jarak dari Kawah:</strong> ~${escapeHtml(dist)}</div>
+                <div><strong>Angin:</strong> ${escapeHtml(speed)} menuju ${escapeHtml(dir)}</div>
+                <div style="margin-top:4px;font-size:11px;color:#64748b;">Estimasi lintasan atmosfer — bukan persentase ketebalan abu di permukaan.</div>
+              </div>
+            `)
+            .addTo(map);
+        };
+        const onSampleEnter = () => { map.getCanvas().style.cursor = "pointer"; };
+        const onSampleLeave = () => { map.getCanvas().style.cursor = ""; };
+        map.on("click", "impact-trajectory-samples", onSampleClick);
+        map.on("mouseenter", "impact-trajectory-samples", onSampleEnter);
+        map.on("mouseleave", "impact-trajectory-samples", onSampleLeave);
+        cleanupHandlers.push(() => {
+          map.off("click", "impact-trajectory-samples", onSampleClick);
+          map.off("mouseenter", "impact-trajectory-samples", onSampleEnter);
+          map.off("mouseleave", "impact-trajectory-samples", onSampleLeave);
+        });
+      }
+
+      if (impactEvent?.kind === "earthquake" && feltRegions.data?.regions.length) {
+        const features = feltRegions.data.regions.map((region) => ({
+          type: "Feature" as const,
+          properties: {
+            name: region.name,
+            adminName: region.admin_name,
+            mmi: region.mmi,
+            value: region.mmi_max,
+          },
+          geometry: { type: "Point" as const, coordinates: [region.longitude, region.latitude] },
+        }));
+
+        map.addSource("impact-mmi-point", { type: "geojson", data: { type: "FeatureCollection", features } });
+
+        // Smooth green -> yellow -> orange -> red heatmap matching reference visual
+        map.addSource("impact-mmi-heatmap", { type: "geojson", data: { type: "FeatureCollection", features } });
+        map.addLayer({
+          id: "impact-mmi-heatmap",
+          source: "impact-mmi-heatmap",
+          type: "heatmap",
+          paint: {
+            "heatmap-weight": ["interpolate", ["linear"], ["get", "value"], 1, 0.2, 3, 0.4, 5, 0.7, 8, 1.0],
+            "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 4, 0.85, 9, 1.35],
+            "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 4, 28, 7, 46, 10, 68],
+            "heatmap-opacity": 0.78,
+            "heatmap-color": [
+              "interpolate",
+              ["linear"],
+              ["heatmap-density"],
+              0, "rgba(34,197,94,0)",
+              0.2, "rgba(74,222,128,0.65)",
+              0.45, "rgba(250,204,21,0.8)",
+              0.7, "rgba(249,115,22,0.88)",
+              1, "rgba(220,38,38,0.95)",
+            ],
+          },
+        });
+
+        map.addLayer({
+          id: "impact-mmi-point",
+          source: "impact-mmi-point",
+          type: "circle",
+          paint: {
+            "circle-radius": 9,
+            "circle-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 2,
+            "circle-opacity": 0.95,
+          },
+        });
+
+        map.addSource("impact-mmi-label", { type: "geojson", data: { type: "FeatureCollection", features } });
+        map.addLayer({
+          id: "impact-mmi-label",
+          source: "impact-mmi-label",
+          type: "symbol",
+          layout: { "text-field": ["concat", ["get", "mmi"], " ", ["get", "name"]], "text-size": 11, "text-offset": [0, 1.6], "text-allow-overlap": false },
+          paint: { "text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+        });
+
+        const onMmiClick = (ev: maplibregl.MapLayerMouseEvent) => {
+          const f = ev.features?.[0];
+          if (!f || !f.properties) return;
+          const place = String(f.properties.adminName ?? f.properties.name ?? "Wilayah");
+          const mmi = String(f.properties.mmi ?? "—");
+          const mag = impactEvent.magnitude !== null ? `M${impactEvent.magnitude.toFixed(1)}` : "—";
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" })
+            .setLngLat(ev.lngLat)
+            .setHTML(`
+              <div style="font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#141920;line-height:1.4;">
+                <div style="font-weight:800;margin-bottom:4px;color:#1d4ed8;">Intensitas Guncangan BMKG</div>
+                <div><strong>Wilayah:</strong> ${escapeHtml(place)}</div>
+                <div><strong>Skala MMI:</strong> ${escapeHtml(mmi)}</div>
+                <div><strong>Magnitudo Sumber:</strong> ${escapeHtml(mag)}</div>
+                <div style="margin-top:4px;font-size:11px;color:#64748b;">Titik acuan kabupaten/kota berdasarkan laporan BMKG, bukan batas wilayah guncangan pasti.</div>
+              </div>
+            `)
+            .addTo(map);
+        };
+        const onMmiEnter = () => { map.getCanvas().style.cursor = "pointer"; };
+        const onMmiLeave = () => { map.getCanvas().style.cursor = ""; };
+        map.on("click", "impact-mmi-point", onMmiClick);
+        map.on("mouseenter", "impact-mmi-point", onMmiEnter);
+        map.on("mouseleave", "impact-mmi-point", onMmiLeave);
+        cleanupHandlers.push(() => {
+          map.off("click", "impact-mmi-point", onMmiClick);
+          map.off("mouseenter", "impact-mmi-point", onMmiEnter);
+          map.off("mouseleave", "impact-mmi-point", onMmiLeave);
+        });
+
+        if (!usgsContours.data?.data.geojson.features.length) {
+          const bounds = new maplibregl.LngLatBounds([impactEvent.longitude, impactEvent.latitude], [impactEvent.longitude, impactEvent.latitude]);
+          feltRegions.data.regions.forEach((region) => bounds.extend([region.longitude, region.latitude]));
+          map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 580, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
+        }
+      }
+
+      if (impactEvent?.kind === "earthquake" && usgsContours.data?.data.geojson.features.length) {
+        map.addSource("impact-usgs-contours", { type: "geojson", data: usgsContours.data.data.geojson as maplibregl.GeoJSONSourceSpecification["data"] });
+        map.addLayer({ id: "impact-usgs-contours", source: "impact-usgs-contours", type: "line", paint: { "line-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"], "line-width": 3, "line-opacity": 0.85 } });
         const bounds = new maplibregl.LngLatBounds([impactEvent.longitude, impactEvent.latitude], [impactEvent.longitude, impactEvent.latitude]);
-        feltRegions.data.regions.forEach((region) => bounds.extend([region.longitude, region.latitude]));
-        map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
+        for (const feature of usgsContours.data.data.geojson.features) {
+          const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates as number[][]] : feature.geometry.coordinates as number[][][];
+          for (const line of lines) for (const point of line) if (Number.isFinite(point[0]) && Number.isFinite(point[1])) bounds.extend([point[0], point[1]]);
+        }
+        map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 580, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
       }
-    }
-    if (impactEvent?.kind === "earthquake" && usgsContours.data?.data.geojson.features.length) {
-      map.addSource("impact-usgs-contours", { type: "geojson", data: usgsContours.data.data.geojson as maplibregl.GeoJSONSourceSpecification["data"] });
-      map.addLayer({ id: "impact-usgs-contours", source: "impact-usgs-contours", type: "line", paint: { "line-color": ["step", ["get", "value"], "#22c55e", 3, "#eab308", 5, "#f97316", 7, "#dc2626", 9, "#7f1d1d"], "line-width": 3, "line-opacity": 0.85 } });
-      const bounds = new maplibregl.LngLatBounds([impactEvent.longitude, impactEvent.latitude], [impactEvent.longitude, impactEvent.latitude]);
-      for (const feature of usgsContours.data.data.geojson.features) {
-        const lines = feature.geometry.type === "LineString" ? [feature.geometry.coordinates as number[][]] : feature.geometry.coordinates as number[][][];
-        for (const line of lines) for (const point of line) if (Number.isFinite(point[0]) && Number.isFinite(point[1])) bounds.extend([point[0], point[1]]);
-      }
-      map.fitBounds(bounds, { padding: window.innerWidth >= 768 ? { left: 50, right: 480, top: 50, bottom: 100 } : 55, maxZoom: 9, duration: reducedMotion ? 0 : 600 });
-    }
     } catch {
       const retry = window.setTimeout(() => setSourcesReadyTick((t) => t + 1), 750);
-      return () => window.clearTimeout(retry);
+      return () => {
+        window.clearTimeout(retry);
+        cleanupHandlers.forEach((fn) => fn());
+      };
     }
+
+    return () => {
+      cleanupHandlers.forEach((fn) => fn());
+    };
   }, [impactEvent, trajectory.data, feltRegions.data, usgsContours.data, impactStep, mapReady, sourcesReadyTick, reducedMotion]);
 
   // Fly to focused location
